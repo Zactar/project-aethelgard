@@ -104,6 +104,10 @@
             return _modalCtx[prop](x, y, w, h);
           }
           if (_inModalPass === 'SUPPRESSED') return;
+          // Studio v7.0 Core-Visibility Guard: Prevent v0.2.0+ plugins from painting an opaque full-screen box over v0.1.0's world!
+          if (!_inModalPass && _currentModName !== 'Milestone_v0_1_0' && w >= 720 && h >= 420 && y <= 60) {
+            return;
+          }
           return activeTarget[prop](x, y, w, h);
         };
       }
@@ -228,12 +232,12 @@
     },
 
     // =======================================================================
-    // STUDIO v6.0 STANDARDIZED ASSET & SKELETAL ANIMATION PIPELINE
+    // STUDIO v8.0 HIGH-FIDELITY PROCEDURAL ASSET & SKELETAL ANIMATION PIPELINE
     // =======================================================================
     Assets: {
-      scarfNodes: Array.from({ length: 7 }, () => ({ x: 180, y: 360 })),
+      scarfNodes: Array.from({ length: 8 }, () => ({ x: 180, y: 360 })),
 
-      // Renders an Another-World style flat-shaded polygon with optional top-edge rim highlight
+      // 1. Flat-Shaded Chahi Polygon with Multi-Edge Specular Rim Lighting
       drawChahiPolygon: function(ctx, pts, fillStyle, rimColor, rimWidth) {
         if (!pts || pts.length < 3) return;
         ctx.save();
@@ -255,141 +259,367 @@
         ctx.restore();
       },
 
-      // Renders a 12-Joint Rotoscoped Prince-of-Persia / Another-World Runner with Verlet Scarf
+      // 2. Sculpted Tapered Anatomical Polygon Limb (Replaces 1D stick-figure lines!)
+      drawAnatomicalLimb: function(ctx, ox, oy, a1, len1, a2, len2, wHip, wKnee, wAnkle, fillCol, rimCol, hasBoot) {
+        const jx = ox - Math.sin(a1) * len1;
+        const jy = oy + Math.cos(a1) * len1;
+        const ex = jx - Math.sin(a1 + a2) * len2;
+        const ey = jy + Math.cos(a1 + a2) * len2;
+
+        const drawTaperedSeg = (x0, y0, x1, y1, r0, r1, highlight) => {
+          const ang = Math.atan2(y1 - y0, x1 - x0);
+          const nx = -Math.sin(ang), ny = Math.cos(ang);
+          ctx.fillStyle = fillCol;
+          ctx.beginPath();
+          ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
+          ctx.lineTo(x1 + nx * r1, y1 + ny * r1);
+          ctx.lineTo(x1 - nx * r1, y1 - ny * r1);
+          ctx.lineTo(x0 - nx * r0, y0 - ny * r0);
+          ctx.closePath();
+          ctx.fill();
+          if (highlight && rimCol) {
+            ctx.strokeStyle = rimCol;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
+            ctx.lineTo(x1 + nx * r1, y1 + ny * r1);
+            ctx.stroke();
+          }
+        };
+
+        drawTaperedSeg(ox, oy, jx, jy, wHip, wKnee, true);
+        drawTaperedSeg(jx, jy, ex, ey, wKnee, wAnkle, true);
+
+        // Sculpted knee/elbow joint cap
+        ctx.fillStyle = fillCol;
+        ctx.beginPath(); ctx.arc(jx, jy, wKnee * 0.95, 0, Math.PI * 2); ctx.fill();
+
+        if (hasBoot) {
+          const footAng = a1 + a2 * 0.65;
+          const fx = ex + Math.cos(footAng * 0.3) * 6.8;
+          const fy = ey + 1.8;
+          ctx.fillStyle = fillCol;
+          ctx.beginPath();
+          ctx.moveTo(ex - 2, ey - 1.5);
+          ctx.lineTo(fx, fy - 0.5);
+          ctx.lineTo(fx - 1, fy + 2.2);
+          ctx.lineTo(ex - 2.5, ey + 2.0);
+          ctx.closePath();
+          ctx.fill();
+        }
+      },
+
+      // 3. 12-Joint Rotoscoped Runner v8.0 (Sculpted Anatomical Polygons + Filled Ribbon Cloak + Ground Shadow)
       drawArticulatedRunner: function(ctx, x, y, stateName, animPhase, vx, vy, opts) {
         opts = opts || {};
         const suitCol = opts.suitColor || '#f1f5f9';
-        const backLimbCol = opts.shadowColor || '#64748b';
+        const backLimbCol = opts.shadowColor || '#475569';
         const scarfCol = opts.scarfColor || '#f43f5e';
         const rimCol = opts.rimColor || '#38bdf8';
-        const scale = opts.scale || 1.0;
+        const scale = opts.scale || 1.22;
 
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(scale, scale);
 
-        // 1. Update & Render 7-Node Verlet Flowing Scarf in World Space
+        // Soft Ground Contact Shadow when near rooftop surface
+        if (Math.abs(vy || 0) < 60) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(0, 1.5, 11, 2.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Update & Render 8-Node Filled Polygonal Verlet Ribbon Scarf/Cloak
         const nodes = this.scarfNodes;
-        const neckWorldX = x + 2 * scale, neckWorldY = y - 24 * scale;
+        const neckWorldX = x + 2 * scale, neckWorldY = y - 25 * scale;
         nodes[0].x = neckWorldX;
         nodes[0].y = neckWorldY;
-        const windX = -Math.max(120, vx || 260) * 0.042;
+        const windX = -Math.max(130, vx || 280) * 0.038;
         for (let i = 1; i < nodes.length; i++) {
           const prev = nodes[i - 1], cur = nodes[i];
-          const wave = Math.sin(animPhase * 2.2 - i * 0.7) * 2.8;
-          cur.x += (prev.x + windX - cur.x) * 0.48;
-          cur.y += (prev.y + (vy || 0) * 0.015 + wave - cur.y) * 0.48;
+          const wave = Math.sin(animPhase * 2.4 - i * 0.65) * (2.2 + i * 0.45);
+          cur.x += (prev.x + windX - cur.x) * 0.52;
+          cur.y += (prev.y + (vy || 0) * 0.014 + wave - cur.y) * 0.52;
         }
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.strokeStyle = scarfCol;
-        ctx.lineCap = 'round';
-        for (let i = 1; i < nodes.length; i++) {
-          ctx.lineWidth = Math.max(1.5, (7 - i) * 1.15);
-          ctx.beginPath();
-          ctx.moveTo(nodes[i - 1].x, nodes[i - 1].y);
-          ctx.lineTo(nodes[i].x, nodes[i].y);
-          ctx.stroke();
+        ctx.fillStyle = scarfCol;
+        ctx.beginPath();
+        for (let i = 0; i < nodes.length; i++) {
+          const w = (1 - i / nodes.length) * 4.2;
+          if (i === 0) ctx.moveTo(nodes[i].x, nodes[i].y - w);
+          else ctx.lineTo(nodes[i].x, nodes[i].y - w);
         }
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const w = (1 - i / nodes.length) * 4.2;
+          ctx.lineTo(nodes[i].x, nodes[i].y + w);
+        }
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
 
-        // 2. Compute Rotoscoped Joint Angles by Pose State
-        let torsoLean = 0.28;
-        let hipY = -14;
+        let torsoLean = 0.30, hipY = -15.5;
         let lThigh = 0, lKnee = 0, rThigh = 0, rKnee = 0;
         let lShoulder = 0, lElbow = 0, rShoulder = 0, rElbow = 0;
 
         if (stateName === 'ROLL' || stateName === 'SLIDE') {
-          // Acrobatic tucked somersault
-          ctx.rotate(animPhase * 4.5);
-          torsoLean = 0.85; hipY = -6;
-          lThigh = -1.2; lKnee = 1.9; rThigh = -1.0; rKnee = 1.8;
-          lShoulder = 0.9; lElbow = -1.5; rShoulder = 0.7; rElbow = -1.4;
+          ctx.translate(0, -8);
+          ctx.rotate(animPhase * 4.8);
+          ctx.translate(0, 8);
+          torsoLean = 0.92; hipY = -7;
+          lThigh = -1.25; lKnee = 1.95; rThigh = -1.05; rKnee = 1.85;
+          lShoulder = 0.95; lElbow = -1.55; rShoulder = 0.75; rElbow = -1.45;
         } else if (stateName === 'LEDGE_MANTLE') {
-          // Hauling body up over a brutalist ledge lip
-          torsoLean = 0.55; hipY = -10;
-          lThigh = -0.9; lKnee = 1.4; rThigh = 0.4; rKnee = 0.8;
-          lShoulder = -1.8; lElbow = -0.6; rShoulder = -1.5; rElbow = -0.8;
+          torsoLean = 0.58; hipY = -11;
+          lThigh = -0.95; lKnee = 1.45; rThigh = 0.38; rKnee = 0.85;
+          lShoulder = -1.85; lElbow = -0.65; rShoulder = -1.55; rElbow = -0.85;
         } else if (stateName === 'JUMP_RISE' || stateName === 'LEAP') {
-          // Dynamic Prince-of-Persia soaring leap (front knee driven high, trail leg extended)
-          torsoLean = 0.22; hipY = -16;
-          rThigh = -1.05; rKnee = 1.35;
-          lThigh = 0.55;  lKnee = 0.45;
-          rShoulder = -1.15; rElbow = -0.55;
-          lShoulder = 0.75;  lElbow = -0.65;
+          torsoLean = 0.24; hipY = -17;
+          rThigh = -1.10; rKnee = 1.40;
+          lThigh = 0.58;  lKnee = 0.42;
+          rShoulder = -1.20; rElbow = -0.58;
+          lShoulder = 0.78;  lElbow = -0.68;
         } else if (stateName === 'FALL') {
-          // Mid-air descent preparing for impact roll
-          torsoLean = 0.12; hipY = -15;
-          rThigh = -0.45; rKnee = 0.75;
-          lThigh = 0.25;  lKnee = 0.95;
-          rShoulder = -1.45; rElbow = -0.35;
-          lShoulder = -1.10; lElbow = -0.45;
+          torsoLean = 0.14; hipY = -16;
+          rThigh = -0.48; rKnee = 0.78;
+          lThigh = 0.28;  lKnee = 0.98;
+          rShoulder = -1.48; rElbow = -0.38;
+          lShoulder = -1.12; lElbow = -0.48;
         } else {
-          // Fluid 60FPS Rotoscoped Sprint Cycle
           const s = animPhase;
-          torsoLean = 0.30 + Math.sin(s * 2) * 0.05;
-          hipY = -15 + Math.abs(Math.cos(s)) * 2.8;
-          rThigh = Math.sin(s) * 0.92 - 0.12;
-          rKnee  = Math.max(0.08, Math.sin(s - 0.85) * 1.35 + 0.42);
-          lThigh = Math.sin(s + Math.PI) * 0.92 - 0.12;
-          lKnee  = Math.max(0.08, Math.sin(s + Math.PI - 0.85) * 1.35 + 0.42);
+          torsoLean = 0.32 + Math.sin(s * 2) * 0.05;
+          hipY = -15.5 + Math.abs(Math.cos(s)) * 2.6;
+          rThigh = Math.sin(s) * 0.95 - 0.14;
+          rKnee  = Math.max(0.08, Math.sin(s - 0.85) * 1.38 + 0.44);
+          lThigh = Math.sin(s + Math.PI) * 0.95 - 0.14;
+          lKnee  = Math.max(0.08, Math.sin(s + Math.PI - 0.85) * 1.38 + 0.44);
 
-          rShoulder = Math.sin(s + Math.PI) * 0.78 + 0.1;
-          rElbow    = -0.85 - Math.max(0, Math.sin(s + Math.PI)) * 0.55;
-          lShoulder = Math.sin(s) * 0.78 + 0.1;
-          lElbow    = -0.85 - Math.max(0, Math.sin(s)) * 0.55;
+          rShoulder = Math.sin(s + Math.PI) * 0.82 + 0.12;
+          rElbow    = -0.88 - Math.max(0, Math.sin(s + Math.PI)) * 0.58;
+          lShoulder = Math.sin(s) * 0.82 + 0.12;
+          lElbow    = -0.88 - Math.max(0, Math.sin(s)) * 0.58;
         }
 
-        const drawLimb = (ox, oy, a1, len1, a2, len2, w1, w2, col, drawFoot) => {
-          const jx = ox - Math.sin(a1) * len1;
-          const jy = oy + Math.cos(a1) * len1;
-          const ex = jx - Math.sin(a1 + a2) * len2;
-          const ey = jy + Math.cos(a1 + a2) * len2;
-          ctx.strokeStyle = col;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.lineWidth = w1;
-          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(jx, jy); ctx.stroke();
-          ctx.lineWidth = w2;
-          ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(ex, ey); ctx.stroke();
-          if (drawFoot) {
-            ctx.lineWidth = w2 * 0.9;
-            ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + 5.5, ey + 1.2); ctx.stroke();
-          }
-        };
+        const shX = Math.sin(torsoLean) * 14.5;
+        const shY = hipY - Math.cos(torsoLean) * 14.5;
 
-        const shX = Math.sin(torsoLean) * 14;
-        const shY = hipY - Math.cos(torsoLean) * 14;
+        // Back Arm & Back Leg (Shadowed anatomical polygons)
+        this.drawAnatomicalLimb(ctx, shX, shY, lShoulder, 8.8, lElbow, 8.2, 2.2, 1.7, 1.2, backLimbCol, null, false);
+        this.drawAnatomicalLimb(ctx, 0, hipY, lThigh, 9.8, lKnee, 9.8, 3.0, 2.2, 1.4, backLimbCol, null, true);
 
-        // 3. Back Arm & Back Leg (Shadowed depth layer)
-        drawLimb(shX, shY, lShoulder, 8.5, lElbow, 8.0, 3.2, 2.6, backLimbCol, false);
-        drawLimb(0, hipY, lThigh, 9.5, lKnee, 9.5, 4.0, 3.0, backLimbCol, true);
-
-        // 4. Tapered Polygon Torso & Rim-Lit Tunic
+        // Sculpted Anatomical Torso, Chest Plate & Pelvis
         ctx.fillStyle = suitCol;
         ctx.beginPath();
-        ctx.moveTo(-3.5, hipY);
-        ctx.lineTo(3.5, hipY);
-        ctx.lineTo(shX + 4.5, shY);
-        ctx.lineTo(shX - 3.5, shY);
+        ctx.moveTo(-3.8, hipY + 1);
+        ctx.lineTo(3.8, hipY + 1);
+        ctx.lineTo(shX + 5.2, shY - 1);
+        ctx.lineTo(shX - 4.2, shY + 0.5);
         ctx.closePath();
         ctx.fill();
+
+        // Crimson/Cyan Sash Belt & Rim-Lit Chest Edge
+        ctx.fillStyle = scarfCol;
+        ctx.fillRect(-3.8, hipY - 2.2, 7.6, 2.6);
         ctx.strokeStyle = rimCol;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(3.5, hipY); ctx.lineTo(shX + 4.5, shY); ctx.stroke();
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(3.8, hipY); ctx.lineTo(shX + 5.2, shY - 1); ctx.stroke();
 
-        // 5. Articulated Head & Visor Silhouette
-        const hx = shX + Math.sin(torsoLean * 0.7) * 5.5;
-        const hy = shY - 5.2;
+        // Sculpted Faceted Head, Swept Hair/Hood & Glowing Visor
+        const hx = shX + Math.sin(torsoLean * 0.7) * 5.8;
+        const hy = shY - 5.5;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(hx - 6.5, hy - 2.5);
+        ctx.lineTo(hx + 2.5, hy - 5.2);
+        ctx.lineTo(hx + 4.5, hy + 2.5);
+        ctx.lineTo(hx - 4.5, hy + 2.5);
+        ctx.closePath();
+        ctx.fill();
         ctx.fillStyle = suitCol;
-        ctx.beginPath(); ctx.arc(hx, hy, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(hx + 0.5, hy - 0.5, 4.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = rimCol;
-        ctx.fillRect(hx + 1, hy - 1.5, 3.8, 2.0);
+        ctx.fillRect(hx + 1.2, hy - 2.0, 4.0, 2.2);
 
-        // 6. Front Leg & Front Arm (Lit foreground layer)
-        drawLimb(0, hipY, rThigh, 9.5, rKnee, 9.5, 4.2, 3.2, suitCol, true);
-        drawLimb(shX, shY, rShoulder, 8.5, rElbow, 8.0, 3.4, 2.8, suitCol, false);
+        // Front Leg & Front Arm (Lit foreground anatomical polygons with rim highlights)
+        this.drawAnatomicalLimb(ctx, 0, hipY, rThigh, 9.8, rKnee, 9.8, 3.2, 2.3, 1.5, suitCol, rimCol, true);
+        this.drawAnatomicalLimb(ctx, shX, shY, rShoulder, 8.8, rElbow, 8.2, 2.4, 1.8, 1.3, suitCol, rimCol, false);
 
+        ctx.restore();
+      },
+
+      // 4. Intricate Chahi / Canabalt Brutalist Citadel Facade (Buttresses, Trusses, Rooftop Spires & Windows)
+      drawBrutalistStructure: function(ctx, sx, y, w, h, hasAtrium, roofH, rimCol) {
+        rimCol = rimCol || '#38bdf8';
+        ctx.save();
+
+        // Main Beveled Monolith Body with vertical depth gradient
+        const bGrad = ctx.createLinearGradient(sx, y, sx, y + h);
+        bGrad.addColorStop(0, '#162038');
+        bGrad.addColorStop(0.5, '#0f172a');
+        bGrad.addColorStop(1, '#070b16');
+        this.drawChahiPolygon(
+          ctx,
+          [[sx, y + h], [sx, y + 8], [sx + 8, y], [sx + w - 8, y], [sx + w, y + 8], [sx + w, y + h]],
+          bGrad, rimCol, 2.2
+        );
+
+        // Horizontal Structural Cornice Band & Diagonal Cross-Bracing Trusses
+        ctx.fillStyle = '#090e1c';
+        ctx.fillRect(sx + 4, y + 12, w - 8, 14);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.lineWidth = 1.2;
+        for (let tx = sx + 12; tx < sx + w - 36; tx += 36) {
+          ctx.beginPath();
+          ctx.moveTo(tx, y + 12); ctx.lineTo(tx + 36, y + 26);
+          ctx.moveTo(tx + 36, y + 12); ctx.lineTo(tx, y + 26);
+          ctx.stroke();
+        }
+
+        // Slanted Chahi Buttress Bays & Illuminated Industrial Slit Windows
+        const bayStep = 64;
+        for (let bx = sx + 22; bx < sx + w - 42; bx += bayStep) {
+          this.drawChahiPolygon(
+            ctx,
+            [[bx, y + h], [bx + 6, y + 34], [bx + 32, y + 34], [bx + 38, y + h]],
+            '#090d1a', 'rgba(148, 163, 184, 0.14)', 1
+          );
+          // Subtle glowing vertical telemetry slits inside bays
+          if (((Math.floor(bx) >> 3) % 3) === 0) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+            ctx.fillRect(bx + 17, y + 48, 4, 22);
+            ctx.fillRect(bx + 17, y + 82, 4, 14);
+          }
+        }
+
+        // Rooftop Antennas & Brutalist Ventilation Spires (on non-atrium roofs)
+        if (!hasAtrium && w > 300) {
+          const ax = sx + w * 0.28;
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ax, y); ctx.lineTo(ax, y - 42);
+          ctx.moveTo(ax + 12, y); ctx.lineTo(ax + 12, y - 26);
+          ctx.stroke();
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath(); ctx.arc(ax, y - 44, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Overhead Atrium Canopy with Diagonal Truss Girders
+        if (hasAtrium) {
+          const ceilY = y - (roofH || 86);
+          this.drawChahiPolygon(
+            ctx,
+            [[sx + 6, ceilY], [sx + 18, ceilY - 22], [sx + w - 18, ceilY - 22], [sx + w - 6, ceilY]],
+            '#0f172a', rimCol, 1.8
+          );
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.lineWidth = 1.2;
+          for (let gx = sx + 22; gx < sx + w - 40; gx += 32) {
+            ctx.beginPath();
+            ctx.moveTo(gx, ceilY - 20); ctx.lineTo(gx + 16, ceilY - 2);
+            ctx.lineTo(gx + 32, ceilY - 20);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      },
+
+      // 5. Cantilevered Steel-Truss Viaduct Span (Replaces hollow strokeRect boxes!)
+      drawTrussViaduct: function(ctx, sx, y, w, h, triggered) {
+        ctx.save();
+        const topCol = triggered ? '#fb923c' : '#38bdf8';
+        ctx.fillStyle = triggered ? '#1e1b2e' : '#0f172a';
+        ctx.fillRect(sx, y, w, 5);
+        ctx.strokeStyle = topCol;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + w, y); ctx.stroke();
+
+        // Diagonal Under-slung Steel Truss Triangle
+        ctx.strokeStyle = triggered ? '#f43f5e' : '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, y + 4);
+        ctx.lineTo(sx + w * 0.5, y + h + 8);
+        ctx.lineTo(sx + w, y + 4);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      },
+
+      // 6. Articulated Biomechanical War-Strider (Replaces 2-line stick tripods!)
+      drawBiomechanicalStrider: function(ctx, sx, headY, phase, beamAngle) {
+        ctx.save();
+        // Faceted Armored Carapace Head
+        this.drawChahiPolygon(
+          ctx,
+          [[sx - 22, headY + 4], [sx - 10, headY - 14], [sx + 14, headY - 10], [sx + 24, headY + 6], [sx, headY + 12]],
+          '#0b1120', 'rgba(56, 189, 248, 0.35)', 1.4
+        );
+
+        // 3 Multi-Jointed Articulated Biomechanical Legs with Knee Joints
+        const legOffsets = [-1, 0, 1];
+        for (let i = 0; i < 3; i++) {
+          const side = legOffsets[i];
+          const stride = Math.sin(phase * 1.5 + i * 2.1) * 14;
+          const kneeX = sx + side * 26 + stride * 0.5;
+          const kneeY = headY + 95;
+          const footX = sx + side * 42 + stride;
+          const footY = 485;
+
+          ctx.strokeStyle = i === 1 ? '#1e293b' : '#0f172a';
+          ctx.lineWidth = i === 1 ? 5 : 3.5;
+          ctx.beginPath();
+          ctx.moveTo(sx + side * 8, headY + 8);
+          ctx.lineTo(kneeX, kneeY);
+          ctx.lineTo(footX, footY);
+          ctx.stroke();
+
+          // Glowing hydraulic knee node
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.4)';
+          ctx.beginPath(); ctx.arc(kneeX, kneeY, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Glowing Cyclops Searchlight Eye
+        ctx.fillStyle = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#38bdf8';
+        ctx.beginPath(); ctx.arc(sx + 6, headY - 1, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Volumetric Searchlight Cone with Internal Scanline Ribs
+        const targetX = sx + Math.sin(beamAngle) * 250;
+        const coneGrad = ctx.createLinearGradient(sx + 6, headY, targetX, 520);
+        coneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.20)');
+        coneGrad.addColorStop(0.6, 'rgba(56, 189, 248, 0.07)');
+        coneGrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(sx + 6, headY);
+        ctx.lineTo(targetX - 58, 520);
+        ctx.lineTo(targetX + 58, 520);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      },
+
+      // 7. 5th Depth Plane: Fast-Scrolling (1.35x) Foreground Silhouette Girders & Cables
+      drawForegroundSilhouettePass: function(ctx, cameraX) {
+        ctx.save();
+        const fgCam = cameraX * 1.38;
+        ctx.fillStyle = '#03060e';
+        for (let i = 0; i < 4; i++) {
+          const gx = ((i * 650 - fgCam) % 2600 + 2600) % 2600 - 300;
+          // Out-of-focus foreground industrial steel column & diagonal brace
+          ctx.fillRect(gx, 48, 18, 504);
+          ctx.beginPath();
+          ctx.moveTo(gx + 18, 120);
+          ctx.lineTo(gx + 95, 48);
+          ctx.lineTo(gx + 115, 48);
+          ctx.lineTo(gx + 18, 145);
+          ctx.closePath();
+          ctx.fill();
+        }
         ctx.restore();
       }
     },
@@ -530,6 +760,12 @@
         }
       }
 
+      // Studio v7.0 Camera Framing & Visibility Invariant Guard
+      if (state.world && typeof state.world.cameraY === 'number') {
+        if (isNaN(state.world.cameraY) || Math.abs(state.world.cameraY) > 55) {
+          state.world.cameraY = Math.max(-45, Math.min(45, (state.player.y - 360) * 0.25));
+        }
+      }
       // Screen-Shake Damping
       if (state.world && typeof state.world.cameraShake === 'number' && state.world.cameraShake > 0) {
         state.world.cameraShake *= (state.keys && state.keys.jump) ? 0.85 : Math.pow(0.01, dt);

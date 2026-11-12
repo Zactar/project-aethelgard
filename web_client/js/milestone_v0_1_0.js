@@ -432,35 +432,20 @@ window.StudioEngine.registerModule("Milestone_v0_1_0", {
       }
     }
 
-    // 4. Foreground Playfield (1.0x): Rim-Lit Brutalist Citadel Rooftops & Glass Atriums
+    // 3.5 Atmospheric Horizon Haze Layer (Separates distant monoliths from active playfield!)
+    const hazeGrad = ctx.createLinearGradient(0, 320, 0, 555);
+    hazeGrad.addColorStop(0, "rgba(15, 23, 42, 0.0)");
+    hazeGrad.addColorStop(1, highFlow ? "rgba(157, 23, 77, 0.28)" : "rgba(56, 189, 248, 0.16)");
+    ctx.fillStyle = hazeGrad;
+    ctx.fillRect(0, 320, 800, 235);
+
+    // 4. Foreground Playfield (1.0x): High-Fidelity Chahi Brutalist Architecture
     for (let i = 0; i < w.platforms.length; i++) {
       const pl = w.platforms[i];
       const sx = pl.x - w.cameraX;
-      if (sx + pl.w < -60 || sx > 860) continue;
-
-      // Main Building Facade (Flat-shaded polygon with bevel)
-      if (Assets && Assets.drawChahiPolygon) {
-        Assets.drawChahiPolygon(
-          ctx,
-          [[sx, pl.y + pl.h], [sx, pl.y], [sx + pl.w, pl.y], [sx + pl.w, pl.y + pl.h]],
-          "#131c31", "#38bdf8", 2.2
-        );
-      }
-
-      // Architectural recessed concrete ribs
-      ctx.fillStyle = "#0b1021";
-      for (let rx = sx + 28; rx < sx + pl.w - 28; rx += 56) {
-        ctx.fillRect(rx, pl.y + 18, 22, pl.h - 18);
-      }
-
-      // Overhead Atrium Roof & Support Pillars (for indoor glass-shatter corridors)
-      if (pl.hasAtrium) {
-        const ceilY = pl.y - pl.roofH;
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(sx + 10, ceilY - 22, pl.w - 20, 22);
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(sx + 10, ceilY - 22, pl.w - 20, 22);
+      if (sx + pl.w < -80 || sx > 880) continue;
+      if (Assets && Assets.drawBrutalistStructure) {
+        Assets.drawBrutalistStructure(ctx, sx, pl.y, pl.w, pl.h, pl.hasAtrium, pl.roofH, "#38bdf8");
       }
     }
 
@@ -514,6 +499,21 @@ window.StudioEngine.registerModule("Milestone_v0_1_0", {
     }
     ctx.globalAlpha = 1.0;
 
+    ctx.restore(); // End Base Camera Space
+    ctx.restore();
+  },
+
+  renderPostWorldPass: function(ctx, state, engine) {
+    const p = state.player, w = state.world;
+    const Assets = engine.Assets;
+    ctx.save();
+    ctx.save();
+    if (w.cameraShake > 0.2 && !state.paused) {
+      ctx.translate((Math.random() - 0.5) * w.cameraShake, (Math.random() - 0.5) * w.cameraShake - w.cameraY);
+    } else {
+      ctx.translate(0, -w.cameraY);
+    }
+
     // 7. Render the 12-Joint Rotoscoped Runner + 7-Node Verlet Flowing Scarf!
     const screenX = p.x - w.cameraX;
     if (Assets && typeof Assets.drawArticulatedRunner === "function") {
@@ -536,6 +536,11 @@ window.StudioEngine.registerModule("Milestone_v0_1_0", {
     }
 
     ctx.restore(); // End Camera Space
+
+    // 7.5 Plane 5 (1.38x Foreground Silhouette Girders sweeping past camera lens)
+    if (Assets && Assets.drawForegroundSilhouettePass) {
+      Assets.drawForegroundSilhouettePass(ctx, w.cameraX);
+    }
 
     // 8. Render 2.35:1 Widescreen Cinema Letterbox Bars (y: 0..48 & y: 552..600)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
