@@ -226,6 +226,174 @@
       list.push({ x: x, y: y, r: r });
       return true;
     },
+
+    // =======================================================================
+    // STUDIO v6.0 STANDARDIZED ASSET & SKELETAL ANIMATION PIPELINE
+    // =======================================================================
+    Assets: {
+      scarfNodes: Array.from({ length: 7 }, () => ({ x: 180, y: 360 })),
+
+      // Renders an Another-World style flat-shaded polygon with optional top-edge rim highlight
+      drawChahiPolygon: function(ctx, pts, fillStyle, rimColor, rimWidth) {
+        if (!pts || pts.length < 3) return;
+        ctx.save();
+        ctx.fillStyle = fillStyle || '#131c31';
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        if (rimColor) {
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = rimWidth || 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          ctx.lineTo(pts[1][0], pts[1][1]);
+          if (pts.length > 2) ctx.lineTo(pts[2][0], pts[2][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+      },
+
+      // Renders a 12-Joint Rotoscoped Prince-of-Persia / Another-World Runner with Verlet Scarf
+      drawArticulatedRunner: function(ctx, x, y, stateName, animPhase, vx, vy, opts) {
+        opts = opts || {};
+        const suitCol = opts.suitColor || '#f1f5f9';
+        const backLimbCol = opts.shadowColor || '#64748b';
+        const scarfCol = opts.scarfColor || '#f43f5e';
+        const rimCol = opts.rimColor || '#38bdf8';
+        const scale = opts.scale || 1.0;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // 1. Update & Render 7-Node Verlet Flowing Scarf in World Space
+        const nodes = this.scarfNodes;
+        const neckWorldX = x + 2 * scale, neckWorldY = y - 24 * scale;
+        nodes[0].x = neckWorldX;
+        nodes[0].y = neckWorldY;
+        const windX = -Math.max(120, vx || 260) * 0.042;
+        for (let i = 1; i < nodes.length; i++) {
+          const prev = nodes[i - 1], cur = nodes[i];
+          const wave = Math.sin(animPhase * 2.2 - i * 0.7) * 2.8;
+          cur.x += (prev.x + windX - cur.x) * 0.48;
+          cur.y += (prev.y + (vy || 0) * 0.015 + wave - cur.y) * 0.48;
+        }
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.strokeStyle = scarfCol;
+        ctx.lineCap = 'round';
+        for (let i = 1; i < nodes.length; i++) {
+          ctx.lineWidth = Math.max(1.5, (7 - i) * 1.15);
+          ctx.beginPath();
+          ctx.moveTo(nodes[i - 1].x, nodes[i - 1].y);
+          ctx.lineTo(nodes[i].x, nodes[i].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 2. Compute Rotoscoped Joint Angles by Pose State
+        let torsoLean = 0.28;
+        let hipY = -14;
+        let lThigh = 0, lKnee = 0, rThigh = 0, rKnee = 0;
+        let lShoulder = 0, lElbow = 0, rShoulder = 0, rElbow = 0;
+
+        if (stateName === 'ROLL' || stateName === 'SLIDE') {
+          // Acrobatic tucked somersault
+          ctx.rotate(animPhase * 4.5);
+          torsoLean = 0.85; hipY = -6;
+          lThigh = -1.2; lKnee = 1.9; rThigh = -1.0; rKnee = 1.8;
+          lShoulder = 0.9; lElbow = -1.5; rShoulder = 0.7; rElbow = -1.4;
+        } else if (stateName === 'LEDGE_MANTLE') {
+          // Hauling body up over a brutalist ledge lip
+          torsoLean = 0.55; hipY = -10;
+          lThigh = -0.9; lKnee = 1.4; rThigh = 0.4; rKnee = 0.8;
+          lShoulder = -1.8; lElbow = -0.6; rShoulder = -1.5; rElbow = -0.8;
+        } else if (stateName === 'JUMP_RISE' || stateName === 'LEAP') {
+          // Dynamic Prince-of-Persia soaring leap (front knee driven high, trail leg extended)
+          torsoLean = 0.22; hipY = -16;
+          rThigh = -1.05; rKnee = 1.35;
+          lThigh = 0.55;  lKnee = 0.45;
+          rShoulder = -1.15; rElbow = -0.55;
+          lShoulder = 0.75;  lElbow = -0.65;
+        } else if (stateName === 'FALL') {
+          // Mid-air descent preparing for impact roll
+          torsoLean = 0.12; hipY = -15;
+          rThigh = -0.45; rKnee = 0.75;
+          lThigh = 0.25;  lKnee = 0.95;
+          rShoulder = -1.45; rElbow = -0.35;
+          lShoulder = -1.10; lElbow = -0.45;
+        } else {
+          // Fluid 60FPS Rotoscoped Sprint Cycle
+          const s = animPhase;
+          torsoLean = 0.30 + Math.sin(s * 2) * 0.05;
+          hipY = -15 + Math.abs(Math.cos(s)) * 2.8;
+          rThigh = Math.sin(s) * 0.92 - 0.12;
+          rKnee  = Math.max(0.08, Math.sin(s - 0.85) * 1.35 + 0.42);
+          lThigh = Math.sin(s + Math.PI) * 0.92 - 0.12;
+          lKnee  = Math.max(0.08, Math.sin(s + Math.PI - 0.85) * 1.35 + 0.42);
+
+          rShoulder = Math.sin(s + Math.PI) * 0.78 + 0.1;
+          rElbow    = -0.85 - Math.max(0, Math.sin(s + Math.PI)) * 0.55;
+          lShoulder = Math.sin(s) * 0.78 + 0.1;
+          lElbow    = -0.85 - Math.max(0, Math.sin(s)) * 0.55;
+        }
+
+        const drawLimb = (ox, oy, a1, len1, a2, len2, w1, w2, col, drawFoot) => {
+          const jx = ox - Math.sin(a1) * len1;
+          const jy = oy + Math.cos(a1) * len1;
+          const ex = jx - Math.sin(a1 + a2) * len2;
+          const ey = jy + Math.cos(a1 + a2) * len2;
+          ctx.strokeStyle = col;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = w1;
+          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(jx, jy); ctx.stroke();
+          ctx.lineWidth = w2;
+          ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(ex, ey); ctx.stroke();
+          if (drawFoot) {
+            ctx.lineWidth = w2 * 0.9;
+            ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + 5.5, ey + 1.2); ctx.stroke();
+          }
+        };
+
+        const shX = Math.sin(torsoLean) * 14;
+        const shY = hipY - Math.cos(torsoLean) * 14;
+
+        // 3. Back Arm & Back Leg (Shadowed depth layer)
+        drawLimb(shX, shY, lShoulder, 8.5, lElbow, 8.0, 3.2, 2.6, backLimbCol, false);
+        drawLimb(0, hipY, lThigh, 9.5, lKnee, 9.5, 4.0, 3.0, backLimbCol, true);
+
+        // 4. Tapered Polygon Torso & Rim-Lit Tunic
+        ctx.fillStyle = suitCol;
+        ctx.beginPath();
+        ctx.moveTo(-3.5, hipY);
+        ctx.lineTo(3.5, hipY);
+        ctx.lineTo(shX + 4.5, shY);
+        ctx.lineTo(shX - 3.5, shY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(3.5, hipY); ctx.lineTo(shX + 4.5, shY); ctx.stroke();
+
+        // 5. Articulated Head & Visor Silhouette
+        const hx = shX + Math.sin(torsoLean * 0.7) * 5.5;
+        const hy = shY - 5.2;
+        ctx.fillStyle = suitCol;
+        ctx.beginPath(); ctx.arc(hx, hy, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rimCol;
+        ctx.fillRect(hx + 1, hy - 1.5, 3.8, 2.0);
+
+        // 6. Front Leg & Front Arm (Lit foreground layer)
+        drawLimb(0, hipY, rThigh, 9.5, rKnee, 9.5, 4.2, 3.2, suitCol, true);
+        drawLimb(shX, shY, rShoulder, 8.5, rElbow, 8.0, 3.4, 2.8, suitCol, false);
+
+        ctx.restore();
+      }
+    },
+
     on: function(eventName, callback) {
       if (!this.events[eventName]) this.events[eventName] = [];
       this.events[eventName].push(callback);
@@ -391,7 +559,7 @@
         _baseCtx.fillStyle = '#38bdf8';
         _baseCtx.font = 'bold 20px monospace';
         _baseCtx.textAlign = 'center';
-        _baseCtx.fillText('AETHELGARD UNIVERSAL MICROKERNEL v3.0 ONLINE', 400, 280);
+        _baseCtx.fillText('AETHELGARD UNIVERSAL MICROKERNEL v6.0 ONLINE', 400, 280);
       } else {
         for (let i = 0; i < engine.hooks.render.length; i++) {
           const h = engine.hooks.render[i];
