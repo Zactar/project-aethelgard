@@ -1,3 +1,9 @@
+import sys as _sys
+from pathlib import Path as _Path
+_ROOT = str(_Path(__file__).resolve().parents[1])
+if _ROOT not in _sys.path:
+    _sys.path.insert(0, _ROOT)
+
 from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
 from services.agent_runtime.src.studio_self_healer import StudioSelfHealer
 import json

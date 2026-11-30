@@ -76,7 +76,7 @@ jobs:
           else:
               raise RuntimeError("Port 3000 failed to start within 5s.")
           PYEOF
-          python3 tools/validate_webapp.py
+          PYTHONPATH=. python3 tools/validate_webapp.py
 
       - name: Archive Verification Artifacts
         if: always()
