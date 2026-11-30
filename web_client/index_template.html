@@ -330,20 +330,35 @@
           ctx.fill();
         }
 
-        // Update & Render 8-Node Filled Polygonal Verlet Ribbon Scarf/Cloak
+        // Update & Render 8-Node Filled Polygonal Verlet Ribbon Scarf/Cloak (Studio v9.0 Local-Space Hardened)
         const nodes = this.scarfNodes;
-        const neckWorldX = x + 2 * scale, neckWorldY = y - 25 * scale;
-        nodes[0].x = neckWorldX;
-        nodes[0].y = neckWorldY;
-        const windX = -Math.max(130, vx || 280) * 0.038;
-        for (let i = 1; i < nodes.length; i++) {
-          const prev = nodes[i - 1], cur = nodes[i];
-          const wave = Math.sin(animPhase * 2.4 - i * 0.65) * (2.2 + i * 0.45);
-          cur.x += (prev.x + windX - cur.x) * 0.52;
-          cur.y += (prev.y + (vy || 0) * 0.014 + wave - cur.y) * 0.52;
+        const skipClothUpdate = Boolean(opts.isAfterimage) || (ctx.globalAlpha < 0.85);
+        const maxSegLen = 5.5;
+        if (!this._localScarfInit) {
+          for (let i = 0; i < nodes.length; i++) {
+            nodes[i].x = 2 - i * 4.2;
+            nodes[i].y = -25;
+          }
+          this._localScarfInit = true;
+        }
+        nodes[0].x = 2;
+        nodes[0].y = -25;
+        if (!skipClothUpdate) {
+          const windX = -Math.min(5.2, Math.max(2.6, (vx || 280) * 0.014));
+          for (let i = 1; i < nodes.length; i++) {
+            const prev = nodes[i - 1], cur = nodes[i];
+            const wave = Math.sin(animPhase * 2.4 - i * 0.65) * (1.8 + i * 0.35);
+            cur.x += (prev.x + windX - cur.x) * 0.52;
+            cur.y += (prev.y + Math.max(-4, Math.min(4, (vy || 0) * 0.012)) + wave - cur.y) * 0.52;
+            const dx = cur.x - prev.x, dy = cur.y - prev.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            if (dist > maxSegLen) {
+              cur.x = prev.x + (dx / dist) * maxSegLen;
+              cur.y = prev.y + (dy / dist) * maxSegLen;
+            }
+          }
         }
         ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = scarfCol;
         ctx.beginPath();
         for (let i = 0; i < nodes.length; i++) {

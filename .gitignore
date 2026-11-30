@@ -25,3 +25,6 @@ unreal/ProjectAethelgard/DerivedDataCache/
 unreal/ProjectAethelgard/Intermediate/
 unreal/ProjectAethelgard/Saved/
 unreal/ProjectAethelgard/*.sln
+# Runtime PIDs & logs
+.studio_pids.json
+build/logs/
