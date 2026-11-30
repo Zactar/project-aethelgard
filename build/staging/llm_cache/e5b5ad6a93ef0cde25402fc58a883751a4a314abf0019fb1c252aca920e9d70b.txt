@@ -1,0 +1,18 @@
+{
+  "codename": "Operation ChronoStrider",
+  "theme": "Temporal Echo Cascades & Kinetic Phase Mechanics",
+  "deliverables": [
+    {
+      "discipline": "Systems",
+      "title": "Temporal Ghost Decoy Loop: Diegetic runner afterimages created by high-momentum rolls that trip proximity mines, absorb orbital laser salvos, and activate weighted pressure monoliths in the world"
+    },
+    {
+      "discipline": "Gameplay",
+      "title": "Aethelian Phase-Shift Conduits: Shimmering polygon rift arcs traversable mid-leap that invert local gravity, redirect horizontal velocity into vertical wall-runs, and shatter crystalline obstacle gates"
+    },
+    {
+      "discipline": "Client",
+      "title": "Polygonal Shockwave Refraction & Chromatic Disruption: Screen-space vector wake trails behind the skeletal rig, explosive glass shard cascades upon breach impacts, and reactive twilight sky-tint shifts driven by continuous velocity"
+    }
+  ]
+}

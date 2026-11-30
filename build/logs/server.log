@@ -322,3 +322,4 @@
 [2026-11-12 00:51:18,863] [INFO] [websockets.server]: connection closed
 [2026-11-12 00:51:18,864] [INFO] [websockets.server]: connection closed
 /usr/local/bin/python: can't open file '/workspaces/project-aethelgard/services/agent_runtime/src/server.py': [Errno 2] No such file or directory
+/usr/local/bin/python: can't open file '/workspaces/project-aethelgard/services/agent_runtime/src/server.py': [Errno 2] No such file or directory

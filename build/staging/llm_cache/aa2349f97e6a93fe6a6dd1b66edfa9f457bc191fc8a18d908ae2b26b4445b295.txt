@@ -1,0 +1,49 @@
+{
+  "rfcs": [
+    {
+      "index": 0,
+      "summary": "Implement zero-overlay cinematic opening prompt and post-run Echoes Chronicle rendering entirely inside the 2.35:1 letterbox bars with instant space relaunch.",
+      "technical_specification": "In `init()`, allocate `state.stats.records` (top 5 sorted scores from localStorage) and `state.narrative = { introAlpha: 1.0, chronicleAlpha: 0.0, relaunchReady: false }`. During `state.phase === 'INTRO'`, render 'CONTAINMENT BREACH // PRESS [SPACE] TO RUN' tracking at `y: 28` within the top bar (`y: 0..48`). On first jump input, set `introAlpha = 0` and transition `state.phase = 'RUNNING'`. On run termination (`state.phase === 'GAMEOVER'`), lerp `chronicleAlpha` to 1.0; write run metrics (Distance, Peak Velocity, Shattered Windows) to `records`, save top 5, and draw them into bottom letterbox `y: 552..600`. On `[SPACE]` with `relaunchReady === true`, dispatch `RESET_RUN` to reset coords without hard reloads.",
+      "acceptance_criteria": [
+        "Intro text renders exclusively inside top letterbox margin (y: 0..48) and fades upon first space press.",
+        "Post-run summary renders inside the bottom letterbox margin (y: 552..600) with Top-5 records persisted across sessions.",
+        "Pressing [SPACE] in GAMEOVER instantly restarts run without page refresh or modal popups."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.keys.jump", "state.player.distance", "state.player.peakSpeed", "state.stats.windowsShattered"],
+        "outputs": ["state.phase", "state.narrative.chronicleAlpha", "state.stats.records"],
+        "events": ["RESET_RUN", "RUN_CONCLUDED"]
+      }
+    },
+    {
+      "index": 1,
+      "summary": "Render a diegetic vector sparkline telemetry curve inside the lower letterbox displaying altitude arcs and speed transitions throughout the run.",
+      "technical_specification": "Initialize `state.stats.telemetry = []` as a circular ring buffer capping at 400 entries. In `update()`, sample `{ y: state.player.y, speed: state.player.vx }` every 6 frames while `state.phase === 'RUNNING'`. During `state.phase === 'GAMEOVER'`, draw a dual-path vector sparkline within the letterbox bounds `x: 320..640, y: 558..592`. Normalize `y` samples across detected min/max player heights, rendering altitude as a cyan path (`#00f0ff`, `lineWidth: 1.5`) and velocity as an amber glow path (`#ffaa00`, `lineWidth: 1.0`) with translucent fill to baseline.",
+      "acceptance_criteria": [
+        "Telemetry samples are continuously collected without unbounded array growth.",
+        "Sparkline plots dual altitude/velocity traces within widescreen bottom margin bounds (x: 320..640, y: 558..592).",
+        "Clears cleanly upon RESET_RUN event."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.player.y", "state.player.vx", "state.phase"],
+        "outputs": ["state.stats.telemetry"],
+        "events": ["RESET_RUN"]
+      }
+    },
+    {
+      "index": 2,
+      "summary": "Drive dynamic rim-light color grading and cinematic slow-motion camera zoom during dramatic falls and lethal sequence terminations.",
+      "technical_specification": "Maintain `state.renderFx = { timeDilation: 1.0, rimColor: [0, 240, 255], targetZoom: 1.0, currentZoom: 1.0 }`. When player y exceeds chasm death threshold `state.world.killY` or triggers finale sequence, decelerate engine step dt by setting `timeDilation = 0.25` over 0.6 seconds. Shift `rimColor` from cyan `[0, 240, 255]` to lethal crimson `[255, 32, 64]`. Interpolate `state.camera.zoom` from 1.0 to 1.35 centered on `state.player.x, state.player.y`. Apply full-canvas rim-light grading pass via `ctx.globalCompositeOperation = 'screen'` with an elliptical radial gradient anchored to the runner's rig centroid.",
+      "acceptance_criteria": [
+        "Time dilation reduces simulation step smoothly to 0.25x upon lethal fall or finale trigger.",
+        "Camera zooms dynamically toward player centroid without clipping outside canvas coordinates.",
+        "Player rim light dynamically interpolates from cyan to crimson via screen blend pass."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.player.y", "state.world.killY", "state.player.isDead"],
+        "outputs": ["state.renderFx.timeDilation", "state.renderFx.rimColor", "state.camera.zoom"],
+        "events": ["LETHAL_FALL_TRIGGERED"]
+      }
+    }
+  ]
+}

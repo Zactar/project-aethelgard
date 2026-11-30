@@ -1,412 +1,578 @@
-// Cohesive Milestone Plugin: v0.1.0 (The Ninefold Matrix, Zero-Lag Input & Collinear Triad Arbiter)
+// Cohesive Milestone Plugin: v0.1.0 (Rotoscoped Skeletal Runner, Coyote-Time Single-Button Flow & Chahi Parallax Polygons)
 window.StudioEngine.registerModule("Milestone_v0_1_0", {
   init: function(state, engine) {
+    const p = state.player;
     const w = state.world;
-    this.TRIADS = [
-      [0, 1, 2], [3, 4, 5], [6, 7, 8], // 3 Horizontal Ranks
-      [0, 3, 6], [1, 4, 7], [2, 5, 8], // 3 Vertical Files
-      [0, 4, 8], [2, 4, 6]             // 2 Main Diagonals
-    ];
 
-    w.lattice = {
-      board: Array(9).fill(null),      // 'X' (Initiator Blades) or 'O' (Arbiter Rings)
-      cellAnim: Array(9).fill(0),
-      moveOrder: { X: [], O: [] },     // Tracks placement order for v0.4.0 Ephemeral Decay
-      phase: "PLAYER_TURN",            // 'PLAYER_TURN' | 'AI_THINKING' | 'ROUND_OVER'
-      winner: null,                    // 'X' | 'O' | 'DRAW'
-      winTriad: null,
-      winBeamProg: 0,
-      cursor: 4,
-      hovered: -1,
-      aiTimer: 0,
-      aiTier: 2,                       // 1: Opportunist, 2: Tactical Blocker, 3: Minimax Oracle
-      openingMode: "PLAYER",           // 'PLAYER' | 'ARBITER' | 'ALTERNATE'
-      paletteIdx: 0,
-      palettes: [
-        { name: "NEON // VOID", xCol: "#00f3ff", oCol: "#facc15", gridCol: "#00f3ff" },
-        { name: "CRIMSON // GOLD", xCol: "#f43f5e", oCol: "#eab308", gridCol: "#f43f5e" },
-        { name: "EMERALD // VIOLET", xCol: "#10b981", oCol: "#a855f7", gridCol: "#10b981" }
-      ],
-      playerWins: 0,
-      arbiterWins: 0,
-      deadlocks: 0,
-      bout: 1,
-      streak: 0,
-      turnTimer: 12.0,
-      maxTurnTimer: 12.0,
-      blitzEnabled: true,
-      ephemeralMode: false
+    state.paused = false;
+    state.gameOver = false;
+    state.score = 0;
+
+    // Runner Kinematic State (Canabalt + Prince of Persia fluidity)
+    p.x = 160;
+    p.y = 340;
+    p.vx = 290;
+    p.vy = 0;
+    p.minSpeed = 240;
+    p.maxSpeed = 540;
+    p.accel = 26;
+    p.gravity = 1380;
+    p.jumpForce = -540;
+    p.grounded = false;
+    p.coyoteTimer = 0;
+    p.jumpBuffer = 0;
+    p.JumpHeld = false;
+    p.pose = "RUN";        // 'RUN' | 'LEAP' | 'FALL' | 'LEDGE_MANTLE' | 'ROLL'
+    p.animPhase = 0;
+    p.mantleTimer = 0;
+    p.rollTimer = 0;
+    p.flowStreak = 0;
+    p.shatteredCount = 0;
+
+    // World & Camera State
+    w.cameraX = 0;
+    w.cameraY = 0;
+    w.distanceMeters = 0;
+    w.cameraShake = 0;
+    w.hitStop = 0;
+    w.timeScale = 1.0;
+    w.slowMoTimer = 0;
+    w.platforms = [];
+    w.glassPanes = [];
+    w.shards = [];
+    w.birds = [];
+    w.dust = [];
+    w.bgMountains = [];
+    w.bgMonoliths = [];
+    w.nextSpawnX = 0;
+
+    // Seed 4-Layer Chahi Polygonal Parallax Backdrop
+    for (let i = 0; i < 14; i++) {
+      w.bgMountains.push({
+        x: i * 180,
+        w: 220 + (i % 3) * 70,
+        h: 150 + ((i * 37) % 110)
+      });
+      w.bgMonoliths.push({
+        x: i * 150 + 40,
+        w: 48 + (i % 4) * 22,
+        h: 180 + ((i * 53) % 140),
+        spire: (i % 2 === 0)
+      });
+    }
+
+    this.generateInitialCourse(state);
+
+    // Responsive Single-Button Jump Buffer + Acrobatic Roll Input Hooks
+    engine.on("KEYDOWN", (ev) => {
+      if (ev.code === "Space" || ev.code === "ArrowUp" || ev.code === "KeyW") {
+        p.jumpBuffer = 0.14; // 140ms Jump Input Buffer
+        p.JumpHeld = true;
+      } else if (ev.code === "ArrowDown" || ev.code === "KeyS" || ev.code === "ShiftLeft" || ev.code === "ShiftRight" || ev.code === "KeyE") {
+        if (p.rollTimer <= 0 && p.mantleTimer <= 0) {
+          p.rollTimer = 0.42;
+          p.pose = "ROLL";
+          if (!p.grounded && p.vy < 220) p.vy = 320; // Fast-fall into tuck roll
+          engine.emit("RUNNER_ROLL", { x: p.x, y: p.y });
+        }
+      }
+    });
+
+    engine.on("KEYUP", (ev) => {
+      if (ev.code === "Space" || ev.code === "ArrowUp" || ev.code === "KeyW") {
+        p.JumpHeld = false;
+        // Variable Jump Height Cut (Release early for precision short hop)
+        if (p.vy < -180) {
+          p.vy *= 0.56;
+        }
+      }
+    });
+
+    engine.on("POINTER_DOWN", () => {
+      p.jumpBuffer = 0.14;
+      p.JumpHeld = true;
+    });
+  },
+
+  generateInitialCourse: function(state) {
+    const w = state.world;
+    w.platforms = [];
+    w.glassPanes = [];
+    w.birds = [];
+    w.nextSpawnX = 0;
+
+    // Opening Launch Citadel Rooftop
+    this.appendRooftop(state, 0, 740, 390, false);
+    for (let i = 0; i < 6; i++) {
+      this.spawnNextRooftop(state);
+    }
+  },
+
+  appendRooftop: function(state, x, width, topY, hasAtrium) {
+    const w = state.world;
+    const plat = {
+      x: x,
+      w: width,
+      y: topY,
+      h: 560 - topY,
+      hasAtrium: hasAtrium,
+      roofH: hasAtrium ? 86 : 0,
+      pillars: []
     };
 
-    w.particles = w.particles || [];
-
-    // Direct, Zero-Lag Keyboard & Mouse Handlers
-    engine.on("KEYDOWN", (ev) => {
-      if (state.paused || state.modal) return;
-      const lat = state.world.lattice;
-      if (!lat) return;
-
-      if (lat.phase === "ROUND_OVER") {
-        if (ev.code === "Space" || ev.code === "Enter") {
-          this.resetBout(state, engine);
-        }
-        return;
-      }
-
-      if (lat.phase !== "PLAYER_TURN") return;
-
-      const r = Math.floor(lat.cursor / 3), c = lat.cursor % 3;
-      if (ev.code === "ArrowUp" || ev.code === "KeyW") lat.cursor = ((r + 2) % 3) * 3 + c;
-      else if (ev.code === "ArrowDown" || ev.code === "KeyS") lat.cursor = ((r + 1) % 3) * 3 + c;
-      else if (ev.code === "ArrowLeft" || ev.code === "KeyA") lat.cursor = r * 3 + ((c + 2) % 3);
-      else if (ev.code === "ArrowRight" || ev.code === "KeyD") lat.cursor = r * 3 + ((c + 1) % 3);
-      else if (ev.code === "Space" || ev.code === "Enter") {
-        this.claimSector(state, engine, lat.cursor, "X");
-      }
-    });
-
-    engine.on("POINTER_DOWN", (pt) => {
-      if (state.paused || state.modal) return;
-      const lat = state.world.lattice;
-      if (!lat) return;
-
-      if (lat.phase === "ROUND_OVER") {
-        this.resetBout(state, engine);
-        return;
-      }
-      if (lat.phase === "PLAYER_TURN") {
-        const idx = this.getSectorAtPoint(pt.x, pt.y);
-        if (idx !== -1) {
-          lat.cursor = idx;
-          this.claimSector(state, engine, idx, "X");
-        }
-      }
-    });
-  },
-
-  getSectorAtPoint: function(px, py) {
-    const gx = 220, gy = 130, size = 360, cell = 120;
-    if (px < gx || px >= gx + size || py < gy || py >= gy + size) return -1;
-    const col = Math.floor((px - gx) / cell);
-    const row = Math.floor((py - gy) / cell);
-    return row * 3 + col;
-  },
-
-  getSectorCenter: function(idx) {
-    const col = idx % 3, row = Math.floor(idx / 3);
-    return { x: 220 + col * 120 + 60, y: 130 + row * 120 + 60 };
-  },
-
-  claimSector: function(state, engine, idx, symbol) {
-    const lat = state.world.lattice;
-    if (!lat || idx < 0 || idx > 8 || lat.board[idx] !== null || lat.phase === "ROUND_OVER") return false;
-
-    // Ephemeral Protocol (v0.4.0): If contender already has 3 active sigils, dissolve the oldest one!
-    const queue = lat.moveOrder[symbol];
-    if (lat.ephemeralMode && queue.length >= 3) {
-      const oldestIdx = queue.shift();
-      lat.board[oldestIdx] = null;
-      lat.cellAnim[oldestIdx] = 0;
-      const oldPos = this.getSectorCenter(oldestIdx);
-      for (let k = 0; k < 14; k++) {
-        const a = (k / 14) * Math.PI * 2;
-        state.world.particles.push({
-          x: oldPos.x, y: oldPos.y,
-          vx: Math.cos(a) * 110, vy: Math.sin(a) * 110,
-          color: "#94a3b8", life: 0.45
+    if (hasAtrium) {
+      // Entry and Exit Shattering Cyan Glass Atrium Windows!
+      w.glassPanes.push(
+        { x: x + 18, y: topY - 82, w: 10, h: 82, shattered: false },
+        { x: x + width - 28, y: topY - 82, w: 10, h: 82, shattered: false }
+      );
+    } else if (width > 340) {
+      // Spawn a flock of perched geometric birds on open rooftops
+      const flockX = x + width * 0.55;
+      for (let b = 0; b < 5; b++) {
+        w.birds.push({
+          x: flockX + b * 14,
+          y: topY - 2,
+          vx: 0, vy: 0,
+          scared: false,
+          wingPhase: b * 1.1
         });
       }
     }
 
-    lat.board[idx] = symbol;
-    lat.cellAnim[idx] = 0.01;
-    queue.push(idx);
+    w.platforms.push(plat);
+    w.nextSpawnX = x + width;
+  },
 
-    const center = this.getSectorCenter(idx);
-    const pal = lat.palettes[lat.paletteIdx] || lat.palettes[0];
-    const col = symbol === "X" ? pal.xCol : pal.oCol;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const spd = 70 + Math.random() * 110;
-      state.world.particles.push({
-        x: center.x, y: center.y,
-        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
-        color: col, life: 0.42
+  spawnNextRooftop: function(state) {
+    const w = state.world, p = state.player;
+    const speedRatio = Math.min(1, (p.vx || 300) / 500);
+    const gap = 85 + Math.random() * (75 + speedRatio * 65);
+    const width = 340 + Math.random() * 380;
+    const prevY = w.platforms.length > 0 ? w.platforms[w.platforms.length - 1].y : 390;
+    const deltaY = (Math.random() - 0.48) * 90;
+    const topY = Math.max(265, Math.min(455, prevY + deltaY));
+    const hasAtrium = Math.random() < 0.55;
+
+    this.appendRooftop(state, w.nextSpawnX + gap, width, topY, hasAtrium);
+  },
+
+  shatterGlass: function(state, engine, pane, runnerVx) {
+    const w = state.world, p = state.player;
+    pane.shattered = true;
+    p.shatteredCount = (p.shatteredCount || 0) + 1;
+    p.flowStreak = (p.flowStreak || 0) + 1;
+    state.score = Math.floor((state.score || 0) + 250 * p.flowStreak);
+    w.cameraShake = 6.5;
+    w.slowMoTimer = 0.08; // Brief cinematic impact frame
+
+    // Spawn 18 spinning polygonal Chahi glass shards
+    for (let i = 0; i < 18; i++) {
+      const spreadY = pane.y + (i / 18) * pane.h;
+      w.shards.push({
+        x: pane.x + 4,
+        y: spreadY,
+        vx: runnerVx * (0.65 + Math.random() * 0.55) + (Math.random() - 0.2) * 120,
+        vy: -140 + (Math.random() - 0.5) * 260,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 14,
+        size: 4 + Math.random() * 6,
+        life: 1.2
       });
     }
-
-    engine.emit("SECTOR_INSCRIBED", { index: idx, symbol: symbol, x: center.x, y: center.y });
-
-    // Immediately evaluate Win or 9-Sector Deadlock BEFORE switching turns!
-    if (this.evaluateBoard(state, engine)) {
-      return true;
-    }
-
-    if (symbol === "X") {
-      // Award speed bonus if placed quickly
-      const timeBonus = Math.floor(Math.max(0, lat.turnTimer) * 25);
-      state.score = (state.score || 0) + 100 + timeBonus;
-      lat.phase = "AI_THINKING";
-      lat.aiTimer = 0.34;
-    } else {
-      lat.phase = "PLAYER_TURN";
-      lat.turnTimer = lat.maxTurnTimer;
-    }
-    return true;
-  },
-
-  evaluateBoard: function(state, engine) {
-    const lat = state.world.lattice;
-    const b = lat.board;
-
-    for (let i = 0; i < this.TRIADS.length; i++) {
-      const [a, c, d] = this.TRIADS[i];
-      if (b[a] && b[a] === b[c] && b[a] === b[d]) {
-        lat.phase = "ROUND_OVER";
-        lat.winner = b[a];
-        lat.winTriad = [a, c, d];
-        lat.winBeamProg = 0.01;
-        if (b[a] === "X") {
-          lat.playerWins++;
-          lat.streak++;
-          state.score = (state.score || 0) + 1000 * Math.max(1, lat.streak);
-        } else {
-          lat.arbiterWins++;
-          lat.streak = 0;
-        }
-        engine.emit("BOUT_CONCLUDED", { winner: b[a], triad: [a, c, d] });
-        return true;
-      }
-    }
-
-    // Check 9-Sector Equilibrium Deadlock
-    if (b.every(cell => cell !== null)) {
-      lat.phase = "ROUND_OVER";
-      lat.winner = "DRAW";
-      lat.winTriad = null;
-      lat.deadlocks++;
-      state.score = (state.score || 0) + 250;
-      engine.emit("BOUT_CONCLUDED", { winner: "DRAW", triad: null });
-      return true;
-    }
-
-    return false;
-  },
-
-  resetBout: function(state, engine) {
-    const lat = state.world.lattice;
-    lat.board.fill(null);
-    lat.cellAnim.fill(0);
-    lat.moveOrder = { X: [], O: [] };
-    lat.winner = null;
-    lat.winTriad = null;
-    lat.winBeamProg = 0;
-    lat.bout++;
-    lat.turnTimer = lat.maxTurnTimer;
-
-    const arbiterStarts = (lat.openingMode === "ARBITER") || (lat.openingMode === "ALTERNATE" && (lat.bout % 2 === 0));
-    if (arbiterStarts) {
-      lat.phase = "AI_THINKING";
-      lat.aiTimer = 0.40;
-    } else {
-      lat.phase = "PLAYER_TURN";
-    }
-    engine.emit("BOUT_RESET", { bout: lat.bout });
+    engine.emit("GLASS_SHATTERED", { x: pane.x, y: pane.y + pane.h * 0.5, streak: p.flowStreak });
   },
 
   update: function(dt, state, engine) {
-    if (!state.running || state.paused || state.modal) return;
-    const lat = state.world.lattice;
-    if (!lat) return;
+    if (!state.running || state.paused) return;
+    const p = state.player, w = state.world;
 
-    // Hover tracking
-    const hIdx = this.getSectorAtPoint(state.pointer.x, state.pointer.y);
-    lat.hovered = hIdx;
-    if (hIdx !== -1 && lat.phase === "PLAYER_TURN") {
-      lat.cursor = hIdx;
+    // Cinematic Slow-Motion Impact Scaling
+    if (w.slowMoTimer > 0) {
+      w.slowMoTimer = Math.max(0, w.slowMoTimer - dt);
+      dt *= 0.45;
     }
 
-    // Animate inscribed sigils & winning triad beam
-    for (let i = 0; i < 9; i++) {
-      if (lat.board[i] !== null && lat.cellAnim[i] < 1) {
-        lat.cellAnim[i] = Math.min(1, lat.cellAnim[i] + dt * 6.5);
+    // 1. Update Coyote Time, Jump Buffer & Roll/Mantle Timers
+    if (p.coyoteTimer > 0) p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+    if (p.jumpBuffer > 0) p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
+    if (p.rollTimer > 0) p.rollTimer = Math.max(0, p.rollTimer - dt);
+
+    // Handle Ledge-Mantle Climb Animation
+    if (p.mantleTimer > 0) {
+      p.mantleTimer -= dt;
+      p.pose = "LEDGE_MANTLE";
+      p.y -= 115 * dt;
+      p.x += 120 * dt;
+      if (p.mantleTimer <= 0) {
+        p.grounded = true;
+        p.vy = 0;
+        p.pose = "RUN";
+      }
+    } else {
+      // Auto-accelerate horizontal sprint velocity (Canabalt momentum)
+      const targetMax = p.maxSpeed + Math.min(120, (p.flowStreak || 0) * 15);
+      p.vx = Math.min(targetMax, p.vx + p.accel * dt);
+      const prevY = p.y;
+
+      // Execute Buffered Jump if Grounded or within 120ms Coyote Time!
+      if (p.jumpBuffer > 0 && (p.grounded || p.coyoteTimer > 0)) {
+        p.vy = p.jumpForce - Math.min(60, (p.vx - 260) * 0.18);
+        p.grounded = false;
+        p.coyoteTimer = 0;
+        p.jumpBuffer = 0;
+        p.rollTimer = 0;
+        p.pose = "LEAP";
+        // Emit launch foot-sparks
+        for (let i = 0; i < 8; i++) {
+          w.dust.push({
+            x: p.x - i * 3, y: p.y,
+            vx: -p.vx * 0.3 + (Math.random() - 0.5) * 60,
+            vy: -30 - Math.random() * 50,
+            color: "#38bdf8", life: 0.32
+          });
+        }
+        engine.emit("RUNNER_LEAP", { x: p.x, y: p.y, vx: p.vx });
+      }
+
+      // Apply Gravity
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      // 2. Resolve Rooftop Landing & Contextual Prince-of-Persia Ledge-Mantle!
+      p.grounded = false;
+      for (let i = 0; i < w.platforms.length; i++) {
+        const pl = w.platforms[i];
+        if (p.x + 10 >= pl.x && p.x - 10 <= pl.x + pl.w) {
+          // Standard Top Surface Landing
+          if (prevY <= pl.y + 8 && p.y >= pl.y && p.vy >= 0) {
+            const impactVy = p.vy;
+            p.y = pl.y;
+            p.vy = 0;
+            p.grounded = true;
+            p.coyoteTimer = 0.12; // Refresh 120ms Coyote Time
+            if (impactVy > 460) {
+              // High-altitude drop automatically transitions into a smooth Prince-of-Persia landing Tuck-Roll!
+              p.rollTimer = 0.34;
+              p.pose = "ROLL";
+              w.cameraShake = 4.0;
+            }
+            break;
+          }
+          // Automatic Contextual Ledge-Mantle (Catching front upper 30px lip of a building!)
+          if (!p.grounded && Math.abs(p.x - pl.x) < 18 && p.y > pl.y && p.y <= pl.y + 32 && p.vy > -120) {
+            p.x = pl.x + 4;
+            p.y = pl.y + 16;
+            p.vy = 0;
+            p.vx = Math.max(p.minSpeed, p.vx * 0.82);
+            p.mantleTimer = 0.15;
+            p.pose = "LEDGE_MANTLE";
+            p.flowStreak = (p.flowStreak || 0) + 1;
+            engine.emit("RUNNER_MANTLE", { x: p.x, y: pl.y });
+            break;
+          }
+        }
+      }
+
+      // 3. Update Runner Pose & Rotoscoped Stride Phase
+      if (p.rollTimer > 0) {
+        p.pose = "ROLL";
+        p.animPhase += dt * 14;
+      } else if (p.grounded) {
+        p.pose = "RUN";
+        p.animPhase += dt * (p.vx * 0.042);
+        if (Math.random() < 0.35) {
+          w.dust.push({
+            x: p.x - 6, y: p.y - 1,
+            vx: -p.vx * 0.25, vy: -12 - Math.random() * 18,
+            color: "#94a3b8", life: 0.25
+          });
+        }
+      } else {
+        p.pose = p.vy < 40 ? "LEAP" : "FALL";
+        p.animPhase += dt * 6;
       }
     }
-    if (lat.phase === "ROUND_OVER" && lat.winTriad && lat.winBeamProg < 1) {
-      lat.winBeamProg = Math.min(1, lat.winBeamProg + dt * 4.5);
-    }
 
-    // AI Turn Execution (Delegates to v0.2.0 Minimax Oracle if registered, else fallback)
-    if (lat.phase === "AI_THINKING") {
-      lat.aiTimer -= dt;
-      if (lat.aiTimer <= 0) {
-        const m2 = engine.modules["Milestone_v0_2_0"];
-        let chosen = -1;
-        if (m2 && typeof m2.computeArbiterMove === "function") {
-          chosen = m2.computeArbiterMove(lat);
-        } else {
-          const empty = [];
-          for (let i = 0; i < 9; i++) if (!lat.board[i]) empty.push(i);
-          if (empty.length > 0) chosen = empty[Math.floor(Math.random() * empty.length)];
-        }
-        if (chosen !== -1 && lat.board[chosen] === null) {
-          this.claimSector(state, engine, chosen, "O");
-        } else {
-          this.evaluateBoard(state, engine);
-        }
+    // 4. Shatter Glass Atrium Windows on Contact & Startle Perched Birds
+    for (let i = 0; i < w.glassPanes.length; i++) {
+      const g = w.glassPanes[i];
+      if (!g.shattered && Math.abs(p.x - g.x) < 22 && p.y > g.y && p.y <= g.y + g.h + 12) {
+        this.shatterGlass(state, engine, g, p.vx);
       }
     }
 
-    // Update particles
-    const pts = state.world.particles || [];
-    for (let i = pts.length - 1; i >= 0; i--) {
-      pts[i].x += pts[i].vx * dt;
-      pts[i].y += pts[i].vy * dt;
-      pts[i].life -= dt;
-      if (pts[i].life <= 0) pts.splice(i, 1);
+    for (let i = w.birds.length - 1; i >= 0; i--) {
+      const b = w.birds[i];
+      if (!b.scared && Math.hypot(p.x - b.x, p.y - b.y) < 155) {
+        b.scared = true;
+        b.vx = p.vx * 0.55 + 90 + Math.random() * 80;
+        b.vy = -130 - Math.random() * 90;
+      }
+      if (b.scared) {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.wingPhase += dt * 22;
+      }
+      if (b.x < w.cameraX - 100 || b.y < -50) w.birds.splice(i, 1);
+    }
+
+    // 5. Update Spinning Polygonal Glass Shards & Footstep Dust
+    for (let i = w.shards.length - 1; i >= 0; i--) {
+      const s = w.shards[i];
+      s.vy += 680 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.rot += s.vRot * dt;
+      s.life -= dt;
+      if (s.life <= 0) w.shards.splice(i, 1);
+    }
+    for (let i = w.dust.length - 1; i >= 0; i--) {
+      const d = w.dust[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.life -= dt;
+      if (d.life <= 0) w.dust.splice(i, 1);
+    }
+
+    // 6. Chasm Fall Recovery (Seamless Cinematic Respawn with Streak Reset)
+    if (p.y > 610) {
+      const safePlat = w.platforms.find(pl => pl.x + pl.w > p.x + 40) || w.platforms[w.platforms.length - 1];
+      if (safePlat) {
+        p.x = safePlat.x + 48;
+        p.y = safePlat.y - 10;
+        p.vy = 0;
+        p.vx = p.minSpeed + 30;
+        p.flowStreak = 0;
+        p.grounded = true;
+        w.cameraShake = 9;
+        engine.emit("RUNNER_RESPAWN", { x: p.x, y: p.y });
+      }
+    }
+
+    // 7. Advance Camera & Stream Procedural Brutalist Skyline Ahead
+    const lookahead = 175 + Math.min(70, (p.vx - 250) * 0.22);
+    w.cameraX = p.x - lookahead;
+    const targetCamY = Math.max(-35, Math.min(35, (p.y - 360) * 0.25));
+    w.cameraY += (targetCamY - w.cameraY) * Math.min(1, dt * 6);
+
+    w.distanceMeters = Math.floor(p.x / 18);
+    state.score = Math.max(state.score || 0, w.distanceMeters * 10 + (p.shatteredCount || 0) * 250);
+
+    while (w.nextSpawnX < w.cameraX + 1200) {
+      this.spawnNextRooftop(state);
+    }
+    if (w.platforms.length > 10 && w.platforms[0].x + w.platforms[0].w < w.cameraX - 400) {
+      w.platforms.shift();
     }
   },
 
-  render: function(ctx, state) {
-    const lat = state.world.lattice;
-    if (!lat) return;
-    const pal = lat.palettes[lat.paletteIdx] || lat.palettes[0];
+  render: function(ctx, state, engine) {
+    const p = state.player, w = state.world;
+    const Assets = engine.Assets;
 
     ctx.save();
-    // 1. Deep Astral Observatory Background
-    ctx.fillStyle = "#060811";
-    ctx.fillRect(0, 0, 800, 600);
+    // 1. Another-World Twilight Sky Gradient (Shifts with Flow Streak)
+    const skyGrad = ctx.createLinearGradient(0, 48, 0, 552);
+    const highFlow = (p.flowStreak || 0) >= 3;
+    skyGrad.addColorStop(0, highFlow ? "#1a0b2e" : "#070b19");
+    skyGrad.addColorStop(0.62, highFlow ? "#3b1239" : "#111a30");
+    skyGrad.addColorStop(1, highFlow ? "#9d174d" : "#1e293b");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 48, 800, 504);
 
-    // 2. Single Top Status Ribbon (y: 0..36)
-    ctx.fillStyle = "#090d1a";
-    ctx.fillRect(0, 0, 800, 36);
+    // Low Alien Crescent Moon / Sun Disc
+    ctx.fillStyle = "rgba(251, 146, 60, 0.16)";
+    ctx.beginPath(); ctx.arc(620, 185, 78, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(254, 215, 170, 0.28)";
+    ctx.beginPath(); ctx.arc(620, 185, 52, 0, Math.PI * 2); ctx.fill();
+
+    // Apply World Camera Shake inside the 2.35:1 Viewport
+    ctx.save();
+    if (w.cameraShake > 0.2 && !state.paused) {
+      ctx.translate((Math.random() - 0.5) * w.cameraShake, (Math.random() - 0.5) * w.cameraShake - w.cameraY);
+    } else {
+      ctx.translate(0, -w.cameraY);
+    }
+
+    // 2. Parallax Layer 1 (0.15x): Chahi Flat-Shaded Polygonal Mountain Ridges
+    const cam1 = w.cameraX * 0.15;
+    for (let i = 0; i < w.bgMountains.length; i++) {
+      const m = w.bgMountains[i];
+      const sx = ((m.x - cam1) % 2400 + 2400) % 2400 - 200;
+      const base = 555;
+      if (Assets && Assets.drawChahiPolygon) {
+        Assets.drawChahiPolygon(
+          ctx,
+          [[sx, base], [sx + m.w * 0.44, base - m.h], [sx + m.w, base]],
+          "#0b1122", "rgba(56, 189, 248, 0.18)", 1
+        );
+        // Faceted shadow half of mountain
+        Assets.drawChahiPolygon(
+          ctx,
+          [[sx + m.w * 0.44, base - m.h], [sx + m.w * 0.58, base], [sx + m.w, base]],
+          "#070b17", null, 0
+        );
+      }
+    }
+
+    // 3. Parallax Layer 2 (0.38x): Brutalist Alien Monolith Towers
+    const cam2 = w.cameraX * 0.38;
+    for (let i = 0; i < w.bgMonoliths.length; i++) {
+      const b = w.bgMonoliths[i];
+      const sx = ((b.x - cam2) % 2100 + 2100) % 2100 - 150;
+      const topY = 555 - b.h;
+      if (Assets && Assets.drawChahiPolygon) {
+        Assets.drawChahiPolygon(
+          ctx,
+          [[sx, 555], [sx, topY + 14], [sx + b.w * 0.65, topY], [sx + b.w, topY + 18], [sx + b.w, 555]],
+          "#0f172a", "rgba(251, 146, 60, 0.25)", 1.2
+        );
+      }
+    }
+
+    // 3.5 Atmospheric Horizon Haze Layer (Separates distant monoliths from active playfield!)
+    const hazeGrad = ctx.createLinearGradient(0, 320, 0, 555);
+    hazeGrad.addColorStop(0, "rgba(15, 23, 42, 0.0)");
+    hazeGrad.addColorStop(1, highFlow ? "rgba(157, 23, 77, 0.28)" : "rgba(56, 189, 248, 0.16)");
+    ctx.fillStyle = hazeGrad;
+    ctx.fillRect(0, 320, 800, 235);
+
+    // 4. Foreground Playfield (1.0x): High-Fidelity Chahi Brutalist Architecture
+    for (let i = 0; i < w.platforms.length; i++) {
+      const pl = w.platforms[i];
+      const sx = pl.x - w.cameraX;
+      if (sx + pl.w < -80 || sx > 880) continue;
+      if (Assets && Assets.drawBrutalistStructure) {
+        Assets.drawBrutalistStructure(ctx, sx, pl.y, pl.w, pl.h, pl.hasAtrium, pl.roofH, "#38bdf8");
+      }
+    }
+
+    // 5. Render Intact Cyan Glass Atrium Panes & Shattered Spinning Polygonal Shards
+    for (let i = 0; i < w.glassPanes.length; i++) {
+      const g = w.glassPanes[i];
+      const gx = g.x - w.cameraX;
+      if (gx < -40 || gx > 840 || g.shattered) continue;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.32)";
+      ctx.fillRect(gx, g.y, g.w, g.h);
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(gx, g.y, g.w, g.h);
+    }
+
+    for (let i = 0; i < w.shards.length; i++) {
+      const s = w.shards[i];
+      const sx = s.x - w.cameraX;
+      ctx.save();
+      ctx.translate(sx, s.y);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = i % 2 === 0 ? "#7dd3fc" : "#f8fafc";
+      ctx.beginPath();
+      ctx.moveTo(0, -s.size);
+      ctx.lineTo(s.size * 0.85, s.size * 0.6);
+      ctx.lineTo(-s.size * 0.7, s.size * 0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6. Render Startled Geometric Birds & Footstep Dust
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < w.birds.length; i++) {
+      const b = w.birds[i];
+      const bx = b.x - w.cameraX;
+      const flap = b.scared ? Math.sin(b.wingPhase) * 5 : 2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 5, b.y - flap);
+      ctx.lineTo(bx, b.y);
+      ctx.lineTo(bx + 5, b.y - flap);
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < w.dust.length; i++) {
+      const d = w.dust[i];
+      ctx.fillStyle = d.color;
+      ctx.globalAlpha = Math.max(0, d.life * 2.5);
+      ctx.fillRect(d.x - w.cameraX, d.y - 2, 3, 3);
+    }
+    ctx.globalAlpha = 1.0;
+
+    ctx.restore(); // End Base Camera Space
+    ctx.restore();
+  },
+
+  renderPostWorldPass: function(ctx, state, engine) {
+    const p = state.player, w = state.world;
+    const Assets = engine.Assets;
+    ctx.save();
+    ctx.save();
+    if (w.cameraShake > 0.2 && !state.paused) {
+      ctx.translate((Math.random() - 0.5) * w.cameraShake, (Math.random() - 0.5) * w.cameraShake - w.cameraY);
+    } else {
+      ctx.translate(0, -w.cameraY);
+    }
+
+    // 7. Render the 12-Joint Rotoscoped Runner + 7-Node Verlet Flowing Scarf!
+    const screenX = p.x - w.cameraX;
+    if (Assets && typeof Assets.drawArticulatedRunner === "function") {
+      Assets.drawArticulatedRunner(ctx, screenX, p.y, p.pose, p.animPhase, p.vx, p.vy, {
+        suitColor: "#f8fafc",
+        shadowColor: "#64748b",
+        scarfColor: (p.flowStreak || 0) >= 3 ? "#38bdf8" : "#f43f5e",
+        rimColor: "#38bdf8",
+        scale: 1.15
+      });
+    }
+
+    // Diegetic Coyote-Time / Edge Spark Indicator at Runner's Feet
+    if (p.coyoteTimer > 0 && !p.grounded) {
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(screenX, p.y + 2, 10, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore(); // End Camera Space
+
+    // 7.5 Plane 5 (1.38x Foreground Silhouette Girders sweeping past camera lens)
+    if (Assets && Assets.drawForegroundSilhouettePass) {
+      Assets.drawForegroundSilhouettePass(ctx, w.cameraX);
+    }
+
+    // 8. Render 2.35:1 Widescreen Cinema Letterbox Bars (y: 0..48 & y: 552..600)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#03050c";
+    ctx.fillRect(0, 0, 800, 48);
+    ctx.fillRect(0, 552, 800, 48);
+
     ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(0, 36); ctx.lineTo(800, 36); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, 48); ctx.lineTo(800, 48);
+    ctx.moveTo(0, 552); ctx.lineTo(800, 552);
+    ctx.stroke();
 
+    // Top Letterbox Telemetry
     ctx.font = "bold 12px monospace";
     ctx.textAlign = "left";
-    ctx.fillStyle = pal.xCol;
-    ctx.fillText(`TRINITAS // INITIATOR [${lat.playerWins}]`, 24, 23);
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillText(`DEADLOCKS [${lat.deadlocks}]`, 235, 23);
-    ctx.fillStyle = pal.oCol;
-    ctx.fillText(`SYNTHETIC ARBITER [${lat.arbiterWins}]`, 365, 23);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.fillText(`SCORE: ${state.score || 0}`, 575, 23);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillText("OUTRUNNER // ECHOES OF AETHEL", 22, 29);
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillText(`DISTANCE: ${w.distanceMeters}m`, 275, 29);
+    ctx.fillStyle = "#fb923c";
+    ctx.fillText(`VELOCITY: ${Math.floor(p.vx / 10)} m/s`, 430, 29);
+    ctx.fillStyle = "#f43f5e";
     ctx.textAlign = "right";
-    ctx.fillText(`BOUT: ${lat.bout}`, 776, 23);
+    ctx.fillText(`FLOW STREAK: x${Math.max(1, p.flowStreak || 1)}  |  SCORE: ${state.score || 0}`, 778, 29);
 
-    // 3. Render Outer Matrix Frame & Glowing Bisecting Dividers
-    const gx = 220, gy = 130, size = 360, cell = 120;
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(gx - 6, gy - 6, size + 12, size + 12);
-
-    // Active Cursor / Hover Highlight
-    if (lat.phase === "PLAYER_TURN" && lat.cursor >= 0 && lat.cursor < 9) {
-      const cx = gx + (lat.cursor % 3) * cell;
-      const cy = gy + Math.floor(lat.cursor / 3) * cell;
-      ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cx + 6, cy + 6, cell - 12, cell - 12);
-    }
-
-    // Glowing Ninefold Dividers
-    ctx.save();
-    ctx.strokeStyle = pal.gridCol;
-    ctx.shadowBlur = 12;
-    ctx.shadowColor = pal.gridCol;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(gx + cell, gy + 8); ctx.lineTo(gx + cell, gy + size - 8);
-    ctx.moveTo(gx + cell * 2, gy + 8); ctx.lineTo(gx + cell * 2, gy + size - 8);
-    ctx.moveTo(gx + 8, gy + cell); ctx.lineTo(gx + size - 8, gy + cell);
-    ctx.moveTo(gx + 8, gy + cell * 2); ctx.lineTo(gx + size - 8, gy + cell * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // 4. Render Inscribed Geometric Sigils (Blades 'X' & Concentric Rings 'O')
-    for (let i = 0; i < 9; i++) {
-      const sym = lat.board[i];
-      if (!sym) continue;
-      const prog = lat.cellAnim[i] || 1;
-      const center = this.getSectorCenter(i);
-
-      ctx.save();
-      ctx.translate(center.x, center.y);
-      ctx.scale(prog, prog);
-      if (sym === "X") {
-        ctx.strokeStyle = pal.xCol;
-        ctx.shadowBlur = 16;
-        ctx.shadowColor = pal.xCol;
-        ctx.lineWidth = 5;
-        ctx.lineCap = "round";
-        const r = 34;
-        ctx.beginPath();
-        ctx.moveTo(-r, -r); ctx.lineTo(r, r);
-        ctx.moveTo(r, -r); ctx.lineTo(-r, r);
-        ctx.stroke();
-      } else {
-        ctx.strokeStyle = pal.oCol;
-        ctx.shadowBlur = 16;
-        ctx.shadowColor = pal.oCol;
-        ctx.lineWidth = 4.5;
-        ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.stroke();
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // 5. Render Harmonic Triad Laser Lock on Victory
-    if (lat.phase === "ROUND_OVER" && lat.winTriad) {
-      const pStart = this.getSectorCenter(lat.winTriad[0]);
-      const pEnd = this.getSectorCenter(lat.winTriad[2]);
-      const curX = pStart.x + (pEnd.x - pStart.x) * lat.winBeamProg;
-      const curY = pStart.y + (pEnd.y - pStart.y) * lat.winBeamProg;
-      const beamCol = lat.winner === "X" ? pal.xCol : pal.oCol;
-
-      ctx.save();
-      ctx.strokeStyle = beamCol;
-      ctx.shadowBlur = 22;
-      ctx.shadowColor = beamCol;
-      ctx.lineWidth = 7;
-      ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(curX, curY); ctx.stroke();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(curX, curY); ctx.stroke();
-      ctx.restore();
-    }
-
-    // 6. Particles & Bottom Status Prompt
-    const pts = state.world.particles || [];
-    for (let i = 0; i < pts.length; i++) {
-      ctx.fillStyle = pts[i].color;
-      ctx.fillRect(pts[i].x - 2, pts[i].y - 2, 4, 4);
-    }
-
-    ctx.font = "bold 13px monospace";
+    // Bottom Letterbox Controls & Cinematic Prompt
     ctx.textAlign = "center";
-    if (lat.phase === "ROUND_OVER") {
-      if (lat.winner === "X") {
-        ctx.fillStyle = pal.xCol;
-        ctx.fillText("BLADES DOMINATE THE LATTICE // PRESS [SPACE] OR CLICK TO RE-ENGAGE", 400, 536);
-      } else if (lat.winner === "O") {
-        ctx.fillStyle = pal.oCol;
-        ctx.fillText("RINGS DOMINATE THE LATTICE // PRESS [SPACE] OR CLICK TO RE-ENGAGE", 400, 536);
-      } else {
-        ctx.fillStyle = "#e2e8f0";
-        ctx.fillText("EQUILIBRIUM DEADLOCK DETECTED // PRESS [SPACE] OR CLICK TO RE-ENGAGE", 400, 536);
-      }
-    } else if (lat.phase === "AI_THINKING") {
-      ctx.fillStyle = pal.oCol;
-      ctx.fillText("ARBITER SYNTHESIZING TRIAD TOPOLOGY...", 400, 536);
-    } else {
-      ctx.fillStyle = "#94a3b8";
-      ctx.fillText("INITIATOR'S DOMINION // CLICK SECTOR OR [WASD + SPACE] TO INSCRIBE   |   [C] CONFIG", 400, 536);
-    }
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("[SPACE / CLICK / W] VARIABLE LEAP & LEDGE-MANTLE     |     [S / DOWN / SHIFT] ACROBATIC TUCK-ROLL", 400, 580);
 
     ctx.restore();
   }

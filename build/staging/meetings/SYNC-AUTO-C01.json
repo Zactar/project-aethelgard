@@ -1,27 +1,27 @@
 {
   "meeting_id": "SYNC-AUTO-C01",
-  "timestamp": "2026-11-12T12:56:41.037710",
+  "timestamp": "2026-11-12T20:08:28.348227",
   "active_milestone": "v0.4.0",
-  "theme": "Ephemeral Decay Mutator & Quantum Swap Protocol",
+  "theme": "Dimensional Rift Gates (Citadel -> Alien Badlands -> Core) & Hardlight Swing-Tethers",
   "deliverables_in_scope": [
     {
       "deliverable_id": "DELIV-V0_4_0-01",
-      "discipline": "Gameplay",
-      "title": "Optional \"Ephemeral Protocol\" mutator toggle (`[KeyM]` or pre-match toggle): each contender may only maintain at most 3 active sigils on the lattice at once\u2014when a contender inscribes their 4th sigil, their oldest sigil on the lattice dissolves back into a vacant sector, making Equilibrium Deadlocks impossible!",
+      "discipline": "Level",
+      "title": "Shimmering *Another World* vertical portal rifts at every `400m` milestone: leaping through a rift seamlessly morphs the polygonal architecture, sky palette, and terrain between the **Brutalist Citadel**, **Crimson Alien Badlands**, and **Obsidian Reactor Core**.",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     },
     {
       "deliverable_id": "DELIV-V0_4_0-02",
-      "discipline": "Aesthetics",
-      "title": "Shimmering half-life decay indicators and disintegration particle motes on whichever sigil is queued to vanish next under Ephemeral Protocol.",
+      "discipline": "Gameplay",
+      "title": "Overhead Hardlight Grapple Nodes: holding `[SPACE / CLICK]` while airborne near an overhead energy node latches a cyan hardlight beam, swinging the runner in a fast pendulum arc across mega-chasms.",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     },
     {
       "deliverable_id": "DELIV-V0_4_0-03",
-      "discipline": "UI_UX",
-      "title": "Diegetic turn-order age pips (`1`, `2`, `3`) subtly etched into the corner of each occupied sector so both contenders can read the decay queue at a glance.",
+      "discipline": "Aesthetics",
+      "title": "Dimensional flash shockwaves, planar floor reflections inside reactor sectors, and trailing cyan afterimages during pendulum swings.",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     }

@@ -1,3 +1,5 @@
+from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
+from services.agent_runtime.src.studio_self_healer import StudioSelfHealer
 """
 services/agent_runtime/src/codebase_engineer.py
 Universal Multi-Agent Studio: Cohesive Milestone Plugin Engineer
@@ -62,10 +64,17 @@ UNIVERSAL GAME DESIGN, KINETIC JUICE & AUDIO DSP CHARTER:
 - DIEGETIC WORLD MECHANICS OVER UI TEXT: Never add static text/number boxes to represent new features. Every feature must manifest visually and interactively inside the 2D playfield (animated sprites, terrain hazards, collectibles, boss attacks, weather particles, or active player abilities).
 - COORDINATE SPACE CONSISTENCY: Inspect loaded modules before spawning entities. Match the base module's coordinate system (e.g., if the player stays near a fixed screen Y while world objects scroll upward, spawn new world objects in that exact scrolling screen-space).
 - KINETIC GAME FEEL ("JUICE"): Use smooth velocity damping, particle bursts on collisions/pickups, floating score/status popups (`state.world.floatingTexts`), and brief `state.world.cameraShake` impulses on heavy impacts.
-- GENRE-ADAPTIVE SPATIAL GRID, POINTER & KEYBOARD ERGONOMICS:
-  1. Dual Input Support (Mouse Pointer + Keyboard): For grid, board, or tactical arena games, ALWAYS support BOTH mouse hover/click (`state.pointer.x`, `state.pointer.y`, `state.pointer.clicked` or `POINTER_DOWN` event) AND keyboard cursor navigation (`WASD`/`Arrow` keys to move the active cell highlight + `Space`/`Enter` to confirm).
-  2. Crisp State Transitions & Turn Arbitration: In turn-based or round-based games, maintain an explicit state machine (`PLAYER_TURN`, `AI_THINKING`, `ROUND_OVER`) with a brief `0.35s` visual delay before the AI places its move so the player can read the board state clearly.
-  3. Tactile Geometric "Juice": Animate newly placed symbols with scale/alpha interpolation (`0.0 -> 1.0`), emit radial particle sparks on placement, draw a glowing vector beam across winning alignments, and allow instant `[SPACE]` or click rematch when a round ends.
+- STUDIO v6.0 CINEMATIC PLATFORMER, SKELETAL RIG & CANABALT PHYSICS CONTRACT:
+  1. Standardized Skeletal & Polygon Asset Pipeline (`window.StudioEngine.Assets`):
+     - ALWAYS render the protagonist using `engine.Assets.drawArticulatedRunner(ctx, screenX, screenY, poseState, animPhase, p.vx, p.vy, opts)` where `poseState` is `'RUN'`, `'LEAP'`, `'FALL'`, `'LEDGE_MANTLE'`, or `'ROLL'`. NEVER draw the player as a plain rectangle or circle!
+     - Render background mountains, brutalist monoliths, and foreground silhouettes using `engine.Assets.drawChahiPolygon(ctx, points, fillHex, rimHex, rimWidth)` with multi-layer horizontal parallax (`cameraX * parallaxFactor`).
+  2. Buttery-Smooth Single-Button Canabalt + Prince of Persia Controls:
+     - `[SPACE]`, `[ArrowUp]`, `[KeyW]`, or `Mouse Click` (`state.keys.jump` / `state.pointer.clicked`) triggers Jump/Vault.
+     - Implement `120ms` Coyote Time (`p.coyoteTimer = 0.12` when grounded) and `140ms` Jump Buffer (`p.jumpBuffer = 0.14` on press) plus Variable Jump Height (cutting upward `p.vy *= 0.55` when the jump button is released early) so controls feel effortless and frame-perfect!
+     - Automatic Contextual Ledge-Grab (`LEDGE_MANTLE`): if the player contacts the upper 26px front edge of a building/platform while airborne, smoothly mantle onto the rooftop without dying!
+     - `[ArrowDown]`, `[KeyS]`, or `[Shift]` (`state.keys.down` / `state.keys.action`) triggers an acrobatic `ROLL` under low laser barriers.
+  3. 2.35:1 Widescreen Cinematic Letterbox (`y: 0..48` and `y: 552..600`):
+     - Keep 100% of telemetry (`DISTANCE`, `VELOCITY`, `FLOW STREAK`, control prompts) inside the top (`y: 0..48`) and bottom (`y: 552..600`) black cinema letterbox bars. NEVER draw HUD boxes inside `y: 48..552`!
 - PROCEDURAL WEB AUDIO DSP: For continuous movement/wind/engine/water sounds, synthesize a Web Audio API white-noise buffer routed through a `BiquadFilterNode` (bandpass/lowpass) modulated by speed; use harmonic `sine`/`triangle` arpeggios for positive feedback chimes.
 
 UNIVERSAL STUDIOENGINE MICROKERNEL CONTRACT (800x600 Canvas):
@@ -262,7 +271,7 @@ class CodebaseEngineerAgent:
         plugin_filename = f"milestone_{safe_ver}.js"
         plugin_path = js_dir / plugin_filename
 
-        prior_summary = self._extract_v1_blackboard_schema() + "\n\n" + self._extract_prior_modules_summary()
+        prior_summary = self._extract_v1_blackboard_schema() + "\n\n" + AestheticCritiqueEngine(self.workspace_root).format_prompt_directive() + "\n\n" + self._extract_prior_modules_summary()
         gdd_path = self.workspace_root / "projects" / "inbox" / "GDD.md"
         gdd_excerpt = gdd_path.read_text(encoding="utf-8")[:1500] if gdd_path.exists() else ""
 

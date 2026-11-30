@@ -1,0 +1,18 @@
+{
+  "codename": "Operation Celestial Forge",
+  "theme": "Stellar Inversion & Kinetic Astral Crucible",
+  "deliverables": [
+    {
+      "discipline": "Systems",
+      "title": "Orbital Eclipse Nodes: Diegetic wandering celestial embers drifting along perimeter divider channels that supercharge adjacent sectors into double-resonance focal points, visually telegraphing solar flare eruptive states when inscribed."
+    },
+    {
+      "discipline": "Gameplay",
+      "title": "Tactile Supernova Inscription: Active timing ripple mechanic where clicking an inscriptional sector precisely as an expanding concentric shockwave converges embeds an unstable Nova Core, repelling adjacent wandering hazards and fracturing neighboring empty sector tiles."
+    },
+    {
+      "discipline": "Client",
+      "title": "Lattice Geodesic Distortion: Real-time procedural canvas warp shaders and chromatic prismatic aberrations along laser-etched dividers that dynamically bend grid lines toward the highest density of inscribed mass without synthetic HUD overlays."
+    }
+  ]
+}

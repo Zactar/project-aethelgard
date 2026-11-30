@@ -1,258 +1,291 @@
 // Cohesive Milestone Plugin: v0.2.0
-// Cohesive Milestone Plugin: v0.2.0 - Contender Configuration, Ghost Sigils, Threat Threads & 3-Tier Arbiter AI
+// web_client/js/milestone_v0_2_0.js
+// Milestone v0.2.0: Cinematic Camera Director, Set-Piece Choreographer, & Kinetic Adrenaline Flow
 window.StudioEngine.registerModule("Milestone_v0_2_0", {
   init: function(state, engine) {
-    state.config = state.config || { open: true, palette: 0, firstTurn: 'PLAYER', tier: 2, roundCount: 0 };
-    state.grid = state.grid || Array(9).fill(0);
-    state.activeContender = state.activeContender || 1;
-    state.arbiterTier = state.config.tier;
-    state.roundOver = false;
-    state.world = state.world || {};
-    state.world.time = 0;
-    this.triads = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    this.palettes = [
-      { p1: '#00f0ff', p2: '#ffd700', name: 'CYAN // AUREATE' },
-      { p1: '#ff0055', p2: '#7000ff', name: 'NEON // VOID' }
-    ];
-    this.aiTimer = 0;
-    this.prevKey = {};
+    const w = state.world;
+    const s = state.stats;
 
-    engine.on("CONFIG_COMMITTED", (payload, st) => {
-      st.arbiterTier = st.config.tier;
-      st.activeContender = st.config.firstTurn === 'ALTERNATING' 
-        ? (st.config.roundCount % 2 === 0 ? 1 : 2) 
-        : (st.config.firstTurn === 'PLAYER' ? 1 : 2);
-      st.stats.phase = st.activeContender === 1 ? 'PLAYER_TURN' : 'AI_THINKING';
-      this.syncGrid(st);
+    w.setPieces = w.setPieces || [];
+    w.lastSetPieceX = w.lastSetPieceX || 800;
+    w.skyHue = 0; // 0: Indigo (#120c24) -> 1: Crimson (#941830)
+
+    s.flowStreak = 0;
+    s.flowTier = 0;
+    s.flowDecayTimer = 3.5;
+
+    // Harmonious Flow State Listeners
+    engine.on("HAZARD_GLASS_SHATTERED", (payload) => {
+      w.timeScale = 0.45;
+      w.cameraShake = 14;
+      s.flowStreak += 1;
+      s.flowDecayTimer = 3.5;
+      // Synthesize 16 ballistic polygonal shards
+      for (let i = 0; i < 16; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 120 + Math.random() * 260;
+        (w.shards || (w.shards = [])).push({
+          x: payload.x || state.player.x,
+          y: (payload.y || state.player.y) - 20 + Math.random() * 40,
+          vx: Math.cos(ang) * spd + state.player.vx * 0.4,
+          vy: Math.sin(ang) * spd - 60,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 24,
+          size: 4 + Math.random() * 9,
+          alpha: 1.0
+        });
+      }
+    });
+
+    engine.on("LEDGE_MANTLE_SUCCESS", () => {
+      s.flowStreak += 1;
+      s.flowDecayTimer = 3.5;
+      w.cameraShake = Math.max(w.cameraShake, 4);
+    });
+
+    engine.on("HAZARD_LASER_PASSED", () => {
+      s.flowStreak += 1;
+      s.flowDecayTimer = 3.5;
     });
   },
 
-  syncGrid: function(st) {
-    if (st.stats && st.stats.grid) {
-      for (let i = 0; i < 9; i++) {
-        const val = st.stats.grid[i];
-        st.grid[i] = val === 'BLADES' ? 1 : (val === 'RING' ? 2 : 0);
-      }
-    }
-  },
-
-  checkWin: function(g, p) {
-    return this.triads.some(t => t.every(idx => g[idx] === p));
-  },
-
-  minimax: function(g, depth, isMax) {
-    if (this.checkWin(g, 2)) return 10 - depth;
-    if (this.checkWin(g, 1)) return depth - 10;
-    const empties = g.map((v, i) => v === 0 ? i : null).filter(v => v !== null);
-    if (!empties.length) return 0;
-
-    let best = isMax ? -999 : 999;
-    for (let idx of empties) {
-      g[idx] = isMax ? 2 : 1;
-      const score = this.minimax(g, depth + 1, !isMax);
-      g[idx] = 0;
-      best = isMax ? Math.max(best, score) : Math.min(best, score);
-    }
-    return best;
-  },
-
-  findThreat: function(g, contender) {
-    for (let t of this.triads) {
-      const owned = t.filter(i => g[i] === contender).length;
-      const empty = t.find(i => g[i] === 0);
-      if (owned === 2 && empty !== undefined) return empty;
-    }
-    return null;
-  },
-
-  getArbiterChoice: function(st) {
-    const g = [...st.grid];
-    const empties = g.map((v, i) => v === 0 ? i : null).filter(v => v !== null);
-    if (!empties.length) return null;
-
-    if (st.arbiterTier === 1) {
-      if (Math.random() > 0.4) {
-        const pMoves = g.map((v, i) => v === 1 ? i : null).filter(v => v !== null);
-        const adj = empties.filter(e => pMoves.some(p => Math.abs((p % 3) - (e % 3)) <= 1 && Math.abs(Math.floor(p / 3) - Math.floor(e / 3)) <= 1));
-        if (adj.length) return adj[Math.floor(Math.random() * adj.length)];
-      }
-      return empties[Math.floor(Math.random() * empties.length)];
-    }
-
-    if (st.arbiterTier === 2) {
-      const winMove = this.findThreat(g, 2);
-      if (winMove !== null) return winMove;
-      const blockMove = this.findThreat(g, 1);
-      if (blockMove !== null) return blockMove;
-      if (g[4] === 0) return 4;
-      const corners = [0, 2, 6, 8].filter(c => g[c] === 0);
-      if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
-      return empties[Math.floor(Math.random() * empties.length)];
-    }
-
-    let bestScore = -999, bestIdx = empties[0];
-    for (let idx of empties) {
-      g[idx] = 2;
-      const s = this.minimax(g, 0, false);
-      g[idx] = 0;
-      if (s > bestScore) { bestScore = s; bestIdx = idx; }
-    }
-    return bestIdx;
-  },
-
   update: function(dt, state, engine) {
-    state.world.time = (state.world.time || 0) + dt * 1000;
-    this.syncGrid(state);
-    state.roundOver = !!(state.stats && state.stats.winner) || state.grid.every(v => v !== 0);
+    if (state.paused || state.gameOver) return;
 
-    const keys = state.keys || {};
-    const ptr = state.pointer || {};
+    const p = state.player;
+    const w = state.world;
+    const s = state.stats;
 
-    if (state.config.open) {
-      state.paused = true;
-      if (keys.digit1 && !this.prevKey.digit1) state.config.tier = 1;
-      if (keys.digit2 && !this.prevKey.digit2) state.config.tier = 2;
-      if (keys.digit3 && !this.prevKey.digit3) state.config.tier = 3;
-      if ((keys.action && !this.prevKey.action)) state.config.palette = (state.config.palette + 1) % 2;
-      if (keys.down && !this.prevKey.down) {
-        state.config.firstTurn = state.config.firstTurn === 'PLAYER' ? 'ARBITER' : (state.config.firstTurn === 'ARBITER' ? 'ALTERNATING' : 'PLAYER');
-      }
-      if ((keys.jump && !this.prevKey.jump) || (ptr.clicked && ptr.x >= 280 && ptr.x <= 520 && ptr.y >= 430 && ptr.y <= 465)) {
-        state.config.open = false;
-        state.paused = false;
-        engine.emit("CONFIG_COMMITTED", state.config);
-      }
-      this.prevKey = { ...keys };
-      return;
+    // 1. Dynamic Cinematic Camera Director (Velocity Lookahead & Elevation Lerp)
+    const targetCamX = p.x + (p.vx * 0.38) - 240;
+    const targetCamY = Math.max(180, Math.min(360, p.y - 40));
+    w.cameraX += (targetCamX - w.cameraX) * (1 - Math.exp(-8 * dt));
+    w.cameraY += (targetCamY - w.cameraY) * (1 - Math.exp(-6 * dt));
+
+    // Dramatic Slow-Mo Recovery & Camera Shake Dampening
+    if (w.timeScale < 1.0) {
+      w.timeScale = Math.min(1.0, w.timeScale + dt * 2.5);
+    }
+    if (w.cameraShake > 0) {
+      w.cameraShake = Math.max(0, w.cameraShake - dt * 28);
     }
 
-    if (state.roundOver) {
-      if (keys.jump && !this.prevKey.jump) state.config.roundCount++;
-      this.prevKey = { ...keys };
-      return;
+    // 2. Kinetic Flow & Adrenaline Multiplier Decay
+    if (s.flowDecayTimer > 0) {
+      s.flowDecayTimer -= dt;
+    } else if (s.flowStreak > 0) {
+      s.flowStreak = Math.max(0, s.flowStreak - 2 * dt);
+    }
+    s.flowTier = Math.max(0, Math.min(4, Math.floor(s.flowStreak / 3)));
+    p.maxSpeed = 420 + (s.flowTier * 55);
+    p.flowStreak = Math.floor(s.flowStreak);
+
+    // Dynamic Sky Gradient Lerp (0: Indigo to 1: Crimson)
+    const targetHue = s.flowTier / 4.0;
+    w.skyHue += (targetHue - w.skyHue) * (1 - Math.exp(-4 * dt));
+
+    // 3. Shard Ballistics Update
+    for (let i = w.shards.length - 1; i >= 0; i--) {
+      const sh = w.shards[i];
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+      sh.vy += 980 * dt;
+      sh.rot += sh.vRot * dt;
+      sh.alpha -= dt * 0.8;
+      if (sh.alpha <= 0 || sh.y > 620) w.shards.splice(i, 1);
     }
 
-    // Arbiter autonomous deliberation
-    if (state.activeContender === 2) {
-      this.aiTimer += dt;
-      if (this.aiTimer >= 0.35) {
-        const choice = this.getArbiterChoice(state);
-        if (choice !== null) {
-          state.grid[choice] = 2;
-          state.stats.grid[choice] = 'RING';
-          engine.emit("CELL_INSCRIBED", { cellIndex: choice, type: 'RING' });
-          state.activeContender = 1;
-          state.stats.phase = 'PLAYER_TURN';
+    // 4. Procedural Set-Piece Choreographer Spawner
+    while (w.lastSetPieceX < p.x + 1000) {
+      w.lastSetPieceX += 340 + Math.random() * 260;
+      // Match current platform elevation
+      const plat = w.platforms.find(pl => w.lastSetPieceX >= pl.x && w.lastSetPieceX <= pl.x + pl.w);
+      if (plat && plat.w > 200 && w.lastSetPieceX < plat.x + plat.w - 120) {
+        const types = ['GLASS', 'COLLAPSE', 'LASER'];
+        const chosen = types[Math.floor(Math.random() * types.length)];
+        if (chosen === 'GLASS') {
+          (w.setPieces || (w.setPieces = [])).push({ type: 'GLASS', x: w.lastSetPieceX, y: plat.y - 74, w: 16, h: 74, shattered: false });
+        } else if (chosen === 'COLLAPSE') {
+          (w.setPieces || (w.setPieces = [])).push({ type: 'COLLAPSE', x: w.lastSetPieceX, y: plat.y, w: 88, h: 28, weightTimer: 0, dropped: false, origY: plat.y });
+        } else if (chosen === 'LASER') {
+          (w.setPieces || (w.setPieces = [])).push({ type: 'LASER', x: w.lastSetPieceX, y: plat.y - 34, w: 12, h: 34, beamY: plat.y - 20, passed: false });
         }
-        this.aiTimer = 0;
-      }
-    } else {
-      this.aiTimer = 0;
-      // Mirror human inscription to v0.2.0 blackboard
-      for (let i = 0; i < 9; i++) {
-        if (state.stats.grid[i] === 'BLADES' && state.grid[i] === 0) {
-          state.grid[i] = 1;
-          state.activeContender = 2;
-          state.stats.phase = 'AI_THINKING';
-        }
       }
     }
-    this.prevKey = { ...keys };
-  },
 
-  render: function(ctx, state) {
-    const pal = this.palettes[state.config.palette];
-    const mx = 220, my = 130, cs = 120;
-    const t = state.world.time * 0.001;
+    // 5. Set-Piece Collision & Physics Simulation
+    const pBox = { l: p.x - 12, r: p.x + 12, t: p.y - 40, b: p.y };
+    for (let i = w.setPieces.length - 1; i >= 0; i--) {
+      const sp = w.setPieces[i];
 
-    ctx.save();
-    // 1. Diegetic Threat Threads (Collinear Vectors with 2/3 filled)
-    if (!state.config.open && !state.roundOver) {
-      for (let tr of this.triads) {
-        for (let c of [1, 2]) {
-          const owned = tr.filter(i => state.grid[i] === c).length;
-          const open = tr.find(i => state.grid[i] === 0);
-          if (owned === 2 && open !== undefined) {
-            const r1 = Math.floor(tr[0] / 3), c1 = tr[0] % 3;
-            const r2 = Math.floor(tr[2] / 3), c2 = tr[2] % 3;
-            const x1 = mx + c1 * cs + 60, y1 = my + r1 * cs + 60;
-            const x2 = mx + c2 * cs + 60, y2 = my + r2 * cs + 60;
-            ctx.save();
-            ctx.strokeStyle = c === 1 ? pal.p1 : pal.p2;
-            ctx.lineWidth = 2 + 1.5 * Math.sin(state.world.time * 0.01);
-            ctx.setLineDash([8, 6]);
-            ctx.lineDashOffset = -state.world.time * 0.05;
-            ctx.shadowColor = ctx.strokeStyle;
-            ctx.shadowBlur = 10;
-            ctx.beginPath();
-            ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-            ctx.stroke();
-            ctx.restore();
+      if (sp.type === 'GLASS') {
+        if (!sp.shattered && pBox.r > sp.x && pBox.l < sp.x + sp.w && pBox.b > sp.y && pBox.t < sp.y + sp.h) {
+          sp.shattered = true;
+          p.shatteredCount = (p.shatteredCount || 0) + 1;
+          engine.emit("HAZARD_GLASS_SHATTERED", { x: sp.x, y: sp.y + sp.h * 0.5 });
+        }
+      } else if (sp.type === 'COLLAPSE') {
+        if (p.grounded && pBox.r > sp.x && pBox.l < sp.x + sp.w && Math.abs(p.y - sp.y) < 8) {
+          sp.weightTimer += dt;
+          if (sp.weightTimer > 0.18) {
+            sp.dropped = true;
+            sp.y += 380 * dt;
+            if (p.y < sp.y + 12) p.y = sp.y; // Sinks with bridge
+            if (Math.random() < 0.4) {
+              (w.dust || (w.dust = [])).push({ x: sp.x + Math.random() * sp.w, y: sp.y + 4, vx: (Math.random() - 0.5) * 60, vy: -30, alpha: 0.8 });
+            }
+          }
+        }
+      } else if (sp.type === 'LASER') {
+        if (!sp.passed) {
+          if (pBox.r > sp.x && pBox.l < sp.x + sp.w) {
+            if (p.pose === 'ROLL') {
+              sp.passed = true;
+              engine.emit("HAZARD_LASER_PASSED", { x: sp.x });
+            } else if (pBox.t < sp.beamY + 4 && pBox.b > sp.beamY - 4) {
+              // Laser sweep strike
+              p.health = Math.max(0, (p.health || 3) - 1);
+              p.vx = Math.max(p.minSpeed, p.vx * 0.6);
+              w.cameraShake = 16;
+              sp.passed = true;
+              if (p.health <= 0) state.gameOver = true;
+            }
           }
         }
       }
 
-      // 2. Translucent Ghost Sigil Hover
-      const px = state.pointer.x - mx, py = state.pointer.y - my;
-      if (state.activeContender === 1 && px >= 0 && px < 360 && py >= 0 && py < 360) {
-        const col = Math.floor(px / cs), row = Math.floor(py / cs);
-        const idx = col + row * 3;
-        if (state.grid[idx] === 0) {
-          const gx = mx + col * cs + 60, gy = my + row * cs + 60;
-          const alpha = 0.35 + 0.15 * Math.sin(t * 6);
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          ctx.strokeStyle = pal.p1;
-          ctx.lineWidth = 3;
+      // Cleanup trailing offscreen set-pieces
+      if (sp.x < w.cameraX - 400) {
+        w.setPieces.splice(i, 1);
+      }
+    }
+  },
+
+  render: function(ctx, state, engine) {
+    const w = state.world;
+    const s = state.stats;
+
+    // Render Sky Gradient Shift (Diegetic Adrenaline Flow)
+    ctx.save();
+    const r = Math.floor(18 + w.skyHue * (148 - 18));
+    const g = Math.floor(12 + w.skyHue * (24 - 12));
+    const b = Math.floor(36 + w.skyHue * (48 - 36));
+    const grad = ctx.createLinearGradient(0, 48, 0, 552);
+    grad.addColorStop(0, `rgb(${r}, ${g}, ${b})`);
+    grad.addColorStop(1, '#080511');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 48, 800, 504);
+    ctx.restore();
+
+    // World Space Render with Screen Shake Context Isolation
+    ctx.save();
+    const shakeX = (Math.random() - 0.5) * w.cameraShake;
+    const shakeY = (Math.random() - 0.5) * w.cameraShake;
+    ctx.translate(-w.cameraX + shakeX, -w.cameraY + 280 + shakeY);
+
+    // 1. Render Collapsing Bridges
+    for (const sp of w.setPieces) {
+      if (sp.type === 'COLLAPSE') {
+        ctx.fillStyle = sp.dropped ? '#1a1926' : '#2d2c3f';
+        ctx.strokeStyle = '#48455e';
+        ctx.lineWidth = 2;
+        ctx.fillRect(sp.x, sp.y, sp.w, sp.h);
+        ctx.strokeRect(sp.x, sp.y, sp.w, sp.h);
+        // Stress fractures
+        if (sp.weightTimer > 0) {
+          ctx.strokeStyle = '#e65c40';
           ctx.beginPath();
-          ctx.moveTo(gx - 26, gy - 26); ctx.lineTo(gx + 26, gy + 26);
-          ctx.moveTo(gx + 26, gy - 26); ctx.lineTo(gx - 26, gy + 26);
+          ctx.moveTo(sp.x + sp.w * 0.3, sp.y);
+          ctx.lineTo(sp.x + sp.w * 0.45, sp.y + sp.h * 0.7);
           ctx.stroke();
-          ctx.restore();
         }
       }
     }
 
-    // 3. Pre-series Configuration Modal Overlay
-    if (state.config.open) {
-      ctx.fillStyle = 'rgba(7, 9, 19, 0.94)';
-      ctx.fillRect(mx - 10, my - 10, 380, 380);
-      ctx.strokeStyle = pal.p1;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(mx - 10, my - 10, 380, 380);
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 15px monospace';
-      ctx.fillText('SACRED LATTICE ARCHITECTURE', 400, 160);
-
-      ctx.font = '11px monospace';
-      ctx.fillStyle = '#8e99ac';
-      ctx.fillText('[1-3] COGNITIVE ARBITER TIER', 400, 195);
-      const tiers = ['I: Opportunist', 'II: Tactical Blocker', 'III: Minimax Oracle'];
-      tiers.forEach((name, i) => {
-        ctx.fillStyle = state.config.tier === (i + 1) ? pal.p1 : '#495267';
-        ctx.fillText(`${i + 1}. ${name}`, 400, 218 + i * 20);
-      });
-
-      ctx.fillStyle = '#8e99ac';
-      ctx.fillText('[SHIFT/E] PALETTE', 400, 295);
-      ctx.fillStyle = pal.p2;
-      ctx.fillText(`CREST THEME: ${pal.name}`, 400, 315);
-
-      ctx.fillStyle = '#8e99ac';
-      ctx.fillText('[S/DOWN] TEMPORAL ORDER', 400, 350);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(`OPENING: ${state.config.firstTurn}`, 400, 370);
-
-      // Lock In Button
-      ctx.fillStyle = pal.p1;
-      ctx.fillRect(280, 420, 240, 36);
-      ctx.fillStyle = '#070913';
-      ctx.font = 'bold 12px monospace';
-      ctx.fillText('COMMENCE DUEL [SPACE]', 400, 443);
+    // 2. Render Glass Atriums
+    for (const sp of w.setPieces) {
+      if (sp.type === 'GLASS' && !sp.shattered) {
+        ctx.fillStyle = 'rgba(74, 230, 242, 0.28)';
+        ctx.strokeStyle = '#6ef6ff';
+        ctx.lineWidth = 2;
+        ctx.fillRect(sp.x, sp.y, sp.w, sp.h);
+        ctx.strokeRect(sp.x, sp.y, sp.w, sp.h);
+        // Architectural Muntin Bevels
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y + sp.h * 0.33); ctx.lineTo(sp.x + sp.w, sp.y + sp.h * 0.33);
+        ctx.moveTo(sp.x, sp.y + sp.h * 0.66); ctx.lineTo(sp.x + sp.w, sp.y + sp.h * 0.66);
+        ctx.stroke();
+      }
     }
 
+    // 3. Render Polygonal Glass Debris Shards
+    for (const sh of w.shards) {
+      ctx.save();
+      ctx.translate(sh.x, sh.y);
+      ctx.rotate(sh.rot);
+      ctx.fillStyle = `rgba(110, 246, 255, ${sh.alpha})`;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${sh.alpha * 0.8})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-sh.size, -sh.size * 0.5);
+      ctx.lineTo(sh.size * 0.8, -sh.size * 0.2);
+      ctx.lineTo(sh.size * 0.2, sh.size * 0.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. Render Laser Bulkheads
+    for (const sp of w.setPieces) {
+      if (sp.type === 'LASER') {
+        // Emitter Pillars
+        ctx.fillStyle = '#1c1b26';
+        ctx.fillRect(sp.x, sp.y, sp.w, sp.h);
+        ctx.strokeStyle = '#e63946';
+        ctx.strokeRect(sp.x, sp.y, sp.w, sp.h);
+        // Oscillating Crimson Laser Beam
+        const pulse = 1.5 + Math.sin(state.tick * 0.3) * 0.8;
+        ctx.strokeStyle = 'rgba(255, 45, 85, 0.85)';
+        ctx.lineWidth = pulse;
+        ctx.beginPath();
+        ctx.moveTo(sp.x - 30, sp.beamY);
+        ctx.lineTo(sp.x + sp.w + 30, sp.beamY);
+        ctx.stroke();
+        // Inner Core Glow
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // 5. Steady HUD Ribbon (Sub-Top Left Reserved Zone: x: 16..320, y: 48..84)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.font = '700 11px monospace';
+    ctx.fillStyle = '#85819c';
+    ctx.fillText("ADRENALINE FLOW", 16, 62);
+
+    // Flow Pip Multiplier Meter
+    for (let pIdx = 0; pIdx < 4; pIdx++) {
+      ctx.fillStyle = pIdx < s.flowTier ? '#ff2d55' : '#221f33';
+      ctx.strokeStyle = '#443f5e';
+      ctx.lineWidth = 1;
+      ctx.fillRect(124 + pIdx * 18, 52, 14, 12);
+      ctx.strokeRect(124 + pIdx * 18, 52, 14, 12);
+    }
+    ctx.fillStyle = s.flowTier > 0 ? '#ff4d6d' : '#85819c';
+    ctx.fillText(`x${(1.0 + s.flowTier * 0.3).toFixed(1)}`, 204, 62);
+
+    // Decay Indicator Line
+    if (s.flowDecayTimer > 0) {
+      ctx.fillStyle = '#ff2d55';
+      const decayRatio = Math.max(0, s.flowDecayTimer / 3.5);
+      ctx.fillRect(16, 69, 78 * decayRatio, 3);
+    }
     ctx.restore();
   }
 });

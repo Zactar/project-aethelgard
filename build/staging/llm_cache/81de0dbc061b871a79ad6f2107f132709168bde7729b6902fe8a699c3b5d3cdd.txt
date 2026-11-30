@@ -1,0 +1,398 @@
+```javascript
+window.StudioEngine = window.StudioEngine || { registerModule: function(n, m) { (this._mods = this._mods || {})[n] = m; } };
+
+window.StudioEngine.Assets = window.StudioEngine.Assets || {
+  drawChahiPolygon: function(ctx, points, fillHex, rimHex, rimWidth) {
+    if (!points || points.length < 3) return;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = fillHex;
+    ctx.fill();
+    if (rimHex && rimWidth > 0) {
+      ctx.strokeStyle = rimHex;
+      ctx.lineWidth = rimWidth;
+      ctx.stroke();
+    }
+  },
+  drawArticulatedRunner: function(ctx, x, y, pose, phase, vx, vy, scarf) {
+    ctx.save();
+    ctx.translate(x, y);
+    var facing = 1;
+    // Angles for 12 joints: pelvis, chest, head, lHip, lKnee, lFoot, rHip, rKnee, rFoot, lSh, lElb, rSh, rElb
+    var a = { hipL: 0, knL: 0.2, hipR: 0, knR: 0.2, shL: 0, elbL: 0.4, shR: 0, elbR: 0.4, spine: 0.1, head: -0.1 };
+    var bob = 0;
+    if (pose === 'RUN') {
+      var s = Math.sin(phase), c = Math.cos(phase);
+      a.hipL = s * 0.95; a.knL = Math.max(0, -c * 1.3);
+      a.hipR = -s * 0.95; a.knR = Math.max(0, c * 1.3);
+      a.shL = -s * 0.9; a.elbL = 0.5 + Math.max(0, s * 0.8);
+      a.shR = s * 0.9; a.elbR = 0.5 + Math.max(0, -s * 0.8);
+      a.spine = 0.22; bob = Math.abs(c) * 4.5;
+    } else if (pose === 'JUMP') {
+      a.hipL = -0.6; a.knL = 1.1; a.hipR = 0.8; a.knR = 0.3;
+      a.shL = -1.2; a.elbL = 0.6; a.shR = 1.0; a.elbR = 0.4; a.spine = -0.15;
+    } else if (pose === 'FALL') {
+      a.hipL = -0.2; a.knL = 0.4; a.hipR = 0.3; a.knR = 0.5;
+      a.shL = -1.6; a.elbL = 0.3; a.shR = -1.5; a.elbR = 0.4; a.spine = -0.05;
+    } else if (pose === 'ROLL') {
+      var rot = phase * Math.PI * 2;
+      ctx.rotate(rot);
+      a.hipL = 1.6; a.knL = 2.1; a.hipR = 1.6; a.knR = 2.1;
+      a.shL = 1.4; a.elbL = 1.8; a.shR = 1.4; a.elbR = 1.8; a.spine = 0.8;
+    } else if (pose === 'MANTLE') {
+      a.hipL = 0.3; a.knL = 1.2; a.hipR = 0.1; a.knR = 0.8;
+      a.shL = -1.8; a.elbL = 1.2; a.shR = -1.5; a.elbR = 1.4; a.spine = 0.4;
+    }
+
+    var drawLimb = function(x1, y1, len, angle, w, col) {
+      var x2 = x1 + Math.sin(angle) * len;
+      var y2 = y1 + Math.cos(angle) * len;
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      return { x: x2, y: y2 };
+    };
+
+    var rootY = -22 - bob;
+    // Left (back) arm & leg
+    var bKnee = drawLimb(0, rootY + 2, 12, a.hipL, 4.5, '#1e293b');
+    drawLimb(bKnee.x, bKnee.y, 11, a.hipL + a.knL, 3.5, '#0f172a');
+    var bElb = drawLimb(0, rootY - 14, 10, a.shL, 3.5, '#1e293b');
+    drawLimb(bElb.x, bElb.y, 9, a.shL + a.elbL, 3, '#0f172a');
+
+    // Torso & Pelvis
+    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, rootY); ctx.lineTo(Math.sin(a.spine) * 16, rootY - 16); ctx.stroke();
+    // Head
+    var hx = Math.sin(a.spine) * 18, hy = rootY - 20;
+    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, Math.PI * 2); ctx.fill();
+    // Glowing cyan visor
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(hx + 1, hy - 1.5, 3.5, 2.5);
+
+    // Front (right) leg & arm
+    var fKnee = drawLimb(0, rootY + 2, 12, a.hipR, 5, '#cbd5e1');
+    drawLimb(fKnee.x, fKnee.y, 11, a.hipR + a.knR, 4, '#94a3b8');
+    var fElb = drawLimb(0, rootY - 14, 10, a.shR, 4, '#cbd5e1');
+    drawLimb(fElb.x, fElb.y, 9, a.shR + a.elbR, 3.5, '#94a3b8');
+
+    // Flowing Verlet Scarf (world to local rendering)
+    if (scarf && scarf.length) {
+      ctx.beginPath();
+      ctx.moveTo(hx - 2, hy + 2);
+      for (var i = 1; i < scarf.length; i++) {
+        ctx.lineTo(scarf[i].x - x, scarf[i].y - y);
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.restore();
+  }
+};
+
+window.StudioEngine.registerModule("Milestone_v0_1_0", {
+  init: function(state) {
+    state.running = true; state.paused = false;
+    state.player = state.player || {};
+    var p = state.player;
+    p.x = 200; p.y = 380; p.vx = 340; p.vy = 0;
+    p.grounded = true; p.coyoteTimer = 0.12; p.jumpBuffer = 0;
+    p.state = 'RUN'; p.rollTimer = 0; p.mantleTimer = 0; p.mantleTargetY = 0;
+    p.animTime = 0; p.wasJumpPressed = false;
+    // 7-node Verlet Scarf
+    p.scarf = [];
+    for (var i = 0; i < 7; i++) p.scarf.push({ x: p.x - i * 6, y: p.y - 36, ox: p.x - i * 6, oy: p.y - 36 });
+
+    state.stats = state.stats || {};
+    state.stats.shatterStreak = 0;
+
+    state.world = state.world || {};
+    state.world.cameraX = 0; state.world.cameraShake = 0;
+    state.world.rooftops = [
+      { x: 50, y: 400, w: 750, h: 220, type: 'atrium' },
+      { x: 860, y: 370, w: 680, h: 250, type: 'spire' },
+      { x: 1600, y: 420, w: 720, h: 200, type: 'atrium' },
+      { x: 2380, y: 350, w: 800, h: 270, type: 'plain' }
+    ];
+    state.world.shards = [];
+    state.world.boids = [];
+    state.world.footSparks = [];
+    state.world.atriumWindows = [{ x: 790, y: 340, w: 14, h: 60, shattered: false }, { x: 1590, y: 360, w: 14, h: 60, shattered: false }];
+
+    for (var b = 0; b < 18; b++) {
+      state.world.boids.push({ x: 450 + Math.random() * 800, y: 140 + Math.random() * 120, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 20 });
+    }
+  },
+
+  update: function(dt, state) {
+    if (state.paused) return;
+    dt = Math.min(dt || 0.016, 0.05);
+    var p = state.player, k = state.keys || {}, ptr = state.pointer || {};
+    var w = state.world;
+
+    var jumpPressed = !!(k.jump || k.up || ptr.clicked);
+    var jumpJustDown = jumpPressed && !p.wasJumpPressed;
+    p.wasJumpPressed = jumpPressed;
+    if (jumpJustDown) p.jumpBuffer = 0.14; else if (p.jumpBuffer > 0) p.jumpBuffer -= dt;
+
+    var rollDown = !!(k.down || k.action);
+    if (rollDown && p.state === 'RUN' && p.grounded) {
+      p.state = 'ROLL'; p.rollTimer = 0.42;
+    }
+
+    // Horizontal speed ramping
+    if (p.vx < 760) p.vx += 18 * dt;
+
+    // State Logic & Jump / Mantle
+    if (p.state === 'MANTLE') {
+      p.mantleTimer -= dt;
+      p.y += (p.mantleTargetY - p.y) * 16 * dt;
+      p.vy = 0;
+      if (p.mantleTimer <= 0) { p.y = p.mantleTargetY; p.state = 'RUN'; p.grounded = true; }
+    } else {
+      if (p.state === 'ROLL') {
+        p.rollTimer -= dt;
+        if (p.rollTimer <= 0) p.state = p.grounded ? 'RUN' : 'FALL';
+      }
+      if (p.grounded) p.coyoteTimer = 0.12; else if (p.coyoteTimer > 0) p.coyoteTimer -= dt;
+
+      // Jump execution
+      if (p.jumpBuffer > 0 && p.coyoteTimer > 0 && p.state !== 'MANTLE') {
+        p.vy = -490;
+        p.grounded = false; p.coyoteTimer = 0; p.jumpBuffer = 0;
+        p.state = 'JUMP';
+      }
+      // Variable jump height cut
+      if (!jumpPressed && p.vy < -150) p.vy *= 0.5;
+
+      // Gravity
+      p.vy += 1280 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      // Procedural Rooftop collision & Ledge Mantle
+      p.grounded = false;
+      var pHitH = p.state === 'ROLL' ? 24 : 48;
+      for (var i = 0; i < w.rooftops.length; i++) {
+        var r = w.rooftops[i];
+        if (p.x >= r.x - 12 && p.x <= r.x + r.w + 12) {
+          // Automatic Contextual Ledge-Mantle: falling near rooftop lip
+          var lipDist = p.y - r.y;
+          var nearLipX = Math.abs(p.x - r.x) < 22;
+          if (p.vy > 0 && nearLipX && lipDist >= 0 && lipDist <= 28) {
+            p.state = 'MANTLE'; p.mantleTimer = 0.22; p.mantleTargetY = r.y; p.vx = Math.max(p.vx, 320);
+            w.cameraShake = Math.max(w.cameraShake, 3);
+            break;
+          }
+          // Normal Landing
+          if (p.y >= r.y && (p.y - p.vy * dt) <= r.y + 12) {
+            p.y = r.y; p.vy = 0; p.grounded = true;
+            if (p.state !== 'ROLL') p.state = 'RUN';
+            break;
+          }
+        }
+      }
+      if (!p.grounded && p.state !== 'ROLL' && p.state !== 'MANTLE') {
+        p.state = p.vy < 0 ? 'JUMP' : 'FALL';
+      }
+    }
+
+    // Foot spark tracking for diegetic jump feedback
+    if ((p.coyoteTimer > 0 && !p.grounded) || (p.state === 'RUN' && p.vx > 540)) {
+      w.footSparks.push({ x: p.x - 4, y: p.y, vx: -p.vx * 0.4 + (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 40, life: 0.18 });
+    }
+    for (var s = w.footSparks.length - 1; s >= 0; s--) {
+      var sp = w.footSparks[s]; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.life -= dt;
+      if (sp.life <= 0) w.footSparks.splice(s, 1);
+    }
+
+    // Procedural Rooftops recycled
+    var lastRoof = w.rooftops[w.rooftops.length - 1];
+    if (p.x + 900 > lastRoof.x + lastRoof.w) {
+      var nextX = lastRoof.x + lastRoof.w + 120 + Math.random() * 110;
+      var nextY = Math.min(450, Math.max(310, lastRoof.y + (Math.random() - 0.48) * 90));
+      var nextW = 550 + Math.random() * 400;
+      w.rooftops.push({ x: nextX, y: nextY, w: nextW, h: 260, type: Math.random() > 0.4 ? 'atrium' : 'plain' });
+      if (Math.random() > 0.3) {
+        w.atriumWindows.push({ x: nextX + nextW - 8, y: nextY - 50, w: 14, h: 56, shattered: false });
+      }
+    }
+    if (w.rooftops.length > 8) w.rooftops.shift();
+
+    // Glass Shattering
+    for (var g = 0; g < w.atriumWindows.length; g++) {
+      var win = w.atriumWindows[g];
+      if (!win.shattered && p.x >= win.x && p.x <= win.x + 36 && p.y >= win.y && p.y <= win.y + win.h + 20) {
+        win.shattered = true; state.stats.shatterStreak++; w.cameraShake = 7;
+        for (var n = 0; n < 28; n++) {
+          w.shards.push({
+            x: win.x + Math.random() * win.w, y: win.y + Math.random() * win.h,
+            vx: p.vx * (0.3 + Math.random() * 0.7), vy: -120 + Math.random() * 240,
+            pts: [[-4, -3], [5, -1], [1, 6], [-3, 2]], life: 0.65, col: Math.random() > 0.5 ? '#38bdf8' : '#a5f3fc'
+          });
+        }
+      }
+    }
+    for (var sh = w.shards.length - 1; sh >= 0; sh--) {
+      var shard = w.shards[sh]; shard.x += shard.vx * dt; shard.y += shard.vy * dt; shard.vy += 900 * dt; shard.life -= dt;
+      if (shard.life <= 0) w.shards.splice(sh, 1);
+    }
+
+    // Geometric bird boids startled by player
+    for (var b = 0; b < w.boids.length; b++) {
+      var boid = w.boids[b];
+      var dx = boid.x - p.x, dy = boid.y - p.y, dist = Math.hypot(dx, dy);
+      if (dist < 220) {
+        boid.vx += (dx / (dist + 1)) * 380 * dt;
+        boid.vy += (dy / (dist + 1)) * 380 * dt - 120 * dt;
+      }
+      boid.x += boid.vx * dt; boid.y += boid.vy * dt;
+      boid.vx *= 0.98; boid.vy *= 0.98;
+      if (boid.x < p.x - 300) { boid.x = p.x + 900 + Math.random() * 300; boid.y = 120 + Math.random() * 140; }
+    }
+
+    // Verlet Scarf update
+    p.animTime += dt * (p.vx / 320) * 11;
+    var headAnchorX = p.x - 2, headAnchorY = p.y - 36;
+    p.scarf[0].x = headAnchorX; p.scarf[0].y = headAnchorY;
+    for (var i = 1; i < p.scarf.length; i++) {
+      var node = p.scarf[i];
+      var vx = (node.x - node.ox) * 0.88 - (p.vx * 0.05 * dt);
+      var vy = (node.y - node.oy) * 0.88 + 180 * dt * dt;
+      node.ox = node.x; node.oy = node.y;
+      node.x += vx; node.y += vy;
+      var cdx = node.x - p.scarf[i - 1].x, cdy = node.y - p.scarf[i - 1].y;
+      var cdist = Math.hypot(cdx, cdy) || 1;
+      if (cdist > 7) {
+        node.x = p.scarf[i - 1].x + (cdx / cdist) * 7;
+        node.y = p.scarf[i - 1].y + (cdy / cdist) * 7;
+      }
+    }
+
+    // Fall wipeout check
+    if (p.y > 660) {
+      p.y = 350; p.vy = 0; p.vx = 340; p.x = Math.max(100, p.x - 200);
+      state.stats.shatterStreak = 0; w.cameraShake = 12;
+    }
+
+    w.cameraX = p.x - 220;
+    if (w.cameraShake > 0) w.cameraShake = Math.max(0, w.cameraShake - dt * 14);
+  },
+
+  render: function(ctx, state) {
+    var p = state.player, w = state.world;
+    var camX = w.cameraX || 0;
+
+    // Cinema Playfield rendering bounded in transform
+    ctx.save();
+    var shakeX = (Math.random() - 0.5) * w.cameraShake * 2;
+    var shakeY = (Math.random() - 0.5) * w.cameraShake * 2;
+    ctx.translate(shakeX, shakeY);
+
+    // Layer 1: Sky gradient & Moon (0.05x)
+    var grad = ctx.createLinearGradient(0, 48, 0, 552);
+    grad.addColorStop(0, '#090d16'); grad.addColorStop(0.55, '#131b2e'); grad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = grad; ctx.fillRect(0, 48, 800, 504);
+
+    var moonX = 660 - (camX * 0.03) % 900;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.15)'; ctx.beginPath(); ctx.arc(moonX, 130, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(moonX, 130, 36, 0, Math.PI * 2); ctx.fill();
+
+    // Layer 2: Alien Megaliths (0.18x)
+    var off2 = (camX * 0.18) % 400;
+    for (var m = -1; m < 4; m++) {
+      var mx = m * 320 - off2;
+      window.StudioEngine.Assets.drawChahiPolygon(ctx, [[mx, 552], [mx + 60, 240], [mx + 170, 210], [mx + 220, 552]], '#0f172a', '#1e293b', 1);
+    }
+
+    // Layer 3: Industrial Spires (0.42x)
+    var off3 = (camX * 0.42) % 360;
+    for (var s = -1; s < 4; s++) {
+      var sx = s * 280 - off3;
+      window.StudioEngine.Assets.drawChahiPolygon(ctx, [[sx, 552], [sx + 30, 280], [sx + 50, 240], [sx + 70, 280], [sx + 100, 552]], '#172554', '#1d4ed8', 1);
+    }
+
+    // Layer 4: Midground Atriums & Rooftops (1.0x world space)
+    ctx.save();
+    ctx.translate(-camX, 0);
+
+    // Render Geometric Birds
+    for (var b = 0; b < w.boids.length; b++) {
+      var bd = w.boids[b];
+      window.StudioEngine.Assets.drawChahiPolygon(ctx, [[bd.x, bd.y], [bd.x - 9, bd.y + 4], [bd.x - 3, bd.y - 2]], '#38bdf8', null, 0);
+    }
+
+    // Rooftops
+    for (var r = 0; r < w.rooftops.length; r++) {
+      var rf = w.rooftops[r];
+      window.StudioEngine.Assets.drawChahiPolygon(ctx, [
+        [rf.x, rf.y], [rf.x + rf.w, rf.y], [rf.x + rf.w, rf.y + rf.h], [rf.x, rf.y + rf.h]
+      ], '#030712', '#0284c7', 2);
+      // Brutalist cross-girders
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)'; ctx.lineWidth = 1;
+      for (var gx = rf.x + 40; gx < rf.x + rf.w - 20; gx += 70) {
+        ctx.beginPath(); ctx.moveTo(gx, rf.y); ctx.lineTo(gx + 30, rf.y + rf.h); ctx.stroke();
+      }
+    }
+
+    // Atrium Glass Windows
+    for (var g = 0; g < w.atriumWindows.length; g++) {
+      var win = w.atriumWindows[g];
+      if (!win.shattered) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.fillRect(win.x, win.y, win.w, win.h);
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.5; ctx.strokeRect(win.x, win.y, win.w, win.h);
+      }
+    }
+
+    // Glass Shards
+    for (var sh = 0; sh < w.shards.length; sh++) {
+      var shard = w.shards[sh];
+      ctx.save(); ctx.translate(shard.x, shard.y);
+      window.StudioEngine.Assets.drawChahiPolygon(ctx, shard.pts, shard.col, '#ffffff', 0.8);
+      ctx.restore();
+    }
+
+    // Foot sparks (Diegetic Coyote/Vault indicator)
+    for (var sp = 0; sp < w.footSparks.length; sp++) {
+      var f = w.footSparks[sp];
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(f.x, f.y, 2.5, 2.5);
+    }
+
+    // Protagonist Runner
+    var pose = p.state === 'MANTLE' ? 'MANTLE' : (p.state === 'ROLL' ? 'ROLL' : (p.grounded ? 'RUN' : (p.vy < 0 ? 'JUMP' : 'FALL')));
+    window.StudioEngine.Assets.drawArticulatedRunner(ctx, p.x, p.y, pose, p.animTime, p.vx, p.vy, p.scarf);
+
+    ctx.restore(); // end world transform
+    ctx.restore(); // end shake transform
+
+    // 2.35:1 Cinematic Letterbox Bars (y: 0..48 and y: 552..600)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, 800, 48);
+    ctx.fillRect(0, 552, 800, 48);
+
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, 48); ctx.lineTo(800, 48); ctx.moveTo(0, 552); ctx.lineTo(800, 552); ctx.stroke();
+
+    // Top Bar Vector Telemetry
+    ctx.save();
+    ctx.font = '11px monospace'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left';
+    var dist = Math.floor(p.x / 10);
+    var spd = Math.round(p.vx / 10);
+    ctx.fillText("OUTRUNNER // ECHOES OF AETHEL", 24, 28);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText("DISTANCE: " + dist + " M", 340, 28);
+    ctx.fillText("SPEED: " + spd + " KM/H", 500, 28);
+    ctx.fillStyle = state.stats.shatterStreak > 0 ? '#f43f5e' : '#64748b';
+    ctx.fillText("SHATTER STREAK: x" + state.stats.shatterStreak, 650, 28);
+
+    // Bottom Bar Control Prompts & Mantle indicator
+    ctx.font = '10px monospace'; ctx.fillStyle = '#64748b';
+    ctx.fillText("[SPACE / W / CLICK] LEAP  |  [S / SHIFT] TUCK-ROLL  |  AUTO-MANTLE ON ROOFTOP LIP", 24, 580);
+    if (p.coyoteTimer > 0 && !p.grounded) {
+      ctx.fillStyle = '#38bdf8'; ctx.fillText("VAULT READY", 710, 580);
+    }
+    ctx.restore();
+  }
+});
+```

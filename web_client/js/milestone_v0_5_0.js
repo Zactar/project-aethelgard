@@ -171,7 +171,7 @@ window.StudioEngine.registerModule("Milestone_v0_5_0", {
       grad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 48, 800, 504);
+      /* [SelfHealer v7.0: stripped full-viewport fillRect wipe to preserve v0.1.0 world & player] */
       ctx.restore();
     }
 

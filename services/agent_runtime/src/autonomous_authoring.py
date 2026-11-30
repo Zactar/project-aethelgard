@@ -70,6 +70,49 @@ def resolve_change_type(discipline_str: str) -> RFCChangeType:
     return RFCChangeType.ADJUST_MECHANICS
 
 
+
+def _with_aesthetic_directive(prompt_text: str) -> str:
+    """Studio v8.0/v9.0 hook: appends AestheticCritiqueEngine Visual Fidelity directives to RFC prompts."""
+    try:
+        import inspect as _inspect
+        from pathlib import Path as _Path
+        from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
+
+        _root = _Path(__file__).resolve().parents[3]
+        _init_params = [
+            p for p in _inspect.signature(AestheticCritiqueEngine.__init__).parameters.values()
+            if p.name != "self"
+            and p.default is _inspect.Parameter.empty
+            and p.kind in (_inspect.Parameter.POSITIONAL_ONLY, _inspect.Parameter.POSITIONAL_OR_KEYWORD)
+        ]
+        if not _init_params:
+            _eng = AestheticCritiqueEngine()
+        else:
+            _arg = (_root / "web_client") if "web" in _init_params[0].name.lower() else _root
+            _eng = AestheticCritiqueEngine(_arg)
+
+        _fn = _eng.format_prompt_directive
+        _req_params = [
+            p for p in _inspect.signature(_fn).parameters.values()
+            if p.default is _inspect.Parameter.empty
+            and p.kind in (_inspect.Parameter.POSITIONAL_ONLY, _inspect.Parameter.POSITIONAL_OR_KEYWORD)
+        ]
+        if not _req_params:
+            _directive = _fn()
+        else:
+            _directive = ""
+            for _audit_m in ("critique_workspace", "evaluate_workspace", "audit_workspace", "evaluate", "audit", "analyze"):
+                if hasattr(_eng, _audit_m):
+                    _directive = _fn(getattr(_eng, _audit_m)())
+                    break
+
+        if isinstance(_directive, str) and _directive.strip() and _directive.strip() not in prompt_text:
+            return f"{prompt_text}\n\n{_directive.strip()}"
+    except Exception as _exc:
+        print(f"[AestheticCritiqueEngine] Authoring prompt hook skipped: {_exc}")
+    return prompt_text
+
+
 class AutonomousAuthoringAgent:
     def __init__(self, *args, **kwargs):
         root = kwargs.get("workspace_root") or kwargs.get("repo_root") or (args[0] if args else REPO_ROOT)
@@ -143,7 +186,7 @@ Respond ONLY with a valid JSON object matching this exact schema:
 
         specs_by_idx: Dict[int, Dict[str, Any]] = {}
         if self.gateway.is_live():
-            raw = self.gateway.complete(system_prompt, user_prompt, temperature=0.1)
+            raw = self.gateway.complete(_with_aesthetic_directive(system_prompt), user_prompt, temperature=0.1)
             try:
                 match = re.search(r"\{.*\}", raw, re.DOTALL)
                 if match:

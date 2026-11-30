@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261112-DDC828",
+  "title": "Dimensional flash shockwaves, planar floor reflections inside reactor sectors, and trailing cyan afterimages during pendulum swings.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Aesthetics",
+  "target_milestone": "v0.4.0",
+  "milestone_target": "v0.4.0",
+  "milestone_tag": "v0.4.0",
+  "author_role": "Aesthetics Specialist",
+  "summary": "Renders non-blocking diegetic planar ground reflections, screen-space dimensional flash shockwaves, and ghosted cyan afterimages during swings.",
+  "technical_specification": "On `PORTAL_ENTER`, append `{ x: player.x, y: player.y, radius: 10, maxRadius: 480, alpha: 1.0 }` to `state.world.shockwaves`. Render each as expanding inverted-color canvas circle with decaying alpha. When `state.world.activeBiome === 'REACTOR'`, reflect articulated runner vertices vertically beneath ground line `y = platform.y` at `0.22` opacity with a subtle cyan shear. When `state.player.isGrappling` or swing speed `|v| > 14`, push ghost snapshots `{ rig: cloneRig(state.player.rig), alpha: 0.6 }` to `state.player.afterimages` every 2 frames, decaying alpha by `0.08` per tick and drawing with `ctx.globalCompositeOperation = 'lighter'`.",
+  "acceptance_criteria": [
+    "Portal transitions produce an expanding full-screen vector shockwave without blocking input or rendering frames.",
+    "High-velocity swings generate fading cyan runner afterimages and glossy floor reflections appear exclusively in the Reactor sector."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.isGrappling",
+      "state.player.vx",
+      "state.player.vy",
+      "state.world.activeBiome"
+    ],
+    "outputs": [
+      "state.world.shockwaves",
+      "state.player.afterimages"
+    ],
+    "events": [
+      "PORTAL_ENTER"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Aesthetics] Dimensional flash shockwaves, planar floor reflections inside reactor sectors, and trailing cyan afterimages during pendulum swings.\n\nSummary:\nRenders non-blocking diegetic planar ground reflections, screen-space dimensional flash shockwaves, and ghosted cyan afterimages during swings.\n\nSpecification:\nOn `PORTAL_ENTER`, append `{ x: player.x, y: player.y, radius: 10, maxRadius: 480, alpha: 1.0 }` to `state.world.shockwaves`. Render each as expanding inverted-color canvas circle with decaying alpha. When `state.world.activeBiome === 'REACTOR'`, reflect articulated runner vertices vertically beneath ground line `y = platform.y` at `0.22` opacity with a subtle cyan shear. When `state.player.isGrappling` or swing speed `|v| > 14`, push ghost snapshots `{ rig: cloneRig(state.player.rig), alpha: 0.6 }` to `state.player.afterimages` every 2 frames, decaying alpha by `0.08` per tick and drawing with `ctx.globalCompositeOperation = 'lighter'`.",
+  "submitted_by": "Aesthetics Specialist",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1794514119.823431,
+  "payload_diff": {
+    "title": "Dimensional flash shockwaves, planar floor reflections inside reactor sectors, and trailing cyan afterimages during pendulum swings.",
+    "discipline": "Aesthetics",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.4.0",
+    "milestone_tag": "v0.4.0",
+    "author_role": "Aesthetics Specialist",
+    "summary": "Renders non-blocking diegetic planar ground reflections, screen-space dimensional flash shockwaves, and ghosted cyan afterimages during swings.",
+    "technical_specification": "On `PORTAL_ENTER`, append `{ x: player.x, y: player.y, radius: 10, maxRadius: 480, alpha: 1.0 }` to `state.world.shockwaves`. Render each as expanding inverted-color canvas circle with decaying alpha. When `state.world.activeBiome === 'REACTOR'`, reflect articulated runner vertices vertically beneath ground line `y = platform.y` at `0.22` opacity with a subtle cyan shear. When `state.player.isGrappling` or swing speed `|v| > 14`, push ghost snapshots `{ rig: cloneRig(state.player.rig), alpha: 0.6 }` to `state.player.afterimages` every 2 frames, decaying alpha by `0.08` per tick and drawing with `ctx.globalCompositeOperation = 'lighter'`.",
+    "acceptance_criteria": [
+      "Portal transitions produce an expanding full-screen vector shockwave without blocking input or rendering frames.",
+      "High-velocity swings generate fading cyan runner afterimages and glossy floor reflections appear exclusively in the Reactor sector."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.isGrappling",
+        "state.player.vx",
+        "state.player.vy",
+        "state.world.activeBiome"
+      ],
+      "outputs": [
+        "state.world.shockwaves",
+        "state.player.afterimages"
+      ],
+      "events": [
+        "PORTAL_ENTER"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "rfcs": [
+    {
+      "index": 0,
+      "summary": "Implements an autonomous Web Audio API synthesizer node graph providing velocity-reactive CS-80 style brass pads, rhythmic pulse bass, FM glass-shatter transients, and footstep noise bursts without external asset dependencies.",
+      "technical_specification": "Initializes `state.audio` with `AudioContext`, gain buses (`master`, `pad`, `bass`, `sfx`), and two detuned sawtooth/triangle oscillator pairs (detuned +/-7 cents) for ambient chords. In `update(dt)`, modulates pulse bass frequency between 55Hz and 110Hz scaled by `state.player.vx / state.player.maxSpeed`, triggering footstep noise bursts when `state.player.isGrounded` toggles stride cycle frames. Subscribes to `WINDOW_SHATTER` and `ORBITAL_LANCE_FIRED` events to trigger highpass-filtered exponential decay white noise (12kHz to 800Hz in 0.35s) and dual low-frequency oscillator pitch-swept impact booms (140Hz to 32Hz in 1.2s).",
+      "acceptance_criteria": [
+        "AudioContext resumes cleanly on first user interaction without blocking engine init.",
+        "Pad chord frequency and bass tempo smoothly scale with player horizontal velocity.",
+        "Shatter and strike audio cues fire strictly through event bus subscriptions."
+      ],
+      "interface_contracts": {
+        "inputs": [
+          "state.player.vx",
+          "state.player.maxSpeed",
+          "state.player.isGrounded",
+          "state.player.stridePhase"
+        ],
+        "outputs": [
+          "state.audio.ctx",
+          "state.audio.bassGain",
+          "state.audio.padFilter"
+        ],
+        "events": [
+          "WINDOW_SHATTER",
+          "ORBITAL_LANCE_FIRED",
+          "STEP_TRIGGERED"
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "summary": "Simulates background Titan Strider movement, rotational volumetric searchlight tracking states, and timed orbital lance discharges that disintegrate targeted rooftop segments.",
+      "technical_specification": "Initializes `state.world.striders = []` and `state.world.hazards.strikes = []`. Each strider calculates searchlight cone angle `theta = Math.atan2(state.player.y - s.y, state.player.x - s.x)`. If runner stays within cone half-angle (0.18 rad) for >0.9s, triggers `LOCK_ON` state, anchoring target strike `xTarget = state.player.x + state.player.vx * 0.75` for 1.4s telegraph timer. On timer expiry, broadcasts `ORBITAL_LANCE_FIRED`, creates vertical damage beam rectangle (`w: 56px`), splits intersecting rooftop polygons in `state.world.platforms` into falling debris chunks, and applies radial impulse `Math.hypot(p.x - xTarget, p.y - p.floorY)` to runner.",
+      "acceptance_criteria": [
+        "Searchlight cone tracks player smoothly using slerp/lerp angular velocity caps.",
+        "Orbital lance fractures target platform into physics-driven debris chunks upon zeroing countdown.",
+        "Runner takes kinematic knockdown and velocity penalty if caught within beam width during impact."
+      ],
+      "interface_contracts": {
+        "inputs": [
+          "state.player.x",
+          "state.player.y",
+          "state.player.vx",
+          "state.world.platforms"
+        ],
+        "outputs": [
+          "state.world.hazards.strikes",
+          "state.world.striders",
+          "state.world.platforms"
+        ],
+        "events": [
+          "SEARCHLIGHT_LOCK",
+          "ORBITAL_LANCE_FIRED",
+          "PLATFORM_FRACTURED"
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "summary": "Renders pure world-space diegetic telegraphs including canvas-blended volumetric searchlight cones, dust motes, and floor-level fracture glyph lines without UI screen overlays.",
+      "technical_specification": "Draws volumetric cones into canvas using radial gradient paths (`createRadialGradient`) and `destination-over`/`screen` compositing, modulating alpha with `0.35 + 0.15 * Math.sin(state.world.time * 8)`. When a strike is pending (`strike.timer > 0`), renders converging floor-planar cyan-to-white warning laser lines along the targeted platform surface: line width expands as `(1 - timer / maxTimer) * 48px`, surrounded by floating high-contrast charge particles drifting upward (`y -= dt * 90`). At `timer < 0.2s`, flash-inverts ground polygon edges to pure `#E0FFFF` vector outlines before detonation.",
+      "acceptance_criteria": [
+        "Telegraphs are rendered exclusively within the world coordinate transform and zero HUD panels exist.",
+        "Searchlight cone opacity and dust scattering blend seamlessly into 2.35:1 letterboxed scene.",
+        "Floor target expansion dynamically reflects exact impact footprint and timing urgency."
+      ],
+      "interface_contracts": {
+        "inputs": [
+          "state.world.camera",
+          "state.world.hazards.strikes",
+          "state.world.striders",
+          "state.world.time"
+        ],
+        "outputs": [
+          "state.world.particles"
+        ],
+        "events": [
+          "ORBITAL_LANCE_IMPACT",
+          "SEARCHLIGHT_LOCK"
+        ]
+      }
+    }
+  ]
+}

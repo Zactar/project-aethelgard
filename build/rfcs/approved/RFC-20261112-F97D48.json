@@ -1,0 +1,75 @@
+{
+  "rfc_id": "RFC-20261112-F97D48",
+  "title": "Centralized Web Audio API Cinematic Synthesizer: lush *Another World* / *Blade Runner* detuned sawtooth/triangle CS-80 brass pads, rhythmic pulse bass tied to sprint velocity, crystalline glass-shatter bursts, and concrete footstep foley.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.3.0",
+  "milestone_target": "v0.3.0",
+  "milestone_tag": "v0.3.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Implements an autonomous Web Audio API synthesizer node graph providing velocity-reactive CS-80 style brass pads, rhythmic pulse bass, FM glass-shatter transients, and footstep noise bursts without external asset dependencies.",
+  "technical_specification": "Initializes `state.audio` with `AudioContext`, gain buses (`master`, `pad`, `bass`, `sfx`), and two detuned sawtooth/triangle oscillator pairs (detuned +/-7 cents) for ambient chords. In `update(dt)`, modulates pulse bass frequency between 55Hz and 110Hz scaled by `state.player.vx / state.player.maxSpeed`, triggering footstep noise bursts when `state.player.isGrounded` toggles stride cycle frames. Subscribes to `WINDOW_SHATTER` and `ORBITAL_LANCE_FIRED` events to trigger highpass-filtered exponential decay white noise (12kHz to 800Hz in 0.35s) and dual low-frequency oscillator pitch-swept impact booms (140Hz to 32Hz in 1.2s).",
+  "acceptance_criteria": [
+    "AudioContext resumes cleanly on first user interaction without blocking engine init.",
+    "Pad chord frequency and bass tempo smoothly scale with player horizontal velocity.",
+    "Shatter and strike audio cues fire strictly through event bus subscriptions."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.vx",
+      "state.player.maxSpeed",
+      "state.player.isGrounded",
+      "state.player.stridePhase"
+    ],
+    "outputs": [
+      "state.audio.ctx",
+      "state.audio.bassGain",
+      "state.audio.padFilter"
+    ],
+    "events": [
+      "WINDOW_SHATTER",
+      "ORBITAL_LANCE_FIRED",
+      "STEP_TRIGGERED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Centralized Web Audio API Cinematic Synthesizer: lush *Another World* / *Blade Runner* detuned sawtooth/triangle CS-80 brass pads, rhythmic pulse bass tied to sprint velocity, crystalline glass-shatter bursts, and concrete footstep foley.\n\nSummary:\nImplements an autonomous Web Audio API synthesizer node graph providing velocity-reactive CS-80 style brass pads, rhythmic pulse bass, FM glass-shatter transients, and footstep noise bursts without external asset dependencies.\n\nSpecification:\nInitializes `state.audio` with `AudioContext`, gain buses (`master`, `pad`, `bass`, `sfx`), and two detuned sawtooth/triangle oscillator pairs (detuned +/-7 cents) for ambient chords. In `update(dt)`, modulates pulse bass frequency between 55Hz and 110Hz scaled by `state.player.vx / state.player.maxSpeed`, triggering footstep noise bursts when `state.player.isGrounded` toggles stride cycle frames. Subscribes to `WINDOW_SHATTER` and `ORBITAL_LANCE_FIRED` events to trigger highpass-filtered exponential decay white noise (12kHz to 800Hz in 0.35s) and dual low-frequency oscillator pitch-swept impact booms (140Hz to 32Hz in 1.2s).",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1794511977.0182323,
+  "payload_diff": {
+    "title": "Centralized Web Audio API Cinematic Synthesizer: lush *Another World* / *Blade Runner* detuned sawtooth/triangle CS-80 brass pads, rhythmic pulse bass tied to sprint velocity, crystalline glass-shatter bursts, and concrete footstep foley.",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.3.0",
+    "milestone_tag": "v0.3.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Implements an autonomous Web Audio API synthesizer node graph providing velocity-reactive CS-80 style brass pads, rhythmic pulse bass, FM glass-shatter transients, and footstep noise bursts without external asset dependencies.",
+    "technical_specification": "Initializes `state.audio` with `AudioContext`, gain buses (`master`, `pad`, `bass`, `sfx`), and two detuned sawtooth/triangle oscillator pairs (detuned +/-7 cents) for ambient chords. In `update(dt)`, modulates pulse bass frequency between 55Hz and 110Hz scaled by `state.player.vx / state.player.maxSpeed`, triggering footstep noise bursts when `state.player.isGrounded` toggles stride cycle frames. Subscribes to `WINDOW_SHATTER` and `ORBITAL_LANCE_FIRED` events to trigger highpass-filtered exponential decay white noise (12kHz to 800Hz in 0.35s) and dual low-frequency oscillator pitch-swept impact booms (140Hz to 32Hz in 1.2s).",
+    "acceptance_criteria": [
+      "AudioContext resumes cleanly on first user interaction without blocking engine init.",
+      "Pad chord frequency and bass tempo smoothly scale with player horizontal velocity.",
+      "Shatter and strike audio cues fire strictly through event bus subscriptions."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.vx",
+        "state.player.maxSpeed",
+        "state.player.isGrounded",
+        "state.player.stridePhase"
+      ],
+      "outputs": [
+        "state.audio.ctx",
+        "state.audio.bassGain",
+        "state.audio.padFilter"
+      ],
+      "events": [
+        "WINDOW_SHATTER",
+        "ORBITAL_LANCE_FIRED",
+        "STEP_TRIGGERED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

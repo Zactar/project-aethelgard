@@ -1,9 +1,9 @@
 {
-  "title": "TRINITAS // THE NINEFOLD LATTICE",
-  "genre": "Minimalist Geometric Tactical Duel & Abstract Spatial Strategy",
+  "title": "OUTRUNNER // ECHOES OF AETHEL",
+  "genre": "Cinematic Vector-Polygon Adventure Platformer (*Another World* + *Prince of Persia* + *Canabalt*)",
   "engine_type": "CANVAS_2D",
-  "project_id": "trinitas_the_ninefold_lattice",
-  "gdd_hash": "cb9b0a92fd17",
-  "hash": "cb9b0a92fd17",
-  "bootstrapped_at": "2026-11-12T12:06:50.753358"
+  "project_id": "outrunner_echoes_of_aethel",
+  "gdd_hash": "d38e6f58470e",
+  "hash": "d38e6f58470e",
+  "bootstrapped_at": "2026-11-12T19:19:31.183518"
 }

@@ -1,0 +1,73 @@
+{
+  "rfc_id": "RFC-20261112-9463FE",
+  "title": "Overhead Hardlight Grapple Nodes: holding `[SPACE / CLICK]` while airborne near an overhead energy node latches a cyan hardlight beam, swinging the runner in a fast pendulum arc across mega-chasms.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.4.0",
+  "milestone_target": "v0.4.0",
+  "milestone_tag": "v0.4.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Implements an aerial hardlight tether state machine that converts linear momentum into angular pendulum kinematics when holding jump near grapple anchor nodes.",
+  "technical_specification": "Track anchor nodes in `state.world.grappleNodes`. When `!state.player.isGrounded` and `(state.keys.jump || state.pointer.down)`: locate nearest node where Euclidean distance `L <= 180`. If found and `!state.player.isGrappling`, initialize `isGrappling = true`, `grappleAnchor = node`, and `grappleAngle = Math.atan2(player.y - node.y, player.x - node.x)`. Update angle via angular acceleration: `alpha = (-g / L) * Math.sin(grappleAngle)` where `g = 0.58`. Update `grappleAngularVel += alpha`, clamp tangential speed, set `player.x = node.x + L * Math.sin(theta)` and `player.y = node.y + L * Math.cos(theta)`. Releasing jump transitions to airborne with tangential velocity.",
+  "acceptance_criteria": [
+    "Holding jump while airborne within 180px of a grapple node binds the player into a smooth pendulum arc.",
+    "Releasing jump detaches the grapple, preserving angular momentum as forward/upward kinetic velocity."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.keys.jump",
+      "state.pointer.down",
+      "state.player.isGrounded",
+      "state.world.grappleNodes"
+    ],
+    "outputs": [
+      "state.player.isGrappling",
+      "state.player.grappleAngle",
+      "state.player.vx",
+      "state.player.vy"
+    ],
+    "events": [
+      "GRAPPLE_ATTACH",
+      "GRAPPLE_RELEASE"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Overhead Hardlight Grapple Nodes: holding `[SPACE / CLICK]` while airborne near an overhead energy node latches a cyan hardlight beam, swinging the runner in a fast pendulum arc across mega-chasms.\n\nSummary:\nImplements an aerial hardlight tether state machine that converts linear momentum into angular pendulum kinematics when holding jump near grapple anchor nodes.\n\nSpecification:\nTrack anchor nodes in `state.world.grappleNodes`. When `!state.player.isGrounded` and `(state.keys.jump || state.pointer.down)`: locate nearest node where Euclidean distance `L <= 180`. If found and `!state.player.isGrappling`, initialize `isGrappling = true`, `grappleAnchor = node`, and `grappleAngle = Math.atan2(player.y - node.y, player.x - node.x)`. Update angle via angular acceleration: `alpha = (-g / L) * Math.sin(grappleAngle)` where `g = 0.58`. Update `grappleAngularVel += alpha`, clamp tangential speed, set `player.x = node.x + L * Math.sin(theta)` and `player.y = node.y + L * Math.cos(theta)`. Releasing jump transitions to airborne with tangential velocity.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1794514119.82312,
+  "payload_diff": {
+    "title": "Overhead Hardlight Grapple Nodes: holding `[SPACE / CLICK]` while airborne near an overhead energy node latches a cyan hardlight beam, swinging the runner in a fast pendulum arc across mega-chasms.",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.4.0",
+    "milestone_tag": "v0.4.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Implements an aerial hardlight tether state machine that converts linear momentum into angular pendulum kinematics when holding jump near grapple anchor nodes.",
+    "technical_specification": "Track anchor nodes in `state.world.grappleNodes`. When `!state.player.isGrounded` and `(state.keys.jump || state.pointer.down)`: locate nearest node where Euclidean distance `L <= 180`. If found and `!state.player.isGrappling`, initialize `isGrappling = true`, `grappleAnchor = node`, and `grappleAngle = Math.atan2(player.y - node.y, player.x - node.x)`. Update angle via angular acceleration: `alpha = (-g / L) * Math.sin(grappleAngle)` where `g = 0.58`. Update `grappleAngularVel += alpha`, clamp tangential speed, set `player.x = node.x + L * Math.sin(theta)` and `player.y = node.y + L * Math.cos(theta)`. Releasing jump transitions to airborne with tangential velocity.",
+    "acceptance_criteria": [
+      "Holding jump while airborne within 180px of a grapple node binds the player into a smooth pendulum arc.",
+      "Releasing jump detaches the grapple, preserving angular momentum as forward/upward kinetic velocity."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.keys.jump",
+        "state.pointer.down",
+        "state.player.isGrounded",
+        "state.world.grappleNodes"
+      ],
+      "outputs": [
+        "state.player.isGrappling",
+        "state.player.grappleAngle",
+        "state.player.vx",
+        "state.player.vy"
+      ],
+      "events": [
+        "GRAPPLE_ATTACH",
+        "GRAPPLE_RELEASE"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

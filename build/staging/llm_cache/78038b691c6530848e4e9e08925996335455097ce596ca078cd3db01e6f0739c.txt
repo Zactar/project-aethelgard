@@ -1,0 +1,49 @@
+{
+  "rfcs": [
+    {
+      "index": 0,
+      "summary": "Implement high-velocity kinematic platformer state machine with variable jump, coyote time, jump buffering, rooftop ledge mantling, and tuck-roll evasion.",
+      "technical_specification": "Maintain `state.player`: `x`, `y`, `vx` (accelerates 320 to 760 px/s at 18 px/s²), `vy`, `grounded`, `coyoteTimer` (0.12s), `jumpBuffer` (0.14s), `state` ('RUN'|'JUMP'|'FALL'|'ROLL'|'MANTLE'), `rollTimer`, `mantleTarget`. On jump press: set buffer=0.14s. If buffer>0 and coyoteTimer>0: launch with `vy = -490`, clear timers. If jump released while `vy < -150`, cut to `vy *= 0.5`. On `[DOWN/SHIFT]`: enter 'ROLL' (duration 0.42s, hitbox height halved from 48px to 24px). Rooftop AABB check: if falling (`vy > 0`) and player feet are within 28px below platform top edge with horizontal overlap < 18px, lock into 'MANTLE' for 0.22s, smoothly interpolating `y` to roof deck before resuming 'RUN'.",
+      "acceptance_criteria": [
+        "Jump triggers reliably within 0.12s after walking off a rooftop edge.",
+        "Input buffer fires jump if pressed within 0.14s prior to grounding.",
+        "Ledge mantle automatically pulls runner onto roof lips within 28px vertical tolerance without zeroing forward momentum."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.keys.Space", "state.keys.ArrowUp", "state.keys.KeyW", "state.keys.ArrowDown", "state.keys.ShiftLeft", "state.world.platforms"],
+        "outputs": ["state.player.x", "state.player.y", "state.player.vx", "state.player.vy", "state.player.state", "state.player.coyoteTimer"],
+        "events": ["PLAYER_JUMP", "PLAYER_LAND", "PLAYER_MANTLE", "PLAYER_ROLL"]
+      }
+    },
+    {
+      "index": 1,
+      "summary": "Render a 12-joint forward-kinematic rotoscoped silhouette with Verlet scarf, 4-tier flat-shaded Chahi parallax polygons, shatterable atrium glass, and reactive bird flocks.",
+      "technical_specification": "`StudioEngine.Assets.drawArticulatedRunner` computes FK rotation matrices for 12 bones driven by animation phases derived from run cycle time `state.player.animTime`. Trailing scarf uses a 7-node Verlet chain with gravity `(0, 180)` and wind drag proportional to `-state.player.vx`. Render 4 flat-shaded polygonal parallax depth bands: sky gradient + moon (0.05x), alien megaliths (0.18x), industrial spires (0.42x), and midground atriums (0.75x). When `state.player.x` crosses an atrium window `x`, instantiate 28 shard polygons with randomized velocities and spawn dynamic particle flash. Startle geometric bird boids (3-vertex polygons) when player approaches within 220px, applying radial repulsion vector.",
+      "acceptance_criteria": [
+        "Runner displays distinct procedural poses for RUN, JUMP, FALL, ROLL, and MANTLE.",
+        "Scarf trailing nodes react smoothly to velocity changes via Verlet integration.",
+        "Passing atrium glass triggers shattered polygon physics and broadcasts WINDOW_SHATTER."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.player.x", "state.player.y", "state.player.vx", "state.player.state", "state.world.windows", "state.world.birds"],
+        "outputs": ["state.world.shards", "state.world.birds"],
+        "events": ["WINDOW_SHATTER", "BIRDS_SCATTER"]
+      }
+    },
+    {
+      "index": 2,
+      "summary": "Compose 2.35:1 cinematic widescreen letterbox framing containing non-intrusive vector HUD telemetry and diegetic ground-level coyote/vault spark indicators.",
+      "technical_specification": "Render opaque letterbox bars at canvas intervals `y: [0, 48]` and `y: [552, 600]` with subtle cyan baseline borders (`rgba(34, 211, 238, 0.35)`). Render top bar vector telemetry: `DISTANCE` (`Math.floor(state.player.x / 10)` m), `SPEED` (`Math.round(state.player.vx / 10)` km/h), and `SHATTER STREAK` (`state.stats.shatterStreak`). When `state.player.coyoteTimer > 0` and runner is airborne, or when a mantle vault window is active, emit vibrant cyan trailing foot-sparks (`#38bdf8`) at player feet coordinates to diegetically signal jump eligibility without HUD clutter.",
+      "acceptance_criteria": [
+        "Widescreen bars strictly clip the viewport to 2.35:1 aspect ratio across `y: 0..48` and `y: 552..600`.",
+        "Telemetry dynamically updates distance, velocity, and shatter streak in upper letterbox.",
+        "Foot sparks spawn exclusively during active coyote time or ledge-mantle acquisition windows."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.player.x", "state.player.y", "state.player.vx", "state.player.coyoteTimer", "state.player.state", "state.stats.shatterStreak"],
+        "outputs": ["state.world.particles"],
+        "events": ["TELEMETRY_UPDATED"]
+      }
+    }
+  ]
+}

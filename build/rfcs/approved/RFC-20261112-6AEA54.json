@@ -1,0 +1,87 @@
+{
+  "rfc_id": "RFC-20261112-6AEA54",
+  "title": "Auto-accelerating kinematic platformer physics (`vx`, `vy`, gravity, variable jump cut, `0.12s` Coyote Time, `0.14s` Jump Buffer, automatic Ledge-Mantle on rooftop lips, and `[DOWN/SHIFT]` acrobatic Tuck-Roll) across procedural brutalist rooftops and chasms.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.1.0",
+  "milestone_target": "v0.1.0",
+  "milestone_tag": "v0.1.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Implement high-velocity kinematic platformer state machine with variable jump, coyote time, jump buffering, rooftop ledge mantling, and tuck-roll evasion.",
+  "technical_specification": "Maintain `state.player`: `x`, `y`, `vx` (accelerates 320 to 760 px/s at 18 px/s\u00b2), `vy`, `grounded`, `coyoteTimer` (0.12s), `jumpBuffer` (0.14s), `state` ('RUN'|'JUMP'|'FALL'|'ROLL'|'MANTLE'), `rollTimer`, `mantleTarget`. On jump press: set buffer=0.14s. If buffer>0 and coyoteTimer>0: launch with `vy = -490`, clear timers. If jump released while `vy < -150`, cut to `vy *= 0.5`. On `[DOWN/SHIFT]`: enter 'ROLL' (duration 0.42s, hitbox height halved from 48px to 24px). Rooftop AABB check: if falling (`vy > 0`) and player feet are within 28px below platform top edge with horizontal overlap < 18px, lock into 'MANTLE' for 0.22s, smoothly interpolating `y` to roof deck before resuming 'RUN'.",
+  "acceptance_criteria": [
+    "Jump triggers reliably within 0.12s after walking off a rooftop edge.",
+    "Input buffer fires jump if pressed within 0.14s prior to grounding.",
+    "Ledge mantle automatically pulls runner onto roof lips within 28px vertical tolerance without zeroing forward momentum."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.keys.Space",
+      "state.keys.ArrowUp",
+      "state.keys.KeyW",
+      "state.keys.ArrowDown",
+      "state.keys.ShiftLeft",
+      "state.world.platforms"
+    ],
+    "outputs": [
+      "state.player.x",
+      "state.player.y",
+      "state.player.vx",
+      "state.player.vy",
+      "state.player.state",
+      "state.player.coyoteTimer"
+    ],
+    "events": [
+      "PLAYER_JUMP",
+      "PLAYER_LAND",
+      "PLAYER_MANTLE",
+      "PLAYER_ROLL"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Auto-accelerating kinematic platformer physics (`vx`, `vy`, gravity, variable jump cut, `0.12s` Coyote Time, `0.14s` Jump Buffer, automatic Ledge-Mantle on rooftop lips, and `[DOWN/SHIFT]` acrobatic Tuck-Roll) across procedural brutalist rooftops and chasms.\n\nSummary:\nImplement high-velocity kinematic platformer state machine with variable jump, coyote time, jump buffering, rooftop ledge mantling, and tuck-roll evasion.\n\nSpecification:\nMaintain `state.player`: `x`, `y`, `vx` (accelerates 320 to 760 px/s at 18 px/s\u00b2), `vy`, `grounded`, `coyoteTimer` (0.12s), `jumpBuffer` (0.14s), `state` ('RUN'|'JUMP'|'FALL'|'ROLL'|'MANTLE'), `rollTimer`, `mantleTarget`. On jump press: set buffer=0.14s. If buffer>0 and coyoteTimer>0: launch with `vy = -490`, clear timers. If jump released while `vy < -150`, cut to `vy *= 0.5`. On `[DOWN/SHIFT]`: enter 'ROLL' (duration 0.42s, hitbox height halved from 48px to 24px). Rooftop AABB check: if falling (`vy > 0`) and player feet are within 28px below platform top edge with horizontal overlap < 18px, lock into 'MANTLE' for 0.22s, smoothly interpolating `y` to roof deck before resuming 'RUN'.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1794511185.7815866,
+  "payload_diff": {
+    "title": "Auto-accelerating kinematic platformer physics (`vx`, `vy`, gravity, variable jump cut, `0.12s` Coyote Time, `0.14s` Jump Buffer, automatic Ledge-Mantle on rooftop lips, and `[DOWN/SHIFT]` acrobatic Tuck-Roll) across procedural brutalist rooftops and chasms.",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.1.0",
+    "milestone_tag": "v0.1.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Implement high-velocity kinematic platformer state machine with variable jump, coyote time, jump buffering, rooftop ledge mantling, and tuck-roll evasion.",
+    "technical_specification": "Maintain `state.player`: `x`, `y`, `vx` (accelerates 320 to 760 px/s at 18 px/s\u00b2), `vy`, `grounded`, `coyoteTimer` (0.12s), `jumpBuffer` (0.14s), `state` ('RUN'|'JUMP'|'FALL'|'ROLL'|'MANTLE'), `rollTimer`, `mantleTarget`. On jump press: set buffer=0.14s. If buffer>0 and coyoteTimer>0: launch with `vy = -490`, clear timers. If jump released while `vy < -150`, cut to `vy *= 0.5`. On `[DOWN/SHIFT]`: enter 'ROLL' (duration 0.42s, hitbox height halved from 48px to 24px). Rooftop AABB check: if falling (`vy > 0`) and player feet are within 28px below platform top edge with horizontal overlap < 18px, lock into 'MANTLE' for 0.22s, smoothly interpolating `y` to roof deck before resuming 'RUN'.",
+    "acceptance_criteria": [
+      "Jump triggers reliably within 0.12s after walking off a rooftop edge.",
+      "Input buffer fires jump if pressed within 0.14s prior to grounding.",
+      "Ledge mantle automatically pulls runner onto roof lips within 28px vertical tolerance without zeroing forward momentum."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.keys.Space",
+        "state.keys.ArrowUp",
+        "state.keys.KeyW",
+        "state.keys.ArrowDown",
+        "state.keys.ShiftLeft",
+        "state.world.platforms"
+      ],
+      "outputs": [
+        "state.player.x",
+        "state.player.y",
+        "state.player.vx",
+        "state.player.vy",
+        "state.player.state",
+        "state.player.coyoteTimer"
+      ],
+      "events": [
+        "PLAYER_JUMP",
+        "PLAYER_LAND",
+        "PLAYER_MANTLE",
+        "PLAYER_ROLL"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

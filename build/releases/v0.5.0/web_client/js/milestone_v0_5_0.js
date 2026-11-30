@@ -1,300 +1,281 @@
 // Cohesive Milestone Plugin: v0.5.0
-// Cohesive Milestone Plugin: v0.5.0 (Observatory Arbiter Verdict, Constellation Matrix & Shatter Finale)
+// Cohesive Milestone Plugin: v0.5.0 (Cinematic Narrative, Sparkline Telemetry & Dynamic Rim-Light Slow-Mo Finale)
 window.StudioEngine.registerModule("Milestone_v0_5_0", {
   init: function(state, engine) {
-    const s = (state.stats = state.stats || {});
-    const w = (state.world = state.world || {});
+    state.stats = state.stats || {};
+    state.stats.telemetry = [];
+    state.stats.sampleCounter = 0;
+    state.stats.peakSpeed = 0;
 
-    // Metrics, Ledger, Series State
-    s.sectorHistory = s.sectorHistory || [];
-    s.forkCount = s.forkCount || 0;
-    s.seriesOver = s.seriesOver || false;
-    s.observatoryLedger = s.observatoryLedger || [];
-    s.configOpen = s.configOpen || false;
-    s.seriesTargetWins = s.seriesTargetWins || 3;
-
-    // Visuals & Narrative
-    state.narrative = state.narrative || { activeAxiom: "" };
-    w.constellationNodes = w.constellationNodes || [];
-    w.shatterParticles = w.shatterParticles || [];
-    w.timeDilation = w.timeDilation || 1.0;
-    this.dilationFrames = 0;
-    this.recordedLedger = false;
-
-    // Fixed 12 celestial nodes in observatory background
-    if (w.constellationNodes.length === 0) {
-      const angles = [0.2, 0.7, 1.3, 1.9, 2.5, 3.1, 3.8, 4.4, 5.0, 5.6, 6.0, 0.9];
-      const rads = [240, 280, 220, 270, 250, 290, 230, 275, 245, 285, 235, 260];
-      for (let i = 0; i < 12; i++) {
-        (w.constellationNodes || (w.constellationNodes = [])).push({
-          x: 400 + Math.cos(angles[i]) * rads[i],
-          y: 310 + Math.sin(angles[i]) * rads[i] * 0.75,
-          active: false
-        });
-      }
+    let saved = [];
+    try {
+      saved = JSON.parse(localStorage.getItem("AETHEL_RECORDS") || "[]");
+    } catch (e) {
+      saved = [];
     }
+    state.stats.records = Array.isArray(saved) ? saved : [];
 
-    // Input Arbitration for Verdict Modal
-    engine.on("KEYDOWN", (ev) => {
-      if (!s.seriesOver) return;
-      if (ev.code === "Space") {
-        this.resetSeries(state, engine);
-      } else if (ev.code === "KeyC") {
-        s.configOpen = !s.configOpen;
+    state.narrative = {
+      introAlpha: 1.0,
+      chronicleAlpha: 0.0,
+      relaunchReady: false,
+      relaunchTimer: 0,
+      recordLogged: false
+    };
+
+    state.phase = "INTRO";
+    state.world.killY = 620;
+
+    state.renderFx = {
+      timeDilation: 1.0,
+      targetZoom: 1.0,
+      currentZoom: 1.0,
+      rimColor: [0, 240, 255]
+    };
+
+    engine.on("RESET_RUN", () => {
+      const p = state.player;
+      const w = state.world;
+      p.x = 160;
+      p.y = 340;
+      p.vx = p.minSpeed || 290;
+      p.vy = 0;
+      p.grounded = false;
+      p.pose = "RUN";
+      p.coyoteTimer = 0;
+      p.jumpBuffer = 0;
+      p.flowStreak = 0;
+      p.shatteredCount = 0;
+      w.distanceMeters = 0;
+      w.cameraX = 0;
+      w.cameraY = 0;
+      w.cameraShake = 0;
+      w.slowMoTimer = 0;
+      state.score = 0;
+      state.gameOver = false;
+      state.paused = false;
+      state.phase = "RUNNING";
+      state.stats.telemetry = [];
+      state.stats.peakSpeed = p.vx;
+      state.narrative.chronicleAlpha = 0;
+      state.narrative.relaunchReady = false;
+      state.narrative.relaunchTimer = 0;
+      state.narrative.recordLogged = false;
+      state.renderFx.timeDilation = 1.0;
+      state.renderFx.targetZoom = 1.0;
+      state.renderFx.currentZoom = 1.0;
+      state.renderFx.rimColor = [0, 240, 255];
+      const m01 = engine.modules && engine.modules["Milestone_v0_1_0"];
+      if (m01 && typeof m01.generateInitialCourse === "function") {
+        m01.generateInitialCourse(state);
       }
     });
 
-    // Inscription tracking for Tactical Axiom & Fork Detection
-    engine.on("SECTOR_INSCRIBED", (ev) => {
-      if (ev.symbol === "X") {
-        (s.sectorHistory || (s.sectorHistory = [])).push(ev.index);
-        const lat = w.lattice;
-        if (lat && lat.board) {
-          const b = lat.board.slice();
-          let threats = 0;
-          const TRIADS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-          for (let t of TRIADS) {
-            const vals = [b[t[0]], b[t[1]], b[t[2]]];
-            if (vals.filter(v => v === "X").length === 2 && vals.filter(v => !v).length === 1) threats++;
-          }
-          if (threats >= 2) s.forkCount++;
+    engine.on("KEYDOWN", (ev) => {
+      if (ev.code === "Space" || ev.code === "ArrowUp" || ev.code === "KeyW") {
+        if (state.phase === "INTRO") {
+          state.phase = "RUNNING";
+          state.narrative.introAlpha = 0;
+        } else if (state.phase === "GAMEOVER" && state.narrative.relaunchReady) {
+          engine.emit("RESET_RUN", {});
         }
       }
     });
-
-    // Bout Concluded Listener: Constellation link & series win check
-    engine.on("BOUT_CONCLUDED", (ev) => {
-      const lat = w.lattice || {};
-      const pWins = lat.playerWins || 0;
-      const aWins = lat.arbiterWins || 0;
-      const deadlocks = lat.deadlocks || 0;
-
-      if (ev && ev.winner === "X") {
-        const nextNode = w.constellationNodes.find(n => !n.active);
-        if (nextNode) nextNode.active = true;
-      }
-
-      if (pWins >= s.seriesTargetWins || aWins >= s.seriesTargetWins || (pWins + aWins + deadlocks) >= 7) {
-        s.seriesOver = true;
-        this.evaluateSeries(state, engine);
-      }
-    });
   },
 
-  evaluateSeries: function(state, engine) {
-    const s = state.stats, w = state.world, lat = w.lattice || {};
-    const wins = lat.playerWins || 0, losses = lat.arbiterWins || 0, deadlocks = lat.deadlocks || 0;
-    const rounds = Math.max(1, wins + losses + deadlocks);
-    const E = (wins * 3 + deadlocks) / (rounds * 3);
-
-    let rank = "C-RANK: INITIATE";
-    if (E >= 0.85) rank = "S-RANK: GRAND GEOMETER";
-    else if (E >= 0.65) rank = "A-RANK: CELESTIAL ARCHITECT";
-    else if (E >= 0.45) rank = "B-RANK: SECTOR ADEPT";
-
-    // Positional placement axiom evaluation
-    const total = Math.max(1, s.sectorHistory.length);
-    const corners = s.sectorHistory.filter(i => [0, 2, 6, 8].includes(i)).length;
-    const centers = s.sectorHistory.filter(i => i === 4).length;
-    const C = corners / total, M = centers / total, F = s.forkCount;
-
-    if (F >= 2) state.narrative.activeAxiom = "THE DUAL WEFT: BIFURCATION PRECEDES INEVITABILITY";
-    else if (M >= 0.35) state.narrative.activeAxiom = "THE SOLAR AXIS: HE WHO BINDS THE CORE DIRECTS THE PERIPHERY";
-    else if (C >= 0.50) state.narrative.activeAxiom = "THE CARDINAL QUAD: THE BOUNDS DEFINE THE HARMONY";
-    else state.narrative.activeAxiom = "THE DRIFTING VOID: TRANSCENDENCE THROUGH FLUID CONVERGENCE";
-
-    if (!this.recordedLedger) {
-      (s.observatoryLedger || (s.observatoryLedger = [])).push({ wins, losses, deadlocks, rank, score: Math.round(E * 1000) });
-      s.observatoryLedger.sort((a, b) => b.score - a.score);
-      if (s.observatoryLedger.length > 5) s.observatoryLedger.length = 5;
-      this.recordedLedger = true;
-    }
-
-    // Slow-motion harmonic shatter finale on championship series clinch
-    if (wins > losses) {
-      w.timeDilation = 0.25;
-      this.dilationFrames = 180;
-      for (let i = 0; i < 60; i++) {
-        const theta = Math.random() * Math.PI * 2;
-        const v = Math.random() * 4 + 2;
-        (w.shatterParticles || (w.shatterParticles = [])).push({
-          x: 400, y: 310,
-          vx: Math.cos(theta) * v, vy: Math.sin(theta) * v,
-          rot: Math.random() * Math.PI, spin: (Math.random() - 0.5) * 0.1,
-          size: Math.random() * 8 + 4,
-          hue: Math.random() > 0.5 ? 45 : 185,
-          alpha: 1.0
-        });
-      }
-    }
-    state.paused = true;
-    engine.emit("SERIES_CONCLUDED", { rank, wins, losses, score: Math.round(E * 1000) });
-  },
-
-  resetSeries: function(state, engine) {
-    const s = state.stats, w = state.world, lat = w.lattice;
-    s.seriesOver = false;
-    s.sectorHistory = [];
-    s.forkCount = 0;
-    this.recordedLedger = false;
-    w.shatterParticles = [];
-    w.constellationNodes.forEach(n => n.active = false);
-    if (lat) {
-      lat.playerWins = 0;
-      lat.arbiterWins = 0;
-      lat.deadlocks = 0;
-      lat.bout = 1;
-      lat.board = Array(9).fill(null);
-      lat.cellAnim = Array(9).fill(0);
-      lat.phase = "PLAYER_TURN";
-      lat.winner = null;
-      lat.winTriad = null;
-    }
-    state.paused = false;
-    engine.emit("SERIES_RESET");
-  },
-
-  update: function(dt, state) {
+  update: function(dt, state, engine) {
+    const p = state.player;
     const w = state.world;
-    if (this.dilationFrames > 0) {
-      this.dilationFrames--;
-      if (this.dilationFrames <= 0) w.timeDilation = 1.0;
+    const fx = state.renderFx;
+    const nar = state.narrative;
+    const st = state.stats;
+
+    if (p.vx > st.peakSpeed) st.peakSpeed = p.vx;
+
+    // Intro state: runner waits for initial [SPACE] launch
+    if (state.phase === "INTRO") {
+      p.vx = 0;
+      p.vy = 0;
+      if (state.keys && (state.keys.jump || state.keys.up)) {
+        state.phase = "RUNNING";
+        nar.introAlpha = 0;
+        p.vx = p.minSpeed || 290;
+      }
+      return;
     }
-    // Update harmonic shatter particles
-    for (let i = w.shatterParticles.length - 1; i >= 0; i--) {
-      const p = w.shatterParticles[i];
-      p.x += p.vx * (w.timeDilation || 1.0);
-      p.y += p.vy * (w.timeDilation || 1.0);
-      p.rot += p.spin;
-      p.alpha -= 0.005;
-      if (p.alpha <= 0) w.shatterParticles.splice(i, 1);
+
+    // Death detection & cinematic camera dilation trigger
+    const isFalling = p.y > (w.killY || 620);
+    if ((isFalling || state.gameOver) && state.phase !== "GAMEOVER") {
+      state.phase = "GAMEOVER";
+      state.gameOver = true;
+      fx.targetZoom = 1.35;
+    }
+
+    // Dynamic Time Dilation and Lethal Crimson Rim Shifting
+    if (state.phase === "GAMEOVER") {
+      fx.timeDilation = Math.max(0.25, fx.timeDilation - dt * 1.25);
+      w.timeScale = fx.timeDilation;
+      fx.rimColor[0] += (255 - fx.rimColor[0]) * Math.min(1, dt * 5);
+      fx.rimColor[1] += (32 - fx.rimColor[1]) * Math.min(1, dt * 5);
+      fx.rimColor[2] += (64 - fx.rimColor[2]) * Math.min(1, dt * 5);
+
+      nar.chronicleAlpha = Math.min(1.0, nar.chronicleAlpha + dt * 1.5);
+      nar.relaunchTimer += dt;
+      if (nar.relaunchTimer > 0.8) nar.relaunchReady = true;
+
+      // Persist Top-5 Outrunner Record
+      if (!nar.recordLogged) {
+        nar.recordLogged = true;
+        const entry = {
+          dist: Math.floor(w.distanceMeters || p.x / 10),
+          speed: Math.floor(st.peakSpeed || p.vx),
+          shards: p.shatteredCount || 0
+        };
+        (st.records || (st.records = [])).push(entry);
+        st.records.sort((a, b) => b.dist - a.dist);
+        if (st.records.length > 5) st.records.length = 5;
+        try {
+          localStorage.setItem("AETHEL_RECORDS", JSON.stringify(st.records));
+        } catch (e) {}
+      }
+    } else {
+      fx.currentZoom += (fx.targetZoom - fx.currentZoom) * Math.min(1, dt * 4);
+      // Ring buffer sampling of altitude & velocity telemetry
+      st.sampleCounter = (st.sampleCounter || 0) + 1;
+      if (st.sampleCounter % 6 === 0) {
+        (st.telemetry || (st.telemetry = [])).push({ y: p.y, speed: p.vx });
+        if (st.telemetry.length > 400) st.telemetry.shift();
+      }
     }
   },
 
-  render: function(ctx, state) {
-    const w = state.world, s = state.stats, t = w.time || 0;
+  render: function(ctx, state, engine) {
+    const p = state.player;
+    const w = state.world;
+    const fx = state.renderFx;
+    const nar = state.narrative;
+    const st = state.stats;
 
-    // 1. Constellation Background Starfield Behind Lattice
-    ctx.save();
-    const activeNodes = w.constellationNodes.filter(n => n.active);
-    if (activeNodes.length > 1) {
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = `rgba(0, 243, 255, ${Math.sin(t * 0.003) * 0.3 + 0.7})`;
-      ctx.shadowColor = "#00f3ff";
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.moveTo(activeNodes[0].x, activeNodes[0].y);
-      for (let i = 1; i < activeNodes.length; i++) ctx.lineTo(activeNodes[i].x, activeNodes[i].y);
-      ctx.stroke();
-    }
-    w.constellationNodes.forEach((n, idx) => {
-      ctx.fillStyle = n.active ? "#facc15" : "rgba(255, 255, 255, 0.25)";
-      ctx.shadowColor = n.active ? "#facc15" : "transparent";
-      ctx.shadowBlur = n.active ? 10 : 0;
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.active ? 3.5 : 1.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.restore();
-
-    // 2. Slow-Motion Harmonic Shatter Prisms
-    if (w.shatterParticles.length > 0) {
+    // 1. Dynamic Centroid Rim-Light Grading Filter
+    if (state.phase === "RUNNING" || state.phase === "GAMEOVER") {
       ctx.save();
-      w.shatterParticles.forEach(p => {
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = `hsla(${p.hue}, 90%, 65%, ${p.alpha})`;
-        ctx.shadowColor = `hsla(${p.hue}, 100%, 50%, 0.6)`;
-        ctx.shadowBlur = 6;
-        ctx.beginPath();
-        ctx.moveTo(0, -p.size);
-        ctx.lineTo(p.size * 0.7, p.size * 0.8);
-        ctx.lineTo(-p.size * 0.7, p.size * 0.8);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      });
+      const sx = p.x - (w.cameraX || 0);
+      const sy = p.y - (w.cameraY || 0);
+      const grad = ctx.createRadialGradient(sx, sy, 20, sx, sy, 480);
+      const r = Math.round(fx.rimColor[0]);
+      const g = Math.round(fx.rimColor[1]);
+      const b = Math.round(fx.rimColor[2]);
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.28)`);
+      grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.08)`);
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = grad;
+      /* [SelfHealer v7.0: stripped full-viewport fillRect wipe to preserve v0.1.0 world & player] */
       ctx.restore();
     }
 
-    // 3. End-of-Series Grand Arbiter Verdict Modal
-    if (!s.seriesOver) return;
+    // 2. Steady Letterbox Chrome & Text Prompts
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); // Steady HUD law
+    // Intro Prompt (y: 0..48)
+    if (state.phase === "INTRO") {
+      ctx.save();
+      ctx.fillStyle = "#00f0ff";
+      ctx.font = "bold 13px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.shadowColor = "#00f0ff";
+      ctx.shadowBlur = 8;
+      const pulse = 0.75 + Math.sin(Date.now() * 0.006) * 0.25;
+      ctx.globalAlpha = pulse;
+      ctx.fillText("CONTAINMENT BREACH // PRESS [SPACE] TO RUN", 400, 29);
+      ctx.restore();
+    }
 
-    // Dark backdrop overlay
-    ctx.fillStyle = "rgba(7, 9, 19, 0.88)";
-    ctx.fillRect(0, 0, 800, 600);
+    // Post-Run Echoes Chronicle & Sparkline Telemetry (y: 552..600)
+    if (state.phase === "GAMEOVER" && nar.chronicleAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = nar.chronicleAlpha;
 
-    // High-contrast modal container
-    const mx = 180, my = 120, mw = 440, mh = 370;
-    ctx.fillStyle = "#0c1021";
-    ctx.strokeStyle = "#facc15";
-    ctx.lineWidth = 2;
-    ctx.shadowColor = "#facc15";
-    ctx.shadowBlur = 16;
-    ctx.fillRect(mx, my, mw, mh);
-    ctx.strokeRect(mx, my, mw, mh);
+      // Left Metrics Column
+      const curDist = Math.floor(w.distanceMeters || p.x / 10);
+      const topRec = (st.records && st.records[0]) ? st.records[0].dist : curDist;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "9px 'Courier New', monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`DIST: ${curDist}m  PEAK: ${Math.floor(st.peakSpeed)}px/s  BEST: ${topRec}m`, 14, 574);
+      ctx.fillStyle = nar.relaunchReady ? "#00f0ff" : "#888888";
+      ctx.font = "bold 10px 'Courier New', monospace";
+      ctx.fillText(nar.relaunchReady ? "PRESS [SPACE] TO RELAUNCH" : "DECELERATING VESSEL...", 14, 588);
 
-    // Inner gold geometric accents
-    ctx.strokeStyle = "rgba(250, 204, 21, 0.35)";
-    ctx.strokeRect(mx + 6, my + 6, mw - 12, mh - 12);
+      // Center-Right Sparkline Elevation (cyan) & Velocity (amber) Graph (x: 320..640, y: 558..592)
+      const data = st.telemetry;
+      if (data && data.length > 2) {
+        let minY = Infinity, maxY = -Infinity, maxS = 1;
+        for (let i = 0; i < data.length; i++) {
+          if (data[i].y < minY) minY = data[i].y;
+          if (data[i].y > maxY) maxY = data[i].y;
+          if (data[i].speed > maxS) maxS = data[i].speed;
+        }
+        if (maxY === minY) maxY += 1;
 
-    const lat = w.lattice || {};
-    const wins = lat.playerWins || 0, losses = lat.arbiterWins || 0, deadlocks = lat.deadlocks || 0;
-    const rounds = Math.max(1, wins + losses + deadlocks);
-    const E = (wins * 3 + deadlocks) / (rounds * 3);
-    let rank = "C-RANK: INITIATE";
-    if (E >= 0.85) rank = "S-RANK: GRAND GEOMETER";
-    else if (E >= 0.65) rank = "A-RANK: CELESTIAL ARCHITECT";
-    else if (E >= 0.45) rank = "B-RANK: SECTOR ADEPT";
+        const left = 320, right = 640, top = 558, bottom = 592, rangeH = bottom - top;
+        const stepX = (right - left) / (data.length - 1);
 
-    // Title & Strategic Rating
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 17px monospace";
-    ctx.fillText("GRAND ARBITER // VERDICT", 400, 155);
+        // Velocity Translucent Baseline Fill & Path
+        ctx.beginPath();
+        ctx.moveTo(left, bottom);
+        for (let i = 0; i < data.length; i++) {
+          const normS = Math.min(1, Math.max(0, data[i].speed / maxS));
+          ctx.lineTo(left + i * stepX, bottom - normS * rangeH);
+        }
+        ctx.lineTo(right, bottom);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(255, 170, 0, 0.15)";
+        ctx.fill();
 
-    ctx.fillStyle = wins > losses ? "#00f3ff" : (wins === losses ? "#facc15" : "#f43f5e");
-    ctx.font = "bold 13px monospace";
-    ctx.fillText(wins > losses ? "SERIES CLINCHED: TRIUMPH" : (wins === losses ? "SERIES DEADLOCK: PARITY" : "SERIES SEVERED: DISSOLUTION"), 400, 178);
+        ctx.beginPath();
+        for (let i = 0; i < data.length; i++) {
+          const normS = Math.min(1, Math.max(0, data[i].speed / maxS));
+          const px = left + i * stepX;
+          const py = bottom - normS * rangeH;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = "#ffaa00";
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
 
-    ctx.fillStyle = "#facc15";
-    ctx.font = "bold 15px monospace";
-    ctx.fillText(rank, 400, 204);
+        // Altitude Trajectory Path (Inverted Y coordinate)
+        ctx.beginPath();
+        for (let i = 0; i < data.length; i++) {
+          const normY = 1.0 - (data[i].y - minY) / (maxY - minY);
+          const px = left + i * stepX;
+          const py = top + normY * rangeH;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = "#00f0ff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
 
-    // Tally Breakdown
-    ctx.font = "12px monospace";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-    ctx.fillText(`VICTORIES: ${wins}   DEADLOCKS: ${deadlocks}   DEFEATS: ${losses}`, 400, 230);
+        // Sparkline Legend Labels
+        ctx.fillStyle = "#00f0ff";
+        ctx.font = "8px 'Courier New', monospace";
+        ctx.textAlign = "left";
+        ctx.fillText("ALT", left + 4, top + 9);
+        ctx.fillStyle = "#ffaa00";
+        ctx.fillText("VEL", left + 26, top + 9);
+      }
 
-    // Top-5 Observatory Ledger
-    ctx.fillStyle = "rgba(0, 243, 255, 0.9)";
-    ctx.font = "10px monospace";
-    ctx.fillText("--- OBSERVATORY CHRONICLE (TOP 5) ---", 400, 258);
+      // Far-Right Top Records Feed
+      ctx.fillStyle = "#9fb6cc";
+      ctx.font = "8px 'Courier New', monospace";
+      ctx.textAlign = "right";
+      const rec = (st.records && st.records[0]) ? st.records[0] : null;
+      ctx.fillText(rec ? `R1: ${rec.dist}m / ${rec.speed}v` : "R1: ---", 786, 574);
+      ctx.fillStyle = "#5d7890";
+      ctx.fillText("AETHEL // RECORD_V05", 786, 588);
 
-    ctx.textAlign = "left";
-    const ledger = s.observatoryLedger || [];
-    ledger.slice(0, 5).forEach((rec, idx) => {
-      const ly = 278 + idx * 17;
-      ctx.fillStyle = idx === 0 ? "#facc15" : "rgba(255, 255, 255, 0.7)";
-      ctx.fillText(`#${idx + 1}  ${rec.rank.padEnd(23)} ${rec.wins}W-${rec.deadlocks}D-${rec.losses}L  PTS: ${rec.score}`, 215, ly);
-    });
-
-    // Philosophical Tactical Axiom
-    const axiomAlpha = Math.sin(t * 0.005) * 0.35 + 0.65;
-    ctx.textAlign = "center";
-    ctx.font = "italic 10px monospace";
-    ctx.fillStyle = `rgba(250, 204, 21, ${axiomAlpha})`;
-    ctx.fillText(state.narrative.activeAxiom || "THE BOUNDS DEFINE THE HARMONY", 400, 442);
-
-    // Footer Controls Prompt
-    ctx.fillStyle = "#00f3ff";
-    ctx.font = "11px monospace";
-    ctx.fillText("[SPACE] NEW SERIES      [C] RECONFIGURE", 400, 470);
-
-    ctx.restore();
+      ctx.restore();
+    }
   }
 });

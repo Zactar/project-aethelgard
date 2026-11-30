@@ -1,49 +1,45 @@
-# TRINITAS // THE NINEFOLD LATTICE
+# OUTRUNNER // ECHOES OF AETHEL
 
-**Genre:** Minimalist Geometric Tactical Duel & Abstract Spatial Strategy
+**Genre:** Cinematic Vector-Polygon Adventure Platformer (*Another World* + *Prince of Persia* + *Canabalt*)
 **Engine Type:** CANVAS_2D
 
 ## 1. Executive Vision & Aesthetic Direction
-*TRINITAS // THE NINEFOLD LATTICE* is a sleek, high-tension abstract strategy duel set inside an obsidian-and-gold astral observatory (`#070913`). Two minds compete for geometric dominance across a sacred Ninefold Matrix. Every placement resonates with tactile audio-visual "JUICE": glowing laser-etched dividers, smooth stroke-drawn sigil animations, magnetic hover reticles, harmonic crystal chimes, and a blazing energy beam that locks across the winning collinear triad.
+*OUTRUNNER // ECHOES OF AETHEL* fuses the atmospheric flat-shaded polygonal world-building of Éric Chahi's *Another World*, the fluid rotoscoped skeletal acrobatics of Jordan Mechner's *Prince of Persia*, and the high-velocity single-button momentum of *Canabalt*.
+Framed in a `2.35:1` widescreen cinematic letterbox (`y: 0..48` and `y: 552..600`), the player sprints across crumbling brutalist citadels, leaps through shattering cyan glass atrium windows, mantles up precarious monolith ledges, rolls beneath sweeping security lasers, and outruns orbital pursuit beams across an alien twilight skyline.
 
-## 2. Formal Topological Ruleset (Core Game Loop)
-1. **The Ninefold Matrix (The Arena):** The playfield centers on a bounded, equilateral square lattice (`360x360px`, centered at `x: 400, y: 310`) partitioned by two vertical and two horizontal glowing dividers into **nine discrete, contiguous spatial sectors** arranged in three horizontal ranks and three vertical files.
-2. **Alternating Contender Phases:** Two contenders—the **Initiator (Player)** and the **Synthetic Arbiter (AI Opponent)**—alternate discrete turns. At the start of a bout, all nine sectors are vacant.
-3. **Permanent Sector Inscription:** On a contender's active turn, they select exactly one vacant sector (via Mouse Click or `WASD`/`Arrows` + `SPACE`) to permanently inscribe their faction's geometric sigil for the remainder of the bout:
-   - **First Contender Sigil (Crimson/Cyan):** *The Intersecting Diagonal Blades* (two symmetrical diagonal vectors crossing through the sector's center).
-   - **Second Contender Sigil (Gold/Violet):** *The Concentric Meridian Ring* (a luminous closed circular orbit inscribed within the sector).
-4. **Collinear Triad Victory & Equilibrium Deadlock:**
-   - Immediately after each inscription, the engine inspects all **eight canonical collinear vectors** of the matrix (the three horizontal ranks, the three vertical files, and the two corner-to-corner main diagonals).
-   - **Triad Alignment (Victory):** If any single collinear vector of three sectors is occupied exclusively by the same contender's sigil, a **Harmonic Triad** is achieved! A high-energy laser beam locks through the centers of the three aligned sectors, the winner's score increments, and the bout concludes.
-   - **Equilibrium Deadlock (Draw):** If all nine sectors are inscribed without any collinear triad of three matching sigils, the bout concludes in an **Equilibrium Deadlock**, flashing the lattice in amber before resetting for the next bout.
+## 2. Core Kinematic & Control Laws (Buttery-Smooth 60 FPS Feel)
+1. **Effortless Single-Button Primary Flow (`[SPACE]`, `[W / UP]`, or `Left-Click`):**
+   - **Variable-Height Leap:** Tap for a low tactical hop over floor hazards; hold for a soaring *Prince of Persia* arc across massive chasms.
+   - **Coyote Time (`0.12s`) & Input Buffering (`0.14s`):** Guarantees zero dropped jumps at high speed when leaping off building edges or pressing jump just before touchdown.
+   - **Automatic Contextual Ledge-Mantle:** Catching the upper lip (`28px` tolerance) of any brutalist rooftop automatically triggers a fluid `LEDGE_MANTLE` climb-up animation and preserves forward run momentum.
+2. **Acrobatic Tuck-Roll (`[S / DOWN]` or `[SHIFT / E]`):**
+   - Executes a tucked 360-degree acrobatic somersault (`ROLL` pose) that slips cleanly beneath low security bulkheads/laser beams and absorbs high-altitude landing shock.
+3. **Standardized 12-Joint Rotoscoped Rig (`StudioEngine.Assets.drawArticulatedRunner`):**
+   - Renders the protagonist with full forward-kinematic limb articulation (head, leaning torso, upper/lower arms, thighs, calves, feet) and a 7-node Verlet physics scarf trailing in the wind.
 
-## 3. UI/UX & Architectural Laws (Mandatory Studio Invariants)
-- **Single Top Status Ribbon (`y: 0..36`):** Displays `INITIATOR WINS`, `DEADLOCKS`, `ARBITER WINS`, `STREAK`, and `ACTIVE TURN` in one clean top bar. Zero floating stat boxes cluttering the canvas.
-- **Dual Input Ergonomics:** Full support for both Mouse Hover + Left-Click AND Keyboard Cursor (`WASD` / `Arrow Keys` to move a glowing selection frame across the 3 ranks and 3 files, plus `SPACE` / `ENTER` to inscribe).
+## 3. Production Roadmap & Milestone Deliverables
 
-## 4. Production Roadmap & Milestone Deliverables
+### Milestone v0.1.0: Rotoscoped Skeletal Runner, Coyote-Time Single-Button Flow & Chahi Parallax Polygons
+- **[Gameplay]** Auto-accelerating kinematic platformer physics (`vx`, `vy`, gravity, variable jump cut, `0.12s` Coyote Time, `0.14s` Jump Buffer, automatic Ledge-Mantle on rooftop lips, and `[DOWN/SHIFT]` acrobatic Tuck-Roll) across procedural brutalist rooftops and chasms.
+- **[Aesthetics]** 12-joint rotoscoped skeletal runner (`StudioEngine.Assets.drawArticulatedRunner`) with Verlet flowing scarf, 4 layers of flat-shaded *Another World* polygonal parallax backdrops (`drawChahiPolygon`), shattering glass atrium windows at building entry/exit edges, and flocks of geometric birds that scatter when startled.
+- **[UI_UX]** `2.35:1` Widescreen Cinematic Letterbox bars (`y: 0..48` and `y: 552..600`) housing clean telemetry (`DISTANCE`, `SPEED`, `SHATTER STREAK`) and a diegetic foot-spark indicator when Coyote Time / Vault is active.
 
-### Milestone v0.1.0: The Ninefold Matrix, Alternating Turn Protocol & Collinear Triad Arbiter
-- **[Level]** Centered 9-sector orthogonal lattice (`three ranks by three files`) rendered with glowing architectural dividers, sector coordinate mapping, and dual Mouse-Click + Keyboard (`WASD`/`Arrows` + `SPACE`) sector selection.
-- **[Gameplay]** Alternating turn state machine (`PLAYER_TURN` -> `AI_THINKING` -> `ROUND_OVER`), immutable sector claiming, evaluation of all 8 collinear triads (3 ranks, 3 files, 2 diagonals) plus 9-sector Equilibrium Deadlock detection, and instant `[SPACE]` / Click bout reset.
-- **[Aesthetics]** Animated geometric sigil drawing (*Intersecting Diagonal Blades* vs. *Concentric Meridian Ring*), radial particle bursts upon inscription, and a blazing harmonic laser beam connecting the 3 aligned sectors on victory.
+### Milestone v0.2.0: Seismic Collapsing Viaducts, Security Laser Bulkheads & Cinematic Camera Director
+- **[Level]** Procedural set-piece choreographer sequencing *Shattering Glass Atriums*, *Seismic Collapsing Bridges* (segments that fracture and drop with dust plumes under the runner's weight), and *Laser Security Bulkheads* (requiring a timed `[DOWN/SHIFT]` tuck-roll or precision hop).
+- **[Aesthetics]** Dynamic Cinematic Camera Director: velocity-driven lookahead framing, subtle vertical elevation tracking, brief `0.45x` slow-motion dramatic impact frames when crashing through glass windows, and polygonal debris physics.
+- **[Systems]** Kinetic Flow & Adrenaline Multiplier: chaining glass shatters, ledge-mantles, and laser-rolls builds `flowStreak`, boosting top sprint speed and shifting the twilight sky gradient from deep indigo to electric crimson.
 
-### Milestone v0.2.0: Contender Sigil Customization, Minimax Oracle AI & Threat Telemetry
-- **[UI_UX]** Pre-series Contender Configuration Modal allowing the player to choose their Geometric Crest palette, select who claims the opening turn (`Initiator First` vs `Arbiter First` vs `Alternating`), and select the Arbiter's cognitive tier (*Tier I: Opportunist*, *Tier II: Tactical Blocker*, *Tier III: Perfect Minimax Oracle*).
-- **[Systems]** Three-tier Synthetic Arbiter AI: Tier I claims random/adjacent sectors; Tier II detects and blocks any collinear vector where the opponent holds 2 of 3 sectors; Tier III executes full recursive Minimax lookahead (prioritizing immediate winning triads, blocking opponent threats, seizing the central nexus or corner anchors, and setting up dual-vector forks).
-- **[Aesthetics]** Translucent ghost-sigil hover preview inside vacant sectors and subtle pulsing threat-threads along any rank, file, or diagonal where a contender holds 2 of 3 sectors.
+### Milestone v0.3.0: Vangelis/Chahi CS-80 Synth Score, Foley Acoustics & Orbital Spotlight Pursuers
+- **[Client]** Centralized Web Audio API Cinematic Synthesizer: lush *Another World* / *Blade Runner* detuned sawtooth/triangle CS-80 brass pads, rhythmic pulse bass tied to sprint velocity, crystalline glass-shatter bursts, and concrete footstep foley.
+- **[Gameplay]** Background Titan Striders & Orbital Searchlights: sweeping volumetric searchlight cones across the rooftops that lock onto the runner and fire telegraphed orbital lance beams to fracture rooftop segments ahead.
+- **[UI_UX]** Diegetic volumetric searchlight refraction and floor target lines that telegraph orbital strikes purely in world-space without any text overlays.
 
-### Milestone v0.3.0: Pentatonic Crystal Audio Synthesizer, Championship Series & Blitz Clock
-- **[Client]** Centralized Web Audio API harmonic synthesizer: 9 distinct pentatonic crystal chime frequencies mapped to the 9 matrix sectors, deep sub-bass lock thuds on placement, triumphant chord fanfare on Triad Victory, and a suspended chord resolve on Equilibrium Deadlock.
-- **[Systems]** Best-of-5 Championship Series & Streak Multiplier system tracking Tactical Forks, Center-Nexus Control, and Flawless Series Sweeps inside the top status ribbon.
-- **[Gameplay]** Optional 5.0-second Blitz Turn Timer integrated diegetically into the outer frame of the Ninefold Matrix (pulsing faster during the final 2 seconds and awarding speed-placement score bonuses).
+### Milestone v0.4.0: Dimensional Rift Gates (Citadel -> Alien Badlands -> Core) & Hardlight Swing-Tethers
+- **[Level]** Shimmering *Another World* vertical portal rifts at every `400m` milestone: leaping through a rift seamlessly morphs the polygonal architecture, sky palette, and terrain between the **Brutalist Citadel**, **Crimson Alien Badlands**, and **Obsidian Reactor Core**.
+- **[Gameplay]** Overhead Hardlight Grapple Nodes: holding `[SPACE / CLICK]` while airborne near an overhead energy node latches a cyan hardlight beam, swinging the runner in a fast pendulum arc across mega-chasms.
+- **[Aesthetics]** Dimensional flash shockwaves, planar floor reflections inside reactor sectors, and trailing cyan afterimages during pendulum swings.
 
-### Milestone v0.4.0: Ephemeral Decay Mutator & Quantum Swap Protocol
-- **[Gameplay]** Optional "Ephemeral Protocol" mutator toggle (`[KeyM]` or pre-match toggle): each contender may only maintain at most 3 active sigils on the lattice at once—when a contender inscribes their 4th sigil, their oldest sigil on the lattice dissolves back into a vacant sector, making Equilibrium Deadlocks impossible!
-- **[Aesthetics]** Shimmering half-life decay indicators and disintegration particle motes on whichever sigil is queued to vanish next under Ephemeral Protocol.
-- **[UI_UX]** Diegetic turn-order age pips (`1`, `2`, `3`) subtly etched into the corner of each occupied sector so both contenders can read the decay queue at a glance.
-
-### Milestone v0.5.0: Grand Arbiter Coronation, Match Replay & Master Ledger
-- **[UI_UX]** End-of-Series Grand Arbiter Verdict Modal displaying Series Outcome, Strategic Rating (`S-RANK: GRAND GEOMETER` to `C-RANK: INITIATE`), Win/Deadlock/Loss breakdown, Top-5 Observatory Ledger, and `[SPACE]` New Series / `[C]` Reconfigure Protocol.
-- **[Aesthetics]** Constellation background starfield that links won bouts into glowing zodiac geometries behind the lattice, plus a slow-motion harmonic shatter finale when a Championship Series is clinched.
-- **[Narrative]** Concise, atmospheric philosophical axioms from the Observatory Arbiter inscribed along the bottom border of the Verdict Modal reflecting the player's tactical style (Corner Dominance, Center Control, or Fork Mastery).
+### Milestone v0.5.0: Containment Break Intro, Escape Pod Finale & Widescreen Telemetry Chronicle
+- **[Narrative]** Seamless cinematic opening (`CONTAINMENT BREACH // PRESS [SPACE] TO RUN`) and widescreen post-run **Echoes Chronicle** inside the letterbox frame displaying Distance, Peak Velocity, Windows Shattered, and Top-5 Outrunner Records with instant `[SPACE]` seamless relaunch.
+- **[UI_UX]** Widescreen Elevation & Velocity Sparkline Graph drawn inside the post-run Chronicle showing the trajectory of the run's leaps and speed peaks.
+- **[Aesthetics]** Dynamic rim-light color grading and slow-motion camera zoom on finale or chasm fall.

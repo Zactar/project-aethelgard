@@ -1,0 +1,75 @@
+{
+  "rfc_id": "RFC-20261112-630B08",
+  "title": "Background Titan Striders & Orbital Searchlights: sweeping volumetric searchlight cones across the rooftops that lock onto the runner and fire telegraphed orbital lance beams to fracture rooftop segments ahead.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.3.0",
+  "milestone_target": "v0.3.0",
+  "milestone_tag": "v0.3.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Simulates background Titan Strider movement, rotational volumetric searchlight tracking states, and timed orbital lance discharges that disintegrate targeted rooftop segments.",
+  "technical_specification": "Initializes `state.world.striders = []` and `state.world.hazards.strikes = []`. Each strider calculates searchlight cone angle `theta = Math.atan2(state.player.y - s.y, state.player.x - s.x)`. If runner stays within cone half-angle (0.18 rad) for >0.9s, triggers `LOCK_ON` state, anchoring target strike `xTarget = state.player.x + state.player.vx * 0.75` for 1.4s telegraph timer. On timer expiry, broadcasts `ORBITAL_LANCE_FIRED`, creates vertical damage beam rectangle (`w: 56px`), splits intersecting rooftop polygons in `state.world.platforms` into falling debris chunks, and applies radial impulse `Math.hypot(p.x - xTarget, p.y - p.floorY)` to runner.",
+  "acceptance_criteria": [
+    "Searchlight cone tracks player smoothly using slerp/lerp angular velocity caps.",
+    "Orbital lance fractures target platform into physics-driven debris chunks upon zeroing countdown.",
+    "Runner takes kinematic knockdown and velocity penalty if caught within beam width during impact."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.x",
+      "state.player.y",
+      "state.player.vx",
+      "state.world.platforms"
+    ],
+    "outputs": [
+      "state.world.hazards.strikes",
+      "state.world.striders",
+      "state.world.platforms"
+    ],
+    "events": [
+      "SEARCHLIGHT_LOCK",
+      "ORBITAL_LANCE_FIRED",
+      "PLATFORM_FRACTURED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Background Titan Striders & Orbital Searchlights: sweeping volumetric searchlight cones across the rooftops that lock onto the runner and fire telegraphed orbital lance beams to fracture rooftop segments ahead.\n\nSummary:\nSimulates background Titan Strider movement, rotational volumetric searchlight tracking states, and timed orbital lance discharges that disintegrate targeted rooftop segments.\n\nSpecification:\nInitializes `state.world.striders = []` and `state.world.hazards.strikes = []`. Each strider calculates searchlight cone angle `theta = Math.atan2(state.player.y - s.y, state.player.x - s.x)`. If runner stays within cone half-angle (0.18 rad) for >0.9s, triggers `LOCK_ON` state, anchoring target strike `xTarget = state.player.x + state.player.vx * 0.75` for 1.4s telegraph timer. On timer expiry, broadcasts `ORBITAL_LANCE_FIRED`, creates vertical damage beam rectangle (`w: 56px`), splits intersecting rooftop polygons in `state.world.platforms` into falling debris chunks, and applies radial impulse `Math.hypot(p.x - xTarget, p.y - p.floorY)` to runner.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1794511977.0186307,
+  "payload_diff": {
+    "title": "Background Titan Striders & Orbital Searchlights: sweeping volumetric searchlight cones across the rooftops that lock onto the runner and fire telegraphed orbital lance beams to fracture rooftop segments ahead.",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.3.0",
+    "milestone_tag": "v0.3.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Simulates background Titan Strider movement, rotational volumetric searchlight tracking states, and timed orbital lance discharges that disintegrate targeted rooftop segments.",
+    "technical_specification": "Initializes `state.world.striders = []` and `state.world.hazards.strikes = []`. Each strider calculates searchlight cone angle `theta = Math.atan2(state.player.y - s.y, state.player.x - s.x)`. If runner stays within cone half-angle (0.18 rad) for >0.9s, triggers `LOCK_ON` state, anchoring target strike `xTarget = state.player.x + state.player.vx * 0.75` for 1.4s telegraph timer. On timer expiry, broadcasts `ORBITAL_LANCE_FIRED`, creates vertical damage beam rectangle (`w: 56px`), splits intersecting rooftop polygons in `state.world.platforms` into falling debris chunks, and applies radial impulse `Math.hypot(p.x - xTarget, p.y - p.floorY)` to runner.",
+    "acceptance_criteria": [
+      "Searchlight cone tracks player smoothly using slerp/lerp angular velocity caps.",
+      "Orbital lance fractures target platform into physics-driven debris chunks upon zeroing countdown.",
+      "Runner takes kinematic knockdown and velocity penalty if caught within beam width during impact."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.x",
+        "state.player.y",
+        "state.player.vx",
+        "state.world.platforms"
+      ],
+      "outputs": [
+        "state.world.hazards.strikes",
+        "state.world.striders",
+        "state.world.platforms"
+      ],
+      "events": [
+        "SEARCHLIGHT_LOCK",
+        "ORBITAL_LANCE_FIRED",
+        "PLATFORM_FRACTURED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

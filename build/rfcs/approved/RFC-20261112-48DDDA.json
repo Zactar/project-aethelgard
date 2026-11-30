@@ -1,0 +1,71 @@
+{
+  "rfc_id": "RFC-20261112-48DDDA",
+  "title": "Dynamic Cinematic Camera Director: velocity-driven lookahead framing, subtle vertical elevation tracking, brief `0.45x` slow-motion dramatic impact frames when crashing through glass windows, and polygonal debris physics.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Aesthetics",
+  "target_milestone": "v0.2.0",
+  "milestone_target": "v0.2.0",
+  "milestone_tag": "v0.2.0",
+  "author_role": "Aesthetics Specialist",
+  "summary": "Drives dynamic lookahead camera framing, impact time-dilation, and angular flat-shaded polygonal debris ejection.",
+  "technical_specification": "Camera `targetX` calculates as `state.player.x + (state.player.vx * 0.38)`. Camera `y` smoothly lerps to `clamp(state.player.y - 40, 180, 360)` at factor `1 - Math.exp(-6 * dt)`. When `HAZARD_GLASS_SHATTERED` fires, set `state.world.timeScale = 0.45` decaying back to `1.0` over `0.22s` via `Math.min(1.0, state.world.timeScale + dt * 2.5)`, trigger `state.world.cameraShake = 14`, and instantiate 16 triangular shards into `state.world.shards` with randomized angular velocity `[-12..12] rad/s` and ballistic trajectories.",
+  "acceptance_criteria": [
+    "Camera shifts lookahead proportioned to horizontal sprint velocity.",
+    "Glass impact induces 0.45x time-scale dilation resolving smoothly back to 1.0x.",
+    "Polygonal glass shards render with flat-shaded cyan fills and ballistic physics."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.vx",
+      "state.player.x",
+      "state.player.y",
+      "state.world.cameraShake"
+    ],
+    "outputs": [
+      "state.world.camera",
+      "state.world.timeScale",
+      "state.world.shards"
+    ],
+    "events": [
+      "HAZARD_GLASS_SHATTERED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Aesthetics] Dynamic Cinematic Camera Director: velocity-driven lookahead framing, subtle vertical elevation tracking, brief `0.45x` slow-motion dramatic impact frames when crashing through glass windows, and polygonal debris physics.\n\nSummary:\nDrives dynamic lookahead camera framing, impact time-dilation, and angular flat-shaded polygonal debris ejection.\n\nSpecification:\nCamera `targetX` calculates as `state.player.x + (state.player.vx * 0.38)`. Camera `y` smoothly lerps to `clamp(state.player.y - 40, 180, 360)` at factor `1 - Math.exp(-6 * dt)`. When `HAZARD_GLASS_SHATTERED` fires, set `state.world.timeScale = 0.45` decaying back to `1.0` over `0.22s` via `Math.min(1.0, state.world.timeScale + dt * 2.5)`, trigger `state.world.cameraShake = 14`, and instantiate 16 triangular shards into `state.world.shards` with randomized angular velocity `[-12..12] rad/s` and ballistic trajectories.",
+  "submitted_by": "Aesthetics Specialist",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1794511934.421701,
+  "payload_diff": {
+    "title": "Dynamic Cinematic Camera Director: velocity-driven lookahead framing, subtle vertical elevation tracking, brief `0.45x` slow-motion dramatic impact frames when crashing through glass windows, and polygonal debris physics.",
+    "discipline": "Aesthetics",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.2.0",
+    "milestone_tag": "v0.2.0",
+    "author_role": "Aesthetics Specialist",
+    "summary": "Drives dynamic lookahead camera framing, impact time-dilation, and angular flat-shaded polygonal debris ejection.",
+    "technical_specification": "Camera `targetX` calculates as `state.player.x + (state.player.vx * 0.38)`. Camera `y` smoothly lerps to `clamp(state.player.y - 40, 180, 360)` at factor `1 - Math.exp(-6 * dt)`. When `HAZARD_GLASS_SHATTERED` fires, set `state.world.timeScale = 0.45` decaying back to `1.0` over `0.22s` via `Math.min(1.0, state.world.timeScale + dt * 2.5)`, trigger `state.world.cameraShake = 14`, and instantiate 16 triangular shards into `state.world.shards` with randomized angular velocity `[-12..12] rad/s` and ballistic trajectories.",
+    "acceptance_criteria": [
+      "Camera shifts lookahead proportioned to horizontal sprint velocity.",
+      "Glass impact induces 0.45x time-scale dilation resolving smoothly back to 1.0x.",
+      "Polygonal glass shards render with flat-shaded cyan fills and ballistic physics."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.vx",
+        "state.player.x",
+        "state.player.y",
+        "state.world.cameraShake"
+      ],
+      "outputs": [
+        "state.world.camera",
+        "state.world.timeScale",
+        "state.world.shards"
+      ],
+      "events": [
+        "HAZARD_GLASS_SHATTERED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

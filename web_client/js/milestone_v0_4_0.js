@@ -224,7 +224,7 @@ window.StudioEngine.registerModule("Milestone_v0_4_0", {
     ctx.textAlign = 'right';
     ctx.fillStyle = w.palette ? w.palette.light : "#00E5FF";
     ctx.font = "bold 11px monospace";
-    ctx.fillText("BIOME // " + (w.activeBiome || 'CITADEL'), 784, 60);
+    ctx.fillText("BIOME // " + (w.activeBiome || 'CITADEL'), 784, 576);
     ctx.fillStyle = "rgba(255,255,255,0.7)";
     ctx.font = "10px monospace";
     const nextRiftIn = Math.max(0, 400 - ((w.distanceMeters || Math.floor((p.x - 160) / 10)) - (w.lastRiftDist || 0)));

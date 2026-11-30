@@ -1,191 +1,234 @@
 // Cohesive Milestone Plugin: v0.4.0
-// Cohesive Milestone Plugin: v0.4.0 (Ephemeral Protocol, Dissolving Sigil Queues & Micro-Diamond Age Pips)
 window.StudioEngine.registerModule("Milestone_v0_4_0", {
   init: function(state, engine) {
-    state.stats = state.stats || {};
-    state.stats.ephemeralProtocol = state.stats.ephemeralProtocol || false;
-    state.stats.p1Queue = state.stats.p1Queue || [];
-    state.stats.p2Queue = state.stats.p2Queue || [];
-    state.world.particles = state.world.particles || [];
-    state.world.time = state.world.time || 0;
+    const p = state.player;
+    const w = state.world;
+    w.grappleNodes = w.grappleNodes || [];
+    w.shockwaves = w.shockwaves || [];
+    w.rifts = w.rifts || [];
+    w.activeBiome = w.activeBiome || 'CITADEL';
+    w.palette = w.palette || { sky1: '#0A1118', sky2: '#162838', accent: '#3A6073', light: '#00E5FF' };
+    w.lastRiftDist = w.lastRiftDist || 0;
+    p.isGrappling = false;
+    p.grappleAnchor = null;
+    p.grappleAngle = 0;
+    p.grappleAngularVel = 0;
+    p.grappleLength = 0;
+    p.afterimages = [];
+    this.biomes = ['CITADEL', 'BADLANDS', 'REACTOR'];
+    this.biomePalettes = {
+      CITADEL: { sky1: '#0A1118', sky2: '#1a2e3b', accent: '#3A6073', light: '#00E5FF' },
+      BADLANDS: { sky1: '#1A0808', sky2: '#381010', accent: '#A83232', light: '#FF5E36' },
+      REACTOR: { sky1: '#050811', sky2: '#0B162C', accent: '#005577', light: '#00E5FF' }
+    };
 
-    // Toggle Ephemeral Protocol Mutator via [KeyM]
-    engine.on("KEYDOWN", (ev) => {
-      if (state.paused || state.modal) return;
-      if (ev.code === "KeyM") {
-        state.stats.ephemeralProtocol = !state.stats.ephemeralProtocol;
-        const lat = state.world && state.world.lattice;
-        if (lat) {
-          lat.ephemeralMode = state.stats.ephemeralProtocol;
-          // Synchronize queues with current board state if toggled mid-bout
-          this.rebuildQueues(state);
-        }
-      }
-    });
-
-    // Intercept sector inscription to enforce max 3 active sigils per contender
-    engine.on("SECTOR_INSCRIBED", (ev) => {
-      if (!state.stats.ephemeralProtocol) return;
-      const isP1 = ev.symbol === "X";
-      const queue = isP1 ? state.stats.p1Queue : state.stats.p2Queue;
-      const faction = isP1 ? "X" : "O";
-
-      if (queue.length >= 3) {
-        const evicted = queue.shift();
-        const lat = state.world.lattice;
-        if (lat && lat.board) {
-          lat.board[evicted] = null;
-          lat.cellAnim[evicted] = 0;
-        }
-        if (state.world.matrix) state.world.matrix[evicted] = 0;
-
-        engine.emit("EPHEMERAL_EVICT", { sector: evicted, faction: faction });
-        this.spawnDissipationBurst(state, evicted, faction);
-      }
-      queue.push(ev.index);
-    });
-
-    // Rebuild fresh queues on bout resets
-    engine.on("BOUT_RESET", () => {
-      state.stats.p1Queue = [];
-      state.stats.p2Queue = [];
+    engine.on("PORTAL_ENTER", (data) => {
+      (w.shockwaves || (w.shockwaves = [])).push({ x: data.x, y: data.y, radius: 10, maxRadius: 480, alpha: 1.0 });
+      w.cameraShake = Math.max(w.cameraShake || 0, 18);
     });
   },
 
-  rebuildQueues: function(state) {
-    const lat = state.world && state.world.lattice;
-    if (!lat || !lat.board) return;
-    state.stats.p1Queue = [];
-    state.stats.p2Queue = [];
-    lat.board.forEach((val, idx) => {
-      if (val === "X" && state.stats.p1Queue.length < 3) (state.stats.p1Queue || (state.stats.p1Queue = [])).push(idx);
-      else if (val === "O" && state.stats.p2Queue.length < 3) (state.stats.p2Queue || (state.stats.p2Queue = [])).push(idx);
-    });
-  },
+  update: function(dt, state, engine) {
+    if (state.paused) return;
+    const p = state.player;
+    const w = state.world;
+    const curDist = w.distanceMeters || Math.floor((p.x - 160) / 10);
+    const isAirborne = !p.grounded;
+    const jumpHeld = !!(state.keys && (state.keys.jump || state.keys.up)) || (state.pointer && state.pointer.down) || p.JumpHeld;
 
-  spawnDissipationBurst: function(state, sectorIdx, faction) {
-    const lat = state.world && state.world.lattice;
-    const pal = (lat && lat.palettes[lat.paletteIdx]) || { xCol: "#00f3ff", oCol: "#facc15" };
-    const col = faction === "X" ? pal.xCol : pal.oCol;
-    const r = Math.floor(sectorIdx / 3), c = sectorIdx % 3;
-    const cx = 400 + (c - 1) * 120, cy = 310 + (r - 1) * 120;
+    // 1. Dynamic Spawning of Grapple Nodes across chasms
+    if (w.platforms && w.platforms.length > 0) {
+      for (let i = 0; i < w.platforms.length - 1; i++) {
+        const p1 = w.platforms[i];
+        const p2 = w.platforms[i + 1];
+        const gap = p2.x - (p1.x + p1.w);
+        const nodeX = p1.x + p1.w + gap * 0.5;
+        if (gap > 130 && !w.grappleNodes.some(n => Math.abs(n.x - nodeX) < 60)) {
+          (w.grappleNodes || (w.grappleNodes = [])).push({ x: nodeX, y: Math.min(p1.y, p2.y) - 130, active: true });
+        }
+      }
+    }
+    w.grappleNodes = w.grappleNodes.filter(n => n.x > w.cameraX - 100);
 
-    for (let i = 0; i < 24; i++) {
-      const ang = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.3;
-      const spd = 35 + Math.random() * 55;
-      (state.world.particles || (state.world.particles = [])).push({
-        x: cx, y: cy,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
-        life: 0.65, maxLife: 0.65,
-        color: col, size: 2.2 + Math.random() * 2
-      });
+    // 2. Overhead Hardlight Grapple Mechanic
+    if (isAirborne && jumpHeld) {
+      if (!p.isGrappling) {
+        let nearest = null, minDist = 180;
+        for (let i = 0; i < w.grappleNodes.length; i++) {
+          const n = w.grappleNodes[i];
+          const dist = Math.hypot(p.x - n.x, p.y - n.y);
+          if (dist <= minDist) { minDist = dist; nearest = n; }
+        }
+        if (nearest) {
+          p.isGrappling = true;
+          p.grappleAnchor = nearest;
+          p.grappleLength = minDist;
+          p.grappleAngle = Math.atan2(p.x - nearest.x, p.y - nearest.y);
+          const tangentialSpeed = (p.vx * Math.cos(p.grappleAngle) - p.vy * Math.sin(p.grappleAngle));
+          p.grappleAngularVel = tangentialSpeed / Math.max(minDist, 40);
+        }
+      }
+    } else if (p.isGrappling && !jumpHeld) {
+      p.isGrappling = false;
+      const speed = p.grappleAngularVel * p.grappleLength;
+      p.vx = Math.max(speed * Math.cos(p.grappleAngle), p.minSpeed || 240);
+      p.vy = -speed * Math.sin(p.grappleAngle);
+      p.grappleAnchor = null;
+    }
+
+    if (p.isGrappling && p.grappleAnchor) {
+      const g = 1100;
+      const alpha = (-g / p.grappleLength) * Math.sin(p.grappleAngle);
+      p.grappleAngularVel += alpha * dt;
+      p.grappleAngularVel = Math.max(-6.5, Math.min(6.5, p.grappleAngularVel));
+      p.grappleAngle += p.grappleAngularVel * dt;
+      p.x = p.grappleAnchor.x + p.grappleLength * Math.sin(p.grappleAngle);
+      p.y = p.grappleAnchor.y + p.grappleLength * Math.cos(p.grappleAngle);
+      p.vx = p.grappleAngularVel * p.grappleLength * Math.cos(p.grappleAngle);
+      p.vy = -p.grappleAngularVel * p.grappleLength * Math.sin(p.grappleAngle);
+      p.pose = 'LEAP';
+    }
+
+    // 3. Trailing Afterimages
+    const speedMagnitude = Math.hypot(p.vx, p.vy);
+    if ((p.isGrappling || speedMagnitude > 480) && (state.tick % 2 === 0)) {
+      (p.afterimages || (p.afterimages = [])).push({ x: p.x, y: p.y, pose: p.pose, phase: p.animPhase || 0, alpha: 0.65 });
+    }
+    for (let i = p.afterimages.length - 1; i >= 0; i--) {
+      p.afterimages[i].alpha -= 0.08;
+      if (p.afterimages[i].alpha <= 0) p.afterimages.splice(i, 1);
+    }
+
+    // 4. Shimmering Vertical Portal Rifts (Every 400m)
+    if (curDist - w.lastRiftDist >= 400 && !w.rifts.some(r => r.x > p.x)) {
+      const nextBiomeIdx = (this.biomes.indexOf(w.activeBiome) + 1) % this.biomes.length;
+      (w.rifts || (w.rifts = [])).push({ x: p.x + 650, y: 160, h: 220, targetBiome: this.biomes[nextBiomeIdx], passed: false });
+      w.lastRiftDist = curDist;
+    }
+    for (let i = 0; i < w.rifts.length; i++) {
+      const rift = w.rifts[i];
+      if (!rift.passed && Math.abs(p.x - rift.x) < 28 && p.y >= rift.y - 20 && p.y <= rift.y + rift.h + 20) {
+        rift.passed = true;
+        w.activeBiome = rift.targetBiome;
+        w.palette = this.biomePalettes[w.activeBiome];
+        engine.emit("PORTAL_ENTER", { x: rift.x, y: p.y, biome: rift.targetBiome });
+      }
+    }
+    w.rifts = w.rifts.filter(r => r.x > w.cameraX - 120);
+
+    // 5. Dimensional Shockwaves
+    for (let i = w.shockwaves.length - 1; i >= 0; i--) {
+      const sw = w.shockwaves[i];
+      sw.radius += (sw.maxRadius - sw.radius) * 7.5 * dt;
+      sw.alpha -= 1.4 * dt;
+      if (sw.alpha <= 0 || sw.radius >= sw.maxRadius - 5) w.shockwaves.splice(i, 1);
     }
   },
 
-  update: function(dt, state) {
-    if (state.paused) return;
-    state.world.time = (state.world.time || 0) + dt;
-    if (!state.stats.ephemeralProtocol) return;
-
-    const lat = state.world && state.world.lattice;
-    if (!lat || lat.phase === "ROUND_OVER") return;
-
-    // Continuous decay particle motes emitted from target sectors queued to vanish next
-    const checkTarget = (queue, sym) => {
-      if (queue.length === 3) {
-        const target = queue[0];
-        const r = Math.floor(target / 3), c = target % 3;
-        const cx = 400 + (c - 1) * 120, cy = 310 + (r - 1) * 120;
-        const pal = lat.palettes[lat.paletteIdx] || { xCol: "#00f3ff", oCol: "#facc15" };
-        const col = sym === "X" ? pal.xCol : pal.oCol;
-
-        if (Math.random() < 0.45) {
-          (state.world.particles || (state.world.particles = [])).push({
-            x: cx + (Math.random() - 0.5) * 44,
-            y: cy + (Math.random() - 0.5) * 44,
-            vx: (Math.random() - 0.5) * 28,
-            vy: -Math.random() * 35 - 10,
-            life: 0.6, maxLife: 0.6,
-            color: col, size: 1.8
-          });
-        }
-      }
-    };
-
-    checkTarget(state.stats.p1Queue, "X");
-    checkTarget(state.stats.p2Queue, "O");
-  },
-
-  render: function(ctx, state) {
-    if (!state.stats.ephemeralProtocol) return;
-    const lat = state.world && state.world.lattice;
-    if (!lat || !lat.board) return;
-
-    const pal = lat.palettes[lat.paletteIdx] || { xCol: "#00f3ff", oCol: "#facc15" };
-    const t = state.world.time || 0;
+  render: function(ctx, state, engine) {
+    const p = state.player;
+    const w = state.world;
+    const camX = w.cameraX || 0;
+    const camY = w.cameraY || 0;
 
     ctx.save();
+    ctx.translate(-camX, -camY);
 
-    // Render shimmering half-life caustics on the oldest sigil when queue is saturated (3/3)
-    const renderHalflife = (queue, factionCol) => {
-      if (queue.length !== 3) return;
-      const target = queue[0];
-      const r = Math.floor(target / 3), c = target % 3;
-      const cx = 400 + (c - 1) * 120, cy = 310 + (r - 1) * 120;
-      const alpha = 0.5 + 0.5 * Math.sin(t * 6);
-      const jx = (Math.random() - 0.5) * 2.2, jy = (Math.random() - 0.5) * 2.2;
-
+    // Grapple Nodes and Hardlight Energy Tether
+    for (let i = 0; i < w.grappleNodes.length; i++) {
+      const node = w.grappleNodes[i];
       ctx.save();
-      ctx.strokeStyle = factionCol;
-      ctx.globalAlpha = Math.max(0.1, alpha * 0.85);
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
-      ctx.strokeRect(cx - 52 + jx, cy - 52 + jy, 104, 104);
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = w.palette ? w.palette.light : "#00E5FF";
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2;
+      ctx.stroke();
       ctx.restore();
-    };
+    }
+    if (p.isGrappling && p.grappleAnchor) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p.grappleAnchor.x, p.grappleAnchor.y);
+      ctx.lineTo(p.x, p.y - 14);
+      ctx.strokeStyle = w.palette ? w.palette.light : "#00E5FF";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 14;
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    renderHalflife(state.stats.p1Queue, pal.xCol);
-    renderHalflife(state.stats.p2Queue, pal.oCol);
+    // Portal Rifts
+    for (let i = 0; i < w.rifts.length; i++) {
+      const r = w.rifts[i];
+      ctx.save();
+      ctx.shadowColor = "#FFFFFF";
+      ctx.shadowBlur = 18;
+      const grad = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(0.5, r.targetBiome === 'BADLANDS' ? "#FF5E36" : (r.targetBiome === 'REACTOR' ? "#00E5FF" : "#89D8FF"));
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(r.x - 7, r.y, 14, r.h);
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x, r.y + r.h);
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    // Diegetic turn-order micro-diamonds (1=oldest, 3=newest) etched in occupied sector corners
-    lat.board.forEach((val, idx) => {
-      if (!val) return;
-      const queue = val === "X" ? state.stats.p1Queue : state.stats.p2Queue;
-      const queueIdx = queue.indexOf(idx);
-      if (queueIdx === -1) return;
-
-      const pipCount = queueIdx + 1; // 1, 2, or 3
-      const r = Math.floor(idx / 3), c = idx % 3;
-      const sx = 400 + (c - 1) * 120 - 60, sy = 310 + (r - 1) * 120 - 60;
-      const baseCol = val === "X" ? pal.xCol : pal.oCol;
-
-      for (let p = 0; p < pipCount; p++) {
-        const px = sx + 104 - (pipCount - 1 - p) * 7.5;
-        const py = sy + 14;
-        let alpha = 0.85;
-
-        // Oldest pip (p === 0 when pipCount === 1, or decaying next) flickers erratically
-        if (p === 0 && queueIdx === 0 && queue.length === 3) {
-          alpha = Math.sin(t * 12) > 0 ? 0.3 : 0.95;
-        }
-
-        ctx.save();
-        ctx.fillStyle = (p === 0 && queue.length === 3) ? baseCol : "#e2e8f0";
-        ctx.shadowColor = baseCol;
-        ctx.shadowBlur = 4;
-        ctx.globalAlpha = alpha;
-        ctx.beginPath();
-        ctx.moveTo(px, py - 2.5);
-        ctx.lineTo(px + 2.5, py);
-        ctx.lineTo(px, py + 2.5);
-        ctx.lineTo(px - 2.5, py);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+    // Trailing Cyan Afterimages
+    if (p.afterimages && p.afterimages.length > 0 && engine.Assets && engine.Assets.drawArticulatedRunner) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < p.afterimages.length; i++) {
+        const gh = p.afterimages[i];
+        ctx.globalAlpha = Math.max(0, gh.alpha);
+        engine.Assets.drawArticulatedRunner(ctx, gh.x, gh.y, gh.pose, gh.phase, p.vx, p.vy, { rimColor: w.palette ? w.palette.light : "#00E5FF" });
       }
-    });
+      ctx.restore();
+    }
 
+    // Reactor Sector Ground Reflections
+    if (w.activeBiome === 'REACTOR' && p.grounded && engine.Assets && engine.Assets.drawArticulatedRunner) {
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.transform(1, 0, 0.15, -1, 0, p.y * 2);
+      engine.Assets.drawArticulatedRunner(ctx, p.x, p.y, p.pose, p.animPhase, p.vx, p.vy, { rimColor: "#00E5FF" });
+      ctx.restore();
+    }
+
+    // Dimensional Shockwaves
+    for (let i = 0; i < w.shockwaves.length; i++) {
+      const sw = w.shockwaves[i];
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, sw.alpha)})`;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // Top-Right Dock Sub-Ribbon (Reserved x: 580..788, y: 46..106)
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = w.palette ? w.palette.light : "#00E5FF";
+    ctx.font = "bold 11px monospace";
+    ctx.fillText("BIOME // " + (w.activeBiome || 'CITADEL'), 784, 60);
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.font = "10px monospace";
+    const nextRiftIn = Math.max(0, 400 - ((w.distanceMeters || Math.floor((p.x - 160) / 10)) - (w.lastRiftDist || 0)));
+    ctx.fillText("NEXT RIFT: " + nextRiftIn + "m", 784, 76);
     ctx.restore();
   }
 });

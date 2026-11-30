@@ -1,0 +1,71 @@
+{
+  "rfc_id": "RFC-20261112-1CCE43",
+  "title": "`2.35:1` Widescreen Cinematic Letterbox bars (`y: 0..48` and `y: 552..600`) housing clean telemetry (`DISTANCE`, `SPEED`, `SHATTER STREAK`) and a diegetic foot-spark indicator when Coyote Time / Vault is active.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "UI_UX",
+  "target_milestone": "v0.1.0",
+  "milestone_target": "v0.1.0",
+  "milestone_tag": "v0.1.0",
+  "author_role": "UI_UX Specialist",
+  "summary": "Compose 2.35:1 cinematic widescreen letterbox framing containing non-intrusive vector HUD telemetry and diegetic ground-level coyote/vault spark indicators.",
+  "technical_specification": "Render opaque letterbox bars at canvas intervals `y: [0, 48]` and `y: [552, 600]` with subtle cyan baseline borders (`rgba(34, 211, 238, 0.35)`). Render top bar vector telemetry: `DISTANCE` (`Math.floor(state.player.x / 10)` m), `SPEED` (`Math.round(state.player.vx / 10)` km/h), and `SHATTER STREAK` (`state.stats.shatterStreak`). When `state.player.coyoteTimer > 0` and runner is airborne, or when a mantle vault window is active, emit vibrant cyan trailing foot-sparks (`#38bdf8`) at player feet coordinates to diegetically signal jump eligibility without HUD clutter.",
+  "acceptance_criteria": [
+    "Widescreen bars strictly clip the viewport to 2.35:1 aspect ratio across `y: 0..48` and `y: 552..600`.",
+    "Telemetry dynamically updates distance, velocity, and shatter streak in upper letterbox.",
+    "Foot sparks spawn exclusively during active coyote time or ledge-mantle acquisition windows."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.x",
+      "state.player.y",
+      "state.player.vx",
+      "state.player.coyoteTimer",
+      "state.player.state",
+      "state.stats.shatterStreak"
+    ],
+    "outputs": [
+      "state.world.particles"
+    ],
+    "events": [
+      "TELEMETRY_UPDATED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[UI_UX] `2.35:1` Widescreen Cinematic Letterbox bars (`y: 0..48` and `y: 552..600`) housing clean telemetry (`DISTANCE`, `SPEED`, `SHATTER STREAK`) and a diegetic foot-spark indicator when Coyote Time / Vault is active.\n\nSummary:\nCompose 2.35:1 cinematic widescreen letterbox framing containing non-intrusive vector HUD telemetry and diegetic ground-level coyote/vault spark indicators.\n\nSpecification:\nRender opaque letterbox bars at canvas intervals `y: [0, 48]` and `y: [552, 600]` with subtle cyan baseline borders (`rgba(34, 211, 238, 0.35)`). Render top bar vector telemetry: `DISTANCE` (`Math.floor(state.player.x / 10)` m), `SPEED` (`Math.round(state.player.vx / 10)` km/h), and `SHATTER STREAK` (`state.stats.shatterStreak`). When `state.player.coyoteTimer > 0` and runner is airborne, or when a mantle vault window is active, emit vibrant cyan trailing foot-sparks (`#38bdf8`) at player feet coordinates to diegetically signal jump eligibility without HUD clutter.",
+  "submitted_by": "UI_UX Specialist",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1794511185.7823973,
+  "payload_diff": {
+    "title": "`2.35:1` Widescreen Cinematic Letterbox bars (`y: 0..48` and `y: 552..600`) housing clean telemetry (`DISTANCE`, `SPEED`, `SHATTER STREAK`) and a diegetic foot-spark indicator when Coyote Time / Vault is active.",
+    "discipline": "UI_UX",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.1.0",
+    "milestone_tag": "v0.1.0",
+    "author_role": "UI_UX Specialist",
+    "summary": "Compose 2.35:1 cinematic widescreen letterbox framing containing non-intrusive vector HUD telemetry and diegetic ground-level coyote/vault spark indicators.",
+    "technical_specification": "Render opaque letterbox bars at canvas intervals `y: [0, 48]` and `y: [552, 600]` with subtle cyan baseline borders (`rgba(34, 211, 238, 0.35)`). Render top bar vector telemetry: `DISTANCE` (`Math.floor(state.player.x / 10)` m), `SPEED` (`Math.round(state.player.vx / 10)` km/h), and `SHATTER STREAK` (`state.stats.shatterStreak`). When `state.player.coyoteTimer > 0` and runner is airborne, or when a mantle vault window is active, emit vibrant cyan trailing foot-sparks (`#38bdf8`) at player feet coordinates to diegetically signal jump eligibility without HUD clutter.",
+    "acceptance_criteria": [
+      "Widescreen bars strictly clip the viewport to 2.35:1 aspect ratio across `y: 0..48` and `y: 552..600`.",
+      "Telemetry dynamically updates distance, velocity, and shatter streak in upper letterbox.",
+      "Foot sparks spawn exclusively during active coyote time or ledge-mantle acquisition windows."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.x",
+        "state.player.y",
+        "state.player.vx",
+        "state.player.coyoteTimer",
+        "state.player.state",
+        "state.stats.shatterStreak"
+      ],
+      "outputs": [
+        "state.world.particles"
+      ],
+      "events": [
+        "TELEMETRY_UPDATED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

@@ -1,192 +1,426 @@
 // Cohesive Milestone Plugin: v0.3.0
-// Cohesive Milestone Plugin: v0.3.0 - Best-of-5 Series, Harmonic Synthesizer & Blitz Turn Timer
+// web_client/js/milestone_v0_3_0.js
+// Milestone v0.3.0: Titan Striders, Volumetric Orbital Searchlights, Fracturing Rooftops & CS-80 Synth DSP
 window.StudioEngine.registerModule("Milestone_v0_3_0", {
   init: function(state, engine) {
-    state.stats = state.stats || {};
-    state.stats.series = state.stats.series || { playerWins: 0, aiWins: 0, ties: 0, targetWins: 3, roundIndex: 1 };
-    state.stats.multiplier = state.stats.multiplier || 1.0;
-    state.stats.forksCreated = state.stats.forksCreated || 0;
-    state.stats.consecutiveWins = state.stats.consecutiveWins || 0;
+    const w = state.world;
+    w.time = w.time || 0;
+    w.striders = w.striders || [];
+    w.hazards = w.hazards || {};
+    w.hazards.strikes = w.hazards.strikes || [];
+    w.debris = w.debris || [];
+    w.chargeParticles = w.chargeParticles || [];
 
-    state.world = state.world || {};
-    state.world.blitz = state.world.blitz || { enabled: true, maxTime: 5.0, timeLeft: 5.0, lastTick: 0 };
-    state.audioCtx = state.audioCtx || null;
+    // Synthesizer DSP Graph Setup
+    if (!state.audio) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AC();
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.28, ctx.currentTime);
+        master.connect(ctx.destination);
 
-    this.pentatonic = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
-    this.triads = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    this.processedRoundOver = false;
+        const padGain = ctx.createGain();
+        padGain.gain.setValueAtTime(0.14, ctx.currentTime);
+        padGain.connect(master);
 
-    // Harmonized Web Audio Synthesizer
-    this.getAudio = () => {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!state.audioCtx && AC) {
-        state.audioCtx = new AC();
-        state.masterGain = state.audioCtx.createGain();
-        state.masterGain.gain.setValueAtTime(0.35, state.audioCtx.currentTime);
-        state.masterGain.connect(state.audioCtx.destination);
+        const bassGain = ctx.createGain();
+        bassGain.gain.setValueAtTime(0.18, ctx.currentTime);
+        bassGain.connect(master);
+
+        const sfxGain = ctx.createGain();
+        sfxGain.gain.setValueAtTime(0.35, ctx.currentTime);
+        sfxGain.connect(master);
+
+        // Detuned Sawtooth/Triangle CS-80 Brass Pad (detuned +/- 7 cents)
+        const oscA = ctx.createOscillator();
+        const oscB = ctx.createOscillator();
+        oscA.type = "sawtooth";
+        oscB.type = "triangle";
+        oscA.frequency.setValueAtTime(110, ctx.currentTime); // A2
+        oscB.frequency.setValueAtTime(164.81, ctx.currentTime); // E3
+        oscA.detune.setValueAtTime(-7, ctx.currentTime);
+        oscB.detune.setValueAtTime(+7, ctx.currentTime);
+
+        const padFilter = ctx.createBiquadFilter();
+        padFilter.type = "lowpass";
+        padFilter.frequency.setValueAtTime(480, ctx.currentTime);
+        oscA.connect(padFilter);
+        oscB.connect(padFilter);
+        padFilter.connect(padGain);
+
+        oscA.start();
+        oscB.start();
+
+        state.audio = {
+          ctx, master, padGain, bassGain, sfxGain, padFilter,
+          lastFootstepPhase: 0,
+          bassTimer: 0,
+          synthReady: true
+        };
+      } catch (e) {
+        state.audio = { synthReady: false };
       }
-      if (state.audioCtx && state.audioCtx.state === 'suspended') state.audioCtx.resume();
-      return state.audioCtx;
-    };
+    }
 
-    this.playTone = (freq, type, dur, gainVal, delay = 0) => {
-      const ctx = this.getAudio();
-      if (!ctx || !state.masterGain) return;
-      const t = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(Math.min(freq, 640), t);
-      g.gain.setValueAtTime(gainVal, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    // Audio Event Hooks (Warm punchy impacts & crystal bursts)
+    engine.on("HAZARD_GLASS_SHATTERED", () => this.playGlassShatter(state));
+    engine.on("WINDOW_SHATTER", () => this.playGlassShatter(state));
+    engine.on("ORBITAL_LANCE_FIRED", (ev) => this.playOrbitalImpact(state, ev));
+  },
+
+  playGlassShatter: function(state) {
+    const a = state.audio;
+    if (!a || !a.synthReady || a.ctx.state === "suspended") return;
+    const now = a.ctx.currentTime;
+    const bufSize = Math.floor(a.ctx.sampleRate * 0.35);
+    const noiseBuf = a.ctx.createBuffer(1, bufSize, a.ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = a.ctx.createBufferSource();
+    noise.buffer = noiseBuf;
+
+    const hp = a.ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(11000, now);
+    hp.frequency.exponentialRampToValueAtTime(800, now + 0.35);
+
+    const g = a.ctx.createGain();
+    g.gain.setValueAtTime(0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+    noise.connect(hp);
+    hp.connect(g);
+    g.connect(a.sfxGain);
+    noise.start();
+  },
+
+  playOrbitalImpact: function(state, ev) {
+    const a = state.audio;
+    if (!a || !a.synthReady || a.ctx.state === "suspended") return;
+    const now = a.ctx.currentTime;
+    // Dual pitch-swept impact boom: 140Hz down to 32Hz
+    [140, 96].forEach(startFreq => {
+      const osc = a.ctx.createOscillator();
+      const g = a.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 1.2);
+      g.gain.setValueAtTime(0.25, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
       osc.connect(g);
-      g.connect(state.masterGain);
-      osc.start(t);
-      osc.stop(t + dur);
-    };
-
-    engine.on("CELL_INSCRIBED", (payload, st) => {
-      const idx = payload.cellIndex;
-      this.playTone(this.pentatonic[idx], 'triangle', 0.4, 0.06);
-      this.playTone(55, 'sine', 0.25, 0.08); // Sub-bass placement thud
-
-      // Tactical Fork Evaluation for Player
-      if (payload.type === 'BLADES') {
-        const grid = [...st.stats.grid];
-        let threatCount = 0;
-        for (let t of this.triads) {
-          const pCount = t.filter(i => grid[i] === 'BLADES').length;
-          const eCount = t.filter(i => grid[i] === null).length;
-          if (pCount === 2 && eCount === 1) threatCount++;
-        }
-        if (threatCount >= 2) {
-          st.stats.forksCreated++;
-          st.score += 500;
-          st.world.floatingTexts = st.world.floatingTexts || [];
-          (st.world.floatingTexts || (st.world.floatingTexts = [])).push({ text: "+500 TACTICAL FORK", x: 400, y: 260, life: 1.2, color: "#00f0ff" });
-        }
-        if (st.world.blitz.enabled && st.world.blitz.timeLeft > 0) {
-          const speedBonus = Math.floor((st.world.blitz.timeLeft / 5.0) * 300) * st.stats.multiplier;
-          st.score += speedBonus;
-          st.world.floatingTexts = st.world.floatingTexts || [];
-          (st.world.floatingTexts || (st.world.floatingTexts = [])).push({ text: `+${speedBonus} BLITZ BONUS`, x: 400, y: 340, life: 1.0, color: "#ffd700" });
-        }
-      }
-      st.world.blitz.timeLeft = st.world.blitz.maxTime;
+      g.connect(a.sfxGain);
+      osc.start();
+      osc.stop(now + 1.2);
     });
   },
 
   update: function(dt, state, engine) {
-    if (state.paused) return;
-    const s = state.stats;
-    const b = state.world.blitz;
+    if (state.paused || state.gameOver) return;
 
-    // Blitz countdown during active turns
-    if (b.enabled && (s.phase === 'PLAYER_TURN' || s.phase === 'AI_THINKING') && !s.winner) {
-      b.timeLeft -= dt;
-      if (b.timeLeft <= 0) {
-        b.timeLeft = b.maxTime;
-        const empties = s.grid.map((v, i) => v === null ? i : null).filter(v => v !== null);
-        if (empties.length > 0) {
-          const forfeitIdx = empties[Math.floor(Math.random() * empties.length)];
-          const type = s.phase === 'PLAYER_TURN' ? 'BLADES' : 'RING';
-          s.grid[forfeitIdx] = type;
-          s.phase = s.phase === 'PLAYER_TURN' ? 'AI_THINKING' : 'PLAYER_TURN';
-          engine.emit("CELL_INSCRIBED", { cellIndex: forfeitIdx, type: type });
+    // Resume suspended audio on first interaction
+    if (state.audio && state.audio.ctx && state.audio.ctx.state === "suspended") {
+      state.audio.ctx.resume();
+    }
+
+    const p = state.player;
+    const w = state.world;
+    w.time = (w.time || 0) + dt;
+
+    // 1. Maintain Titan Striders patrolling background sky
+    if (!w.striders.length || w.striders[w.striders.length - 1].x < p.x + 900) {
+      const sx = (w.striders.length ? w.striders[w.striders.length - 1].x : p.x) + 700 + Math.random() * 300;
+      (w.striders || (w.striders = [])).push({
+        x: sx,
+        y: 80 + Math.random() * 60,
+        scale: 0.85 + Math.random() * 0.4,
+        coneAngle: Math.PI * 0.45,
+        targetLockTimer: 0,
+        isLocked: false,
+        cooldown: 1.5 + Math.random() * 2
+      });
+    }
+
+    // 2. Titan Strider Searchlight Kinematics & Target Lock
+    w.striders.forEach(s => {
+      s.cooldown = Math.max(0, s.cooldown - dt);
+      const dx = p.x - s.x;
+      const dy = p.y - s.y;
+      const desiredAngle = Math.atan2(dy, dx);
+      s.coneAngle += (desiredAngle - s.coneAngle) * Math.min(1, dt * 1.8);
+
+      const angleDiff = Math.abs(Math.atan2(Math.sin(desiredAngle - s.coneAngle), Math.cos(desiredAngle - s.coneAngle)));
+      const inCone = angleDiff < 0.18 && Math.hypot(dx, dy) < 780;
+
+      if (inCone && s.cooldown <= 0 && !s.isLocked) {
+        s.targetLockTimer += dt;
+        if (s.targetLockTimer >= 0.9) {
+          s.isLocked = true;
+          s.targetLockTimer = 0;
+          s.cooldown = 4.2;
+          const xTarget = p.x + Math.max(0, p.vx) * 0.75;
+          (w.hazards.strikes || (w.hazards.strikes = [])).push({
+            x: xTarget,
+            timer: 1.4,
+            maxTimer: 1.4,
+            strider: s
+          });
         }
+      } else if (!s.isLocked) {
+        s.targetLockTimer = Math.max(0, s.targetLockTimer - dt * 0.6);
+      }
+    });
+
+    // Clean up far-behind striders
+    w.striders = w.striders.filter(s => s.x > w.cameraX - 500);
+
+    // 3. Update Orbital Lance Telegraphs, Surface Fracturing & radial blast
+    for (let i = w.hazards.strikes.length - 1; i >= 0; i--) {
+      const strike = w.hazards.strikes[i];
+      strike.timer -= dt;
+
+      // Spawn rising floor charge particles
+      if (Math.random() < 0.7) {
+        (w.chargeParticles || (w.chargeParticles = [])).push({
+          x: strike.x + (Math.random() - 0.5) * 44,
+          y: p.y + (Math.random() * 20 - 10),
+          vy: -60 - Math.random() * 60,
+          life: 0.5,
+          maxLife: 0.5
+        });
+      }
+
+      if (strike.timer <= 0) {
+        strike.strider.isLocked = false;
+        engine.emit("ORBITAL_LANCE_FIRED", { x: strike.x, y: p.y });
+        w.cameraShake = Math.max(w.cameraShake || 0, 18);
+        w.timeScale = 0.38;
+
+        // Radial blast impulse & damage check
+        const distToLance = Math.abs(p.x - strike.x);
+        if (distToLance < 68) {
+          const sign = p.x < strike.x ? -1 : 1;
+          p.vx += sign * 180;
+          p.vy = -340;
+          p.grounded = false;
+          if (distToLance < 28) {
+            p.health = Math.max(0, (p.health || 1) - 1);
+            if (p.health <= 0) state.gameOver = true;
+          }
+        }
+
+        // Rooftop Fracturing: split intersecting platforms in state.world.platforms
+        if (w.platforms && w.platforms.length) {
+          const newPlatforms = [];
+          w.platforms.forEach(plat => {
+            const beamW = 56;
+            const leftPlat = plat.x;
+            const rightPlat = plat.x + plat.w;
+            const beamLeft = strike.x - beamW * 0.5;
+            const beamRight = strike.x + beamW * 0.5;
+
+            // Platform intersects orbital lance cut
+            if (beamRight > leftPlat && beamLeft < rightPlat && plat.w > 80) {
+              // Left fragment
+              if (beamLeft - leftPlat > 36) {
+                newPlatforms.push({ x: leftPlat, y: plat.y, w: beamLeft - leftPlat, h: plat.h });
+              }
+              // Right fragment
+              if (rightPlat - beamRight > 36) {
+                newPlatforms.push({ x: beamRight, y: plat.y, w: rightPlat - beamRight, h: plat.h });
+              }
+              // Falling debris chunks
+              for (let k = 0; k < 6; k++) {
+                (w.debris || (w.debris = [])).push({
+                  x: beamLeft + Math.random() * beamW,
+                  y: plat.y + Math.random() * 14,
+                  vx: (Math.random() - 0.5) * 160 + (p.vx * 0.2),
+                  vy: -80 - Math.random() * 120,
+                  size: 6 + Math.random() * 12,
+                  rot: Math.random() * Math.PI,
+                  vRot: (Math.random() - 0.5) * 8,
+                  life: 1.6
+                });
+              }
+            } else {
+              newPlatforms.push(plat);
+            }
+          });
+          w.platforms = newPlatforms;
+        }
+
+        w.hazards.strikes.splice(i, 1);
       }
     }
 
-    // Series Resolution on Round Finish
-    if (s.winner && !this.processedRoundOver) {
-      this.processedRoundOver = true;
-      const ser = s.series;
-      if (s.winner === 'BLADES') {
-        ser.playerWins++;
-        s.consecutiveWins++;
-        s.multiplier = Math.min(3.0, 1.0 + (s.consecutiveWins - 1) * 0.5);
-        if (s.grid[4] === 'BLADES') {
-          state.score += 250;
-          (state.world.floatingTexts || (state.world.floatingTexts = [])).push({ text: "+250 CENTER-NEXUS", x: 400, y: 300, life: 1.2, color: "#ffd700" });
-        }
-        if (s.winVector) {
-          s.winVector.forEach((cellIdx, i) => {
-            this.playTone(this.pentatonic[cellIdx], 'triangle', 1.2, 0.05, i * 0.12);
-          });
-        }
-        if (ser.playerWins >= ser.targetWins && ser.aiWins === 0) {
-          state.score += 2500;
-          (state.world.floatingTexts || (state.world.floatingTexts = [])).push({ text: "+2500 FLAWLESS SWEEP!", x: 400, y: 220, life: 2.0, color: "#00f0ff" });
-        }
-      } else if (s.winner === 'RING') {
-        ser.aiWins++;
-        s.consecutiveWins = 0;
-        s.multiplier = 1.0;
-        if (s.winVector) {
-          s.winVector.forEach((cellIdx, i) => this.playTone(this.pentatonic[cellIdx] * 0.75, 'sawtooth', 0.8, 0.04, i * 0.1));
-        }
-      } else if (s.winner === 'TIE') {
-        ser.ties++;
-        [261.63, 349.23, 392.00].forEach(f => this.playTone(f, 'sine', 1.6, 0.05)); // Suspended 4th resolve
+    // 4. Update falling debris & charge particles
+    w.debris.forEach(d => {
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vy += 980 * dt;
+      d.rot += d.vRot * dt;
+      d.life -= dt;
+    });
+    w.debris = w.debris.filter(d => d.life > 0 && d.y < 700);
+
+    w.chargeParticles.forEach(cp => {
+      cp.y += cp.vy * dt;
+      cp.life -= dt;
+    });
+    w.chargeParticles = w.chargeParticles.filter(cp => cp.life > 0);
+
+    // 5. Audio DSP Continuous Velocity Modulation & Footsteps
+    const a = state.audio;
+    if (a && a.synthReady && a.ctx.state !== "suspended") {
+      const speedNorm = Math.min(1, Math.max(0, (p.vx - p.minSpeed) / (p.maxSpeed - p.minSpeed)));
+      a.padFilter.frequency.setTargetAtTime(320 + speedNorm * 540, a.ctx.currentTime, 0.08);
+
+      // Footstep concrete foley bursts on stride cycle switch
+      const strideFreq = 8 + speedNorm * 6;
+      const currentPhase = Math.sin(w.time * strideFreq);
+      if (p.grounded && a.lastFootstepPhase <= 0 && currentPhase > 0) {
+        const osc = a.ctx.createOscillator();
+        const g = a.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(64, a.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(26, a.ctx.currentTime + 0.05);
+        g.gain.setValueAtTime(0.045, a.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, a.ctx.currentTime + 0.05);
+        osc.connect(g);
+        g.connect(a.bassGain);
+        osc.start();
+        osc.stop(a.ctx.currentTime + 0.06);
       }
-      ser.roundIndex++;
-    } else if (!s.winner) {
-      this.processedRoundOver = false;
+      a.lastFootstepPhase = currentPhase;
     }
   },
 
-  render: function(ctx, state) {
+  render: function(ctx, state, engine) {
     if (state.paused) return;
-    const m = state.world.matrix;
-    const b = state.world.blitz;
-    const ser = state.stats.series;
+    const w = state.world;
+    const p = state.player;
 
-    // Diegetic Outer Frame Blitz Timer (Total Perimeter = 1440px)
-    if (b.enabled && (state.stats.phase === 'PLAYER_TURN' || state.stats.phase === 'AI_THINKING') && !state.stats.winner) {
-      ctx.save();
-      const pct = Math.max(0, b.timeLeft / b.maxTime);
-      const dashLength = pct * 1440;
-      let strokeW = 2.5;
-      let strokeColor = state.stats.phase === 'PLAYER_TURN' ? '#00f0ff' : '#ffd700';
-      if (b.timeLeft <= 2.0) {
-        const freq = 6 * (2.5 - b.timeLeft);
-        strokeW = 2 + Math.abs(Math.sin(Date.now() * 0.001 * freq * Math.PI)) * 4;
-        strokeColor = '#ff2a55';
-      }
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = strokeW;
-      ctx.setLineDash([dashLength, 1440]);
-      ctx.lineDashOffset = 0;
-      ctx.shadowColor = strokeColor;
-      ctx.shadowBlur = 8;
-      ctx.strokeRect(m.x - 6, m.y - 6, m.size + 12, m.size + 12);
-      ctx.restore();
-    }
-
-    // Steady HUD Top Status Ribbon (y: 0..36, unaffected by shake)
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.font = '11px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#8e99ac';
-    ctx.fillText(`CHAMPIONSHIP [BO5] R${ser.roundIndex}`, 14, 22);
+    // Context-Aware Camera Translate (Strictly within letterbox playfield)
+    const camShakeX = w.cameraShake ? (Math.random() - 0.5) * w.cameraShake : 0;
+    const camShakeY = w.cameraShake ? (Math.random() - 0.5) * w.cameraShake : 0;
+    ctx.translate(-w.cameraX + camShakeX, -w.cameraY + camShakeY);
 
-    // Series Victory Pips
-    for (let i = 0; i < ser.targetWins; i++) {
-      ctx.fillStyle = i < ser.playerWins ? '#00f0ff' : '#1b233a';
-      ctx.fillRect(170 + i * 14, 14, 10, 10);
-      ctx.fillStyle = i < ser.aiWins ? '#ffd700' : '#1b233a';
-      ctx.fillRect(230 + i * 14, 14, 10, 10);
-    }
-    ctx.fillStyle = '#677b96';
-    ctx.fillText("VS", 214, 23);
+    // 1. Draw Background Titan Striders (Dark fantasy brutalist silhouettes)
+    w.striders.forEach(s => {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.scale(s.scale, s.scale);
 
-    // Multiplier & Forks
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#00f0ff';
-    ctx.fillText(`STREAK: ${state.stats.multiplier.toFixed(1)}x`, 680, 22);
-    ctx.fillStyle = '#ffd700';
-    ctx.fillText(`FORKS: ${state.stats.forksCreated}`, 786, 22);
+      // Titan Body Silhouette (Another World vector monolith style)
+      ctx.fillStyle = "#0c0818";
+      ctx.beginPath();
+      ctx.moveTo(-24, 0);
+      ctx.lineTo(24, 0);
+      ctx.lineTo(36, -34);
+      ctx.lineTo(12, -72);
+      ctx.lineTo(-12, -72);
+      ctx.lineTo(-36, -34);
+      ctx.closePath();
+      ctx.fill();
+
+      // Slender brutalist tripodal legs
+      ctx.strokeStyle = "#100c22";
+      ctx.lineWidth = 4;
+      [-16, 0, 16].forEach((lx, idx) => {
+        const jointY = 80 + Math.sin(w.time * 2 + idx) * 8;
+        ctx.beginPath();
+        ctx.moveTo(lx, -10);
+        ctx.lineTo(lx * 1.8, jointY);
+        ctx.lineTo(lx * 2.4, jointY + 160);
+        ctx.stroke();
+      });
+
+      // Searchlight Emitter Eye
+      const eyeGlow = s.isLocked ? "#ff3366" : "#4df2ff";
+      ctx.fillStyle = eyeGlow;
+      ctx.beginPath();
+      ctx.arc(0, -20, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Volumetric Searchlight Cone (Additive Radial Gradient Projection)
+      ctx.save();
+      ctx.rotate(s.coneAngle);
+      const coneLen = 780;
+      const coneSpread = Math.tan(0.18) * coneLen;
+      const grad = ctx.createRadialGradient(0, 0, 10, coneLen * 0.7, 0, coneLen);
+      const pulseAlpha = 0.28 + 0.12 * Math.sin(w.time * 8);
+      const beamColor = s.isLocked ? `rgba(255, 60, 90, ${pulseAlpha * 1.4})` : `rgba(50, 220, 255, ${pulseAlpha})`;
+
+      grad.addColorStop(0, beamColor);
+      grad.addColorStop(0.85, s.isLocked ? "rgba(255, 30, 80, 0.08)" : "rgba(30, 180, 240, 0.06)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(coneLen, -coneSpread);
+      ctx.lineTo(coneLen, coneSpread);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+    });
+
+    // 2. Render Floor-Planar Warning Lasers & Charge Telemetry in World Space
+    w.hazards.strikes.forEach(strike => {
+      const progress = 1 - (strike.timer / strike.maxTimer);
+      const lineWidth = Math.max(3, progress * 48);
+      const floorY = p.y + 14;
+
+      // Converging Floor-Planar Warning Target Line
+      ctx.save();
+      const isCritical = strike.timer < 0.2;
+      ctx.strokeStyle = isCritical ? "#E0FFFF" : "rgba(77, 242, 255, 0.9)";
+      ctx.lineWidth = isCritical ? lineWidth * 1.3 : lineWidth;
+      ctx.shadowColor = isCritical ? "#ffffff" : "#00f0ff";
+      ctx.shadowBlur = 18;
+
+      ctx.beginPath();
+      ctx.moveTo(strike.x - 40, floorY);
+      ctx.lineTo(strike.x + 40, floorY);
+      ctx.stroke();
+
+      // Vertical Target Guide Beams
+      ctx.strokeStyle = `rgba(255, 60, 90, ${0.3 + progress * 0.7})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(strike.x, floorY - 320);
+      ctx.lineTo(strike.x, floorY);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Rising Charge Motes
+    w.chargeParticles.forEach(cp => {
+      ctx.fillStyle = "#E0FFFF";
+      const rad = (cp.life / cp.maxLife) * 2.5;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Fractured Rooftop Falling Debris Chunks
+    w.debris.forEach(d => {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      ctx.fillStyle = "#1e1432";
+      ctx.strokeStyle = "#4df2ff";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.rect(-d.size * 0.5, -d.size * 0.5, d.size, d.size);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
     ctx.restore();
   }
 });

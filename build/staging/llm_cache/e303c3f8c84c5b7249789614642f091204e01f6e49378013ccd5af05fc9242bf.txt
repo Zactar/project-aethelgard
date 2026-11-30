@@ -1,0 +1,49 @@
+{
+  "rfcs": [
+    {
+      "index": 0,
+      "summary": "Generates dynamic architectural hazards including breakable glass atriums, fracturing seismic bridge tiles, and lethal low-clearance laser bulkheads mapped to world coordinate bounds.",
+      "technical_specification": "In `state.world.setPieces`, spawn procedural obstacles ahead of `state.player.x + 800`. Atriums (`type: 'GLASS'`, `w: 24`, `h: 80`) trigger shattering when player bounding box intersects, mutating to `shattered: true` and emitting debris. Bridges (`type: 'COLLAPSE'`) track `weightTimer`; when `player.grounded` on segment, increment timer; at `> 0.18s`, drop tile `y += 380 * dt` and spawn dust. Lasers (`type: 'LASER'`, `beamY: roof - 22`) inflict wipeout if `player.x` overlaps and `player.pose !== 'ROLL'`. Maintain minimum 320px pacing gaps between set-piece triggers.",
+      "acceptance_criteria": [
+        "Shattering glass triggers instantly without physical runner clipping or sudden halt.",
+        "Collapsing bridge tiles drop after 0.18s of contact and emit localized particle plumes.",
+        "Tuck-roll state allows player to pass beneath laser bulkheads without triggering a wipeout."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.player.x", "state.player.y", "state.player.pose", "state.player.grounded"],
+        "outputs": ["state.world.setPieces", "state.world.debris"],
+        "events": ["HAZARD_GLASS_SHATTERED", "HAZARD_BRIDGE_COLLAPSE", "HAZARD_LASER_PASSED"]
+      }
+    },
+    {
+      "index": 1,
+      "summary": "Drives dynamic lookahead camera framing, impact time-dilation, and angular flat-shaded polygonal debris ejection.",
+      "technical_specification": "Camera `targetX` calculates as `state.player.x + (state.player.vx * 0.38)`. Camera `y` smoothly lerps to `clamp(state.player.y - 40, 180, 360)` at factor `1 - Math.exp(-6 * dt)`. When `HAZARD_GLASS_SHATTERED` fires, set `state.world.timeScale = 0.45` decaying back to `1.0` over `0.22s` via `Math.min(1.0, state.world.timeScale + dt * 2.5)`, trigger `state.world.cameraShake = 14`, and instantiate 16 triangular shards into `state.world.shards` with randomized angular velocity `[-12..12] rad/s` and ballistic trajectories.",
+      "acceptance_criteria": [
+        "Camera shifts lookahead proportioned to horizontal sprint velocity.",
+        "Glass impact induces 0.45x time-scale dilation resolving smoothly back to 1.0x.",
+        "Polygonal glass shards render with flat-shaded cyan fills and ballistic physics."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.player.vx", "state.player.x", "state.player.y", "state.world.cameraShake"],
+        "outputs": ["state.world.camera", "state.world.timeScale", "state.world.shards"],
+        "events": ["HAZARD_GLASS_SHATTERED"]
+      }
+    },
+    {
+      "index": 2,
+      "summary": "Tracks kinematic chaining of stunts to increment flow multiplier, accelerating sprint speed and driving procedural twilight-to-crimson sky transitions.",
+      "technical_specification": "Initialize `state.stats.flowStreak = 0` and `state.stats.flowTier = 0`. Listening to `HAZARD_GLASS_SHATTERED`, `LEDGE_MANTLE_SUCCESS`, and `HAZARD_LASER_PASSED`, increment `flowStreak += 1` and reset `flowDecayTimer = 3.5`. If `flowDecayTimer <= 0`, decrement `flowStreak` by `2 * dt`. Compute `flowTier = clamp(Math.floor(flowStreak / 3), 0, 4)`. Set `state.player.maxVx = 420 + (flowTier * 55)`. Linearly interpolate sky gradient hex values from `#120c24` (Tier 0: twilight indigo) toward `#941830` (Tier 4: electric crimson) based on `flowTier / 4`.",
+      "acceptance_criteria": [
+        "Chaining mantles, glass shatters, and laser evasions increases flowTier up to maximum tier 4.",
+        "Max horizontal runner velocity scales upward by 55px/s per flow tier.",
+        "Twilight sky backdrop visibly transitions to electric crimson as flowTier increases."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.player.vx", "state.world.timeScale"],
+        "outputs": ["state.stats.flowStreak", "state.stats.flowTier", "state.player.maxVx", "state.world.skyColor"],
+        "events": ["HAZARD_GLASS_SHATTERED", "LEDGE_MANTLE_SUCCESS", "HAZARD_LASER_PASSED", "FLOW_TIER_CHANGED"]
+      }
+    }
+  ]
+}

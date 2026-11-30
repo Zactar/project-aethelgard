@@ -1,0 +1,46 @@
+{
+  "rfcs": [
+    {
+      "index": 0,
+      "summary": "Calculate optical resonance along shared divider edges between friendly sigils, designating intersected neutral sectors as supercharged conduits with doubled alignment weight.",
+      "technical_specification": "Maintain `state.world.conduits` (array of sector indices [0..8]) and `state.world.leylines` (array of `{ from, to, owner, pulse }`). During turn resolution, evaluate Manhattan-adjacent pairs in `state.world.grid`. If both share owner `k`, append edge to `leylines` with `pulse: 1.0`. Neutral sectors collinear to any active leyline receive `isSupercharged = true` in `state.world.conduits`, granting `2x` score multiplier to `state.stats.score` upon inscription. Pulsing leylines decay `pulse -= dt * 0.5`. Broadcast `LEYLINE_RESONANCE_TRIGGERED` with sector coordinates.",
+      "acceptance_criteria": [
+        "Adjacent friendly sigils spawn a glowing divider record in `state.world.leylines`.",
+        "Vacant sectors collinear with a leyline gain conduit status and grant double alignment points."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.world.grid", "state.stats.turn"],
+        "outputs": ["state.world.leylines", "state.world.conduits", "state.stats.score"],
+        "events": ["LEYLINE_RESONANCE_TRIGGERED"]
+      }
+    },
+    {
+      "index": 1,
+      "summary": "Simulate a gravity vortex at polarized sectors that exerts gravitational pull on pointer coordinates and dynamically warps divider line segments.",
+      "technical_specification": "On sector inscription matching `state.world.conduits`, spawn a vortex in `state.world.vortices` with `{ x, y, strength: 1.0, radius: 120 }`. In each tick, compute displacement `dx = v.x - state.pointer.x`, `dy = v.y - state.pointer.y`, distance `d = hypot(dx, dy)`. If `d < v.radius`, apply magnetic force `fx = (dx / d) * ((1 - d / v.radius) * 180 * dt)`, pulling `state.pointer.x += fx` and `state.pointer.y += fy`. Displace adjacent matrix divider control points in `state.world.dividerOffsets` toward `(v.x, v.y)`. Decay vortex strength over 3.0 seconds.",
+      "acceptance_criteria": [
+        "Pointer reticle experiences progressive gravitational suction within 120px of polarized sectors.",
+        "Divider lines bend elastically toward active vortex coordinates without mutating underlying sector hitboxes."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.pointer", "state.world.vortices"],
+        "outputs": ["state.pointer.x", "state.pointer.y", "state.world.dividerOffsets"],
+        "events": ["VORTEX_SPAWNED", "SLINGSHOT_ENGAGED"]
+      }
+    },
+    {
+      "index": 2,
+      "summary": "Render multi-pass radial chromatic aberration and floor refraction bloom on the Canvas 2D context using composite operations on triad alignment.",
+      "technical_specification": "Track shockwave impulses in `state.world.fractures` with `{ x, y, radius, power }`. When `TRIAD_LOCK` fires, inject fracture with `power: 1.0`. During render pass, draw refracted floor grid using `ctx.globalCompositeOperation = 'screen'`. For each active fracture, split divider stroke passes into Red (`dx: -offset`), Green (`dx: 0`), and Blue (`dx: +offset`) channels where `offset = sin(fracture.radius * 0.1) * fracture.power * 4.0`. Expand `radius += 300 * dt` and attenuate `power -= dt * 0.8`. Never mount modal HUD panels; project all victory intensity directly through floor glyph luminance.",
+      "acceptance_criteria": [
+        "Collinear triad lock triggers non-blocking chromatic split on canvas divider strokes without HUD overlays.",
+        "Fracture power attenuates to zero over 1.25 seconds while radial bloom dissipates cleanly."
+      ],
+      "interface_contracts": {
+        "inputs": ["state.world.fractures", "state.world.triadCompleted"],
+        "outputs": ["state.world.fractures"],
+        "events": ["TRIAD_LOCKED", "FRACTURE_DISSIPATED"]
+      }
+    }
+  ]
+}

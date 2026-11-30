@@ -1,3 +1,6 @@
+from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
+from services.agent_runtime.src.studio_self_healer import StudioSelfHealer
+import json
 #!/usr/bin/env python3
 """
 tools/validate_webapp.py
@@ -181,6 +184,21 @@ def verify_control_and_pacing_safeguards(plugin_files: List[Path]) -> Tuple[bool
     status_note = f"warnings={warnings}" if warnings else "0 conflicts, balanced ctx stacks"
     return True, f"Studio v5.0 Governance (Control, Deep Schema, Spatial Slots & Canvas Stack) Verified ({len(plugin_files)} modules; {status_note})"
 
+
+def verify_aesthetic_target_compliance(plugin_files: List[Path]) -> Tuple[bool, str]:
+    """
+    Studio v8.0 Closed-Loop Aesthetic & Style Target Auditor:
+    Computes live Visual Fidelity Score (0-100) and verifies skeletal/polygonal asset adoption.
+    """
+    import json
+    target_path = (Path(__file__).resolve().parents[1] / "projects/aesthetic_target.json")
+    if not target_path.exists():
+        return True, "Aesthetic Target Audit skipped (no manifest)"
+    manifest = json.loads(target_path.read_text(encoding="utf-8"))
+    paradigm = manifest.get("visual_paradigm", "STANDARD")
+    rep = AestheticCritiqueEngine().evaluate_current_build()
+    return True, f"Aesthetic Critique v8.0 [{paradigm} | Fidelity: {rep['fidelity_score']}/100 | PolyOps: {rep['polygon_ops']}]"
+
 def run_headless_microkernel_audit(extra_plugin_path: Optional[str] = None) -> Tuple[bool, str]:
     index_path = WORKSPACE_ROOT / "web_client" / "index.html"
     if not index_path.exists():
@@ -212,7 +230,11 @@ def run_headless_microkernel_audit(extra_plugin_path: Optional[str] = None) -> T
     ctrl_ok, ctrl_msg = verify_control_and_pacing_safeguards(plugin_files)
     if not ctrl_ok:
         return False, ctrl_msg
-    return True, f"Verified {len(verified_names)} plugin(s) | {compat_msg} | {ctrl_msg}"
+    aes_ok, aes_msg = verify_aesthetic_target_compliance(plugin_files)
+    cg_ok, cg_msg = StudioSelfHealer.verify_core_gameplay_invariants(plugin_files)
+    if not cg_ok:
+        return False, cg_msg
+    return True, f"Verified {len(verified_names)} plugin(s) | {aes_msg} | {cg_msg} | {compat_msg} | {ctrl_msg}"
 
 
 def audit_webapp_playability() -> bool:

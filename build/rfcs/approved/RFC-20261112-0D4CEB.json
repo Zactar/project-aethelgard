@@ -1,0 +1,75 @@
+{
+  "rfc_id": "RFC-20261112-0D4CEB",
+  "title": "12-joint rotoscoped skeletal runner (`StudioEngine.Assets.drawArticulatedRunner`) with Verlet flowing scarf, 4 layers of flat-shaded *Another World* polygonal parallax backdrops (`drawChahiPolygon`), shattering glass atrium windows at building entry/exit edges, and flocks of geometric birds that scatter when startled.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Aesthetics",
+  "target_milestone": "v0.1.0",
+  "milestone_target": "v0.1.0",
+  "milestone_tag": "v0.1.0",
+  "author_role": "Aesthetics Specialist",
+  "summary": "Render a 12-joint forward-kinematic rotoscoped silhouette with Verlet scarf, 4-tier flat-shaded Chahi parallax polygons, shatterable atrium glass, and reactive bird flocks.",
+  "technical_specification": "`StudioEngine.Assets.drawArticulatedRunner` computes FK rotation matrices for 12 bones driven by animation phases derived from run cycle time `state.player.animTime`. Trailing scarf uses a 7-node Verlet chain with gravity `(0, 180)` and wind drag proportional to `-state.player.vx`. Render 4 flat-shaded polygonal parallax depth bands: sky gradient + moon (0.05x), alien megaliths (0.18x), industrial spires (0.42x), and midground atriums (0.75x). When `state.player.x` crosses an atrium window `x`, instantiate 28 shard polygons with randomized velocities and spawn dynamic particle flash. Startle geometric bird boids (3-vertex polygons) when player approaches within 220px, applying radial repulsion vector.",
+  "acceptance_criteria": [
+    "Runner displays distinct procedural poses for RUN, JUMP, FALL, ROLL, and MANTLE.",
+    "Scarf trailing nodes react smoothly to velocity changes via Verlet integration.",
+    "Passing atrium glass triggers shattered polygon physics and broadcasts WINDOW_SHATTER."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.x",
+      "state.player.y",
+      "state.player.vx",
+      "state.player.state",
+      "state.world.windows",
+      "state.world.birds"
+    ],
+    "outputs": [
+      "state.world.shards",
+      "state.world.birds"
+    ],
+    "events": [
+      "WINDOW_SHATTER",
+      "BIRDS_SCATTER"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Aesthetics] 12-joint rotoscoped skeletal runner (`StudioEngine.Assets.drawArticulatedRunner`) with Verlet flowing scarf, 4 layers of flat-shaded *Another World* polygonal parallax backdrops (`drawChahiPolygon`), shattering glass atrium windows at building entry/exit edges, and flocks of geometric birds that scatter when startled.\n\nSummary:\nRender a 12-joint forward-kinematic rotoscoped silhouette with Verlet scarf, 4-tier flat-shaded Chahi parallax polygons, shatterable atrium glass, and reactive bird flocks.\n\nSpecification:\n`StudioEngine.Assets.drawArticulatedRunner` computes FK rotation matrices for 12 bones driven by animation phases derived from run cycle time `state.player.animTime`. Trailing scarf uses a 7-node Verlet chain with gravity `(0, 180)` and wind drag proportional to `-state.player.vx`. Render 4 flat-shaded polygonal parallax depth bands: sky gradient + moon (0.05x), alien megaliths (0.18x), industrial spires (0.42x), and midground atriums (0.75x). When `state.player.x` crosses an atrium window `x`, instantiate 28 shard polygons with randomized velocities and spawn dynamic particle flash. Startle geometric bird boids (3-vertex polygons) when player approaches within 220px, applying radial repulsion vector.",
+  "submitted_by": "Aesthetics Specialist",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1794511185.782062,
+  "payload_diff": {
+    "title": "12-joint rotoscoped skeletal runner (`StudioEngine.Assets.drawArticulatedRunner`) with Verlet flowing scarf, 4 layers of flat-shaded *Another World* polygonal parallax backdrops (`drawChahiPolygon`), shattering glass atrium windows at building entry/exit edges, and flocks of geometric birds that scatter when startled.",
+    "discipline": "Aesthetics",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.1.0",
+    "milestone_tag": "v0.1.0",
+    "author_role": "Aesthetics Specialist",
+    "summary": "Render a 12-joint forward-kinematic rotoscoped silhouette with Verlet scarf, 4-tier flat-shaded Chahi parallax polygons, shatterable atrium glass, and reactive bird flocks.",
+    "technical_specification": "`StudioEngine.Assets.drawArticulatedRunner` computes FK rotation matrices for 12 bones driven by animation phases derived from run cycle time `state.player.animTime`. Trailing scarf uses a 7-node Verlet chain with gravity `(0, 180)` and wind drag proportional to `-state.player.vx`. Render 4 flat-shaded polygonal parallax depth bands: sky gradient + moon (0.05x), alien megaliths (0.18x), industrial spires (0.42x), and midground atriums (0.75x). When `state.player.x` crosses an atrium window `x`, instantiate 28 shard polygons with randomized velocities and spawn dynamic particle flash. Startle geometric bird boids (3-vertex polygons) when player approaches within 220px, applying radial repulsion vector.",
+    "acceptance_criteria": [
+      "Runner displays distinct procedural poses for RUN, JUMP, FALL, ROLL, and MANTLE.",
+      "Scarf trailing nodes react smoothly to velocity changes via Verlet integration.",
+      "Passing atrium glass triggers shattered polygon physics and broadcasts WINDOW_SHATTER."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.x",
+        "state.player.y",
+        "state.player.vx",
+        "state.player.state",
+        "state.world.windows",
+        "state.world.birds"
+      ],
+      "outputs": [
+        "state.world.shards",
+        "state.world.birds"
+      ],
+      "events": [
+        "WINDOW_SHATTER",
+        "BIRDS_SCATTER"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}
