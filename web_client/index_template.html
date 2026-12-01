@@ -225,6 +225,38 @@
         };
       }
 
+      if (prop === 'arc') {
+        return function(x, y, radius, startAngle, endAngle, counterclockwise) {
+          if (_inModalPass === 'SUPPRESSED') return;
+          if (!Number.isFinite(radius) || radius <= 0) return;
+          return counterclockwise !== undefined
+            ? activeTarget.arc(x, y, radius, startAngle, endAngle, counterclockwise)
+            : activeTarget.arc(x, y, radius, startAngle, endAngle);
+        };
+      }
+
+      if (prop === 'ellipse') {
+        return function(x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise) {
+          if (_inModalPass === 'SUPPRESSED') return;
+          if (!Number.isFinite(radiusX) || !Number.isFinite(radiusY) || radiusX <= 0 || radiusY <= 0) return;
+          return counterclockwise !== undefined
+            ? activeTarget.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
+            : activeTarget.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle);
+        };
+      }
+
+      if (prop === 'createRadialGradient') {
+        return function(x0, y0, r0, x1, y1, r1) {
+          const sx0 = Number.isFinite(x0) ? x0 : 0;
+          const sy0 = Number.isFinite(y0) ? y0 : 0;
+          const sr0 = Number.isFinite(r0) ? Math.max(0, r0) : 0;
+          const sx1 = Number.isFinite(x1) ? x1 : 0;
+          const sy1 = Number.isFinite(y1) ? y1 : 0;
+          const sr1 = Number.isFinite(r1) ? Math.max(0, r1) : 0;
+          return activeTarget.createRadialGradient(sx0, sy0, sr0, sx1, sy1, sr1);
+        };
+      }
+
       if (prop === 'save' || prop === 'restore') {
         return function() {
           if (prop === 'save') {

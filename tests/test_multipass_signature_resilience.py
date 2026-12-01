@@ -55,6 +55,52 @@ Set inside a warm sunlit tea house bathed in morning light streaming through sho
 - **[UI_UX]** Clean top status ribbon displaying turn count and tea poise.
 """
 
+OUTRUNNER_PLATFORMER_GDD = """# OUTRUNNER // ECHOES OF AETHEL
+
+**Genre:** Cinematic Vector-Polygon Adventure Platformer
+**Engine Type:** CANVAS_2D
+**Art Direction:** Brutalist Chahi Vector Silhouette
+
+## 1. Aesthetic Direction & Color Palette
+An atmospheric nocturnal rooftop escape across brutalist megastructures.
+- **Obsidian Sky:** #070b19
+- **Cyan Rim:** #38bdf8
+- **Crimson Scarf:** #f43f5e
+- **Slate Concrete:** #1e293b
+
+## 2. Production Roadmap
+
+### Milestone v0.1.0: Brutalist Rooftop Sprint & Kinematic Runner
+- **[Gameplay]** Momentum sprinting, Coyote Time, Jump Buffer, and ledge mantling across rooftop spans.
+- **[Aesthetics]** Multi-depth parallax silhouettes, rim-lit brutalist facades, and articulated runner cloak.
+- **[UI_UX]** 2.35:1 widescreen cinematic letterbox bars (`y: 0..48` and `y: 552..600`).
+"""
+
+OUTRUNNER_AESTHETIC_TARGET = {
+    "project_title": "OUTRUNNER // ECHOES OF AETHEL",
+    "project_id": "outrunner_echoes_of_aethel",
+    "archetype": "platformer",
+    "genre": "Cinematic Vector-Polygon Adventure Platformer",
+    "visual_paradigm": "BRUTALIST_CHAHI_VECTOR_SILHOUETTE",
+    "lighting_mood": "DARK_ATMOSPHERIC",
+    "hud_layout": "2.35:1 Widescreen Letterbox Bands",
+    "playfield_viewport": {"x_min": 0, "x_max": 800, "y_min": 48, "y_max": 552},
+    "approved_palette": {
+        "obsidian_sky": "#070b19",
+        "cyan_rim": "#38bdf8",
+        "crimson_scarf": "#f43f5e",
+        "slate_concrete": "#1e293b",
+    },
+    "visual_direction": "Nocturnal brutalist skyline with stark rim lighting and articulated runner silhouette.",
+    "animation_standards": [
+        "Render articulated protagonist with Verlet scarf and high-contrast cyan rim light."
+    ],
+    "ui_ux_laws": [
+        "Confine 100% of HUD text inside the 2.35:1 letterbox bands (y: 0..48 and y: 552..600)."
+    ],
+    "source": "custom_curated",
+}
+
 
 class TestMultipassContractAndStaticHealer(unittest.TestCase):
     def test_universal_contract_explicitly_mandates_ctx_state_engine_order(self) -> None:
@@ -249,7 +295,7 @@ class TestBlueprintPlannerAestheticTargetAndCritiqueGating(unittest.TestCase):
                 }),
                 encoding="utf-8",
             )
-            outrunner_target = (REPO_ROOT / "projects" / "aesthetic_target.json").read_text(encoding="utf-8")
+            outrunner_target = json.dumps(OUTRUNNER_AESTHETIC_TARGET, indent=2)
             (ws / "projects" / "aesthetic_target.json").write_text(outrunner_target, encoding="utf-8")
 
             # Drop brand-new CHADO TACTICS GDD into inbox and bootstrap
@@ -297,14 +343,16 @@ class TestBlueprintPlannerAestheticTargetAndCritiqueGating(unittest.TestCase):
             ws = Path(tmp)
             (ws / "projects" / "inbox").mkdir(parents=True)
             (ws / "web_client" / "js").mkdir(parents=True)
-            outrunner_gdd = (REPO_ROOT / "projects" / "inbox" / "GDD.md").read_text(encoding="utf-8")
+            outrunner_gdd = OUTRUNNER_PLATFORMER_GDD
             (ws / "projects" / "inbox" / "GDD.md").write_text(outrunner_gdd, encoding="utf-8")
-            orig_target = (REPO_ROOT / "projects" / "aesthetic_target.json").read_text(encoding="utf-8")
-            (ws / "projects" / "aesthetic_target.json").write_text(orig_target, encoding="utf-8")
 
             planner = BlueprintPlanner(workspace_root=ws)
             meta = planner.extract_metadata(outrunner_gdd)
             (ws / "projects" / "active_project.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+            target_payload = dict(OUTRUNNER_AESTHETIC_TARGET, gdd_hash=meta["gdd_hash"])
+            orig_target = json.dumps(target_payload, indent=2)
+            (ws / "projects" / "aesthetic_target.json").write_text(orig_target, encoding="utf-8")
 
             # Up-to-date check must NOT overwrite matching custom OUTRUNNER target
             res = planner.check_inbox_and_bootstrap()
@@ -527,6 +575,116 @@ window.StudioEngine.registerModule("Milestone_v0_1_0", {
                 page3.close()
                 self.assertEqual(res_healed["errors"], [], res_healed["errors"])
                 self.assertEqual(res_healed["warnings"], [], res_healed["warnings"])
+            finally:
+                browser.close()
+
+    def test_headless_chromium_smart_ctx_guards_negative_and_non_finite_radii(self) -> None:
+        sync_playwright = self._require_playwright()
+
+        probe_script = """
+        <script>
+        window.__RADIUS_GUARD_PROBES__ = {
+          completedFrames: 0,
+          radialGradientValid: false,
+          nonFiniteGradientValid: false
+        };
+        window.StudioEngine.registerModule("Milestone_v0_5_0", {
+          renderWorldFloor: function(ctx, state) {
+            // Clear backdrop on base canvas
+            ctx.fillStyle = "#090d16";
+            ctx.fillRect(0, 0, 800, 600);
+
+            // Negative & non-finite arc calls (must no-op, never throw IndexSizeError)
+            ctx.beginPath();
+            ctx.arc(100, 100, -0.35, 0, Math.PI * 2);
+            ctx.arc(100, 100, 0, 0, Math.PI * 2);
+            ctx.arc(100, 100, NaN, 0, Math.PI * 2);
+            ctx.arc(100, 100, Infinity, 0, Math.PI * 2);
+            ctx.arc(100, 100, -Infinity, 0, Math.PI * 2, true);
+            ctx.fill();
+
+            // Negative & non-finite ellipse calls (must no-op, never throw IndexSizeError)
+            ctx.beginPath();
+            ctx.ellipse(100, 100, -5, 10, 0, 0, Math.PI * 2);
+            ctx.ellipse(100, 100, 10, -5, 0, 0, Math.PI * 2);
+            ctx.ellipse(100, 100, 0, 10, 0, 0, Math.PI * 2);
+            ctx.ellipse(100, 100, NaN, 10, 0, 0, Math.PI * 2);
+            ctx.ellipse(100, 100, 10, Infinity, 0, 0, Math.PI * 2, true);
+            ctx.fill();
+
+            // Negative & non-finite radial gradient calls (must clamp safely & return valid CanvasGradient)
+            const g1 = ctx.createRadialGradient(10, 10, -2, 10, 10, 20);
+            g1.addColorStop(0, "#ffffff");
+            g1.addColorStop(1, "#000000");
+            ctx.fillStyle = g1;
+            ctx.fillRect(0, 0, 40, 40);
+
+            const g2 = ctx.createRadialGradient(NaN, Infinity, -4, -Infinity, 10, NaN);
+            g2.addColorStop(0, "#38bdf8");
+            g2.addColorStop(1, "#0f172a");
+            ctx.fillStyle = g2;
+            ctx.fillRect(44, 0, 20, 20);
+
+            // Positive valid geometry must still draw normally
+            ctx.fillStyle = "#22c55e";
+            ctx.beginPath();
+            ctx.arc(200, 200, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(260, 200, 14, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            window.__RADIUS_GUARD_PROBES__.radialGradientValid = Boolean(g1 && typeof g1.addColorStop === "function");
+            window.__RADIUS_GUARD_PROBES__.nonFiniteGradientValid = Boolean(g2 && typeof g2.addColorStop === "function");
+            window.__RADIUS_GUARD_PROBES__.completedFrames++;
+          }
+        });
+        </script>
+        """
+
+        with sync_playwright() as p:
+            try:
+                browser = p.chromium.launch(headless=True)
+            except Exception as exc:
+                self.skipTest(f"Headless Chromium unavailable: {exc}")
+            try:
+                for rel in ("web_client/index_template.html", "web_client/index.html"):
+                    html = (REPO_ROOT / rel).read_text(encoding="utf-8")
+                    cleaned_lines = [
+                        line for line in html.splitlines() if '<script src="js/' not in line
+                    ]
+                    injected = "\n".join(cleaned_lines).replace("</body>", probe_script + "\n</body>", 1)
+                    page = browser.new_page(viewport={"width": 900, "height": 700})
+                    page.set_content(injected, wait_until="domcontentloaded")
+                    page.wait_for_function(
+                        "() => window.__STUDIO_TELEMETRY__ && window.__STUDIO_TELEMETRY__.frames >= 3",
+                        timeout=10000,
+                    )
+                    res = page.evaluate(
+                        """() => {
+                          const canvas = document.getElementById('gameCanvas');
+                          const rawCtx = canvas.getContext('2d');
+                          const arcPx = Array.from(rawCtx.getImageData(200, 200, 1, 1).data);
+                          const ellipsePx = Array.from(rawCtx.getImageData(260, 200, 1, 1).data);
+                          return {
+                            errors: window.__STUDIO_ERRORS__,
+                            probes: window.__RADIUS_GUARD_PROBES__,
+                            arcPx: arcPx,
+                            ellipsePx: ellipsePx
+                          };
+                        }"""
+                    )
+                    page.close()
+
+                    self.assertEqual(res["errors"], [], f"Unexpected errors in {rel}: {res['errors']}")
+                    self.assertGreaterEqual(res["probes"]["completedFrames"], 2, rel)
+                    self.assertTrue(res["probes"]["radialGradientValid"], rel)
+                    self.assertTrue(res["probes"]["nonFiniteGradientValid"], rel)
+                    # Verify positive arc/ellipse rendered solid #22c55e (rgb(34, 197, 94))
+                    self.assertGreater(res["arcPx"][1], 180, f"Positive arc did not render in {rel}: {res['arcPx']}")
+                    self.assertGreater(
+                        res["ellipsePx"][1], 180, f"Positive ellipse did not render in {rel}: {res['ellipsePx']}"
+                    )
             finally:
                 browser.close()
 

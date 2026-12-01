@@ -30,6 +30,63 @@ from tools.release_packager import ReleasePackager
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+OUTRUNNER_V1_FIXTURE_JS = """
+window.StudioEngine.registerModule("Milestone_v0_1_0", {
+  init: function(state) {
+    state.gameOver = false;
+    state.paused = false;
+    state.score = 0;
+
+    state.player.x = 180;
+    state.player.y = 320;
+    state.player.vx = 280;
+    state.player.jumpForce = -520;
+    state.player.grounded = true;
+    state.player.JumpHeld = false;
+    state.player.pose = "RUN";
+
+    state.world.platforms = [];
+    const plat = { x: 0, y: 380, w: 640, h: 220, hasAtrium: true, roofH: 96, pillars: [] };
+    state.world.platforms.push(plat);
+
+    state.world.glassPanes = [];
+    state.world.glassPanes.push({ x: 420, y: 280, w: 12, h: 90, shattered: false });
+
+    state.world.bgMountains = [];
+    state.world.bgMountains.push({ x: 0, w: 320, h: 180 });
+
+    state.world.bgMonoliths = [];
+    state.world.bgMonoliths.push({ x: 140, w: 80, h: 260, spire: true });
+
+    state.world.birds = [];
+    state.world.birds.push({ x: 220, y: 120, vx: 60, vy: -8, wingPhase: 0.4, scared: false });
+
+    state.world.dust = [];
+    state.world.dust.push({ x: 180, y: 378, vx: -20, vy: -12, life: 0.8, color: "#94a3b8" });
+  },
+  renderWorldFloor: function(ctx, state) {
+    ctx.fillStyle = "#070b19";
+    ctx.fillRect(0, 0, 800, 600);
+  }
+});
+"""
+
+OUTRUNNER_V2_FIXTURE_JS = """
+window.StudioEngine.registerModule("Milestone_v0_2_0", {
+  init: function(state) {
+    state.world.viaductSegments = [];
+    state.world.viaductSegments.push({ x: 700, y: 390, w: 180, h: 18, triggered: false });
+
+    state.world.laserGates = [];
+    state.world.laserGates.push({ x: 960, y: 260, h: 120, active: true });
+
+    state.world.debris = [];
+    state.world.debris.push({ x: 720, y: 395, vx: 15, vy: 80, life: 1.2 });
+  },
+  renderEntities: function(ctx, state) {}
+});
+"""
+
 
 def _run_git(repo: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
@@ -59,59 +116,78 @@ def _git_commit_count(repo: Path) -> int:
 
 class TestStateTreeCompiler(unittest.TestCase):
     def test_compiles_real_milestone_v0_1_0_to_deterministic_dts(self) -> None:
+        # 1. Dynamically verify determinism & invariants against the active workspace's real v0.1.0
         v1_path = REPO_ROOT / "web_client" / "js" / "milestone_v0_1_0.js"
         self.assertTrue(v1_path.exists(), "Expected real web_client/js/milestone_v0_1_0.js to exist")
 
-        compiled_a = StateTreeCompiler.compile_files([v1_path])
-        compiled_b = StateTreeCompiler.compile_files([v1_path])
+        live_a = StateTreeCompiler.compile_files([v1_path])
+        live_b = StateTreeCompiler.compile_files([v1_path])
 
-        self.assertFalse(compiled_a.used_fallback)
-        self.assertEqual(compiled_a.dts, compiled_b.dts, "Compiled state.d.ts must be byte-identical across runs")
+        self.assertFalse(live_a.used_fallback)
+        self.assertEqual(live_a.dts, live_b.dts, "Compiled state.d.ts must be byte-identical across runs")
+        self.assertIn("interface StudioState {", live_a.dts)
+        self.assertIn("world: {", live_a.dts)
+        self.assertIn("player: {", live_a.dts)
+        self.assertIn("state.world.lasers === state.world.bullets === state.world.projectiles", live_a.dts)
+        self.assertIn("state.world.asteroids === state.world.rocks === state.world.obstacles === state.world.hazards", live_a.dts)
+        self.assertIn("state.world.loot === state.world.items === state.world.drops", live_a.dts)
+        self.assertIn("state.player.health <-> state.player.shields", live_a.dts)
 
-        dts = compiled_a.dts
-        self.assertIn("interface StudioState {", dts)
-        # Top-level primitives
-        self.assertIn("gameOver: boolean;", dts)
-        self.assertIn("paused: boolean;", dts)
-        self.assertIn("score: number;", dts)
-        # Player typed properties
-        self.assertIn("x: number;", dts)
-        self.assertIn("y: number;", dts)
-        self.assertIn("vx: number;", dts)
-        self.assertIn("jumpForce: number;", dts)
-        self.assertIn("grounded: boolean;", dts)
-        self.assertIn("JumpHeld: boolean;", dts)
-        self.assertIn("pose: string;", dts)
-        # World array-of-object shapes inferred from `.push(...)` and local `const plat = { ... }`
-        self.assertIn(
-            "platforms: Array<{ h: number; hasAtrium: boolean; pillars: unknown[]; roofH: number; w: number; x: number; y: number }>;",
-            dts,
-        )
-        self.assertIn(
-            "glassPanes: Array<{ h: number; shattered: boolean; w: number; x: number; y: number }>;",
-            dts,
-        )
-        self.assertIn(
-            "bgMountains: Array<{ h: number; w: number; x: number }>;",
-            dts,
-        )
-        self.assertIn(
-            "bgMonoliths: Array<{ h: number; spire: boolean; w: number; x: number }>;",
-            dts,
-        )
-        self.assertIn(
-            "birds: Array<{ scared: boolean; vx: number; vy: number; wingPhase: number; x: number; y: number }>;",
-            dts,
-        )
-        self.assertIn(
-            "dust: Array<{ color: string; life: number; vx: number; vy: number; x: number; y: number }>;",
-            dts,
-        )
-        # Shared engine alias invariants
-        self.assertIn("state.world.lasers === state.world.bullets === state.world.projectiles", dts)
-        self.assertIn("state.world.asteroids === state.world.rocks === state.world.obstacles === state.world.hazards", dts)
-        self.assertIn("state.world.loot === state.world.items === state.world.drops", dts)
-        self.assertIn("state.player.health <-> state.player.shields", dts)
+        # 2. Verify rich platformer AST shape inference on a self-contained OUTRUNNER v0.1.0 fixture
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture_v1 = Path(tmp) / "milestone_v0_1_0.js"
+            fixture_v1.write_text(OUTRUNNER_V1_FIXTURE_JS, encoding="utf-8")
+
+            compiled_a = StateTreeCompiler.compile_files([fixture_v1])
+            compiled_b = StateTreeCompiler.compile_files([fixture_v1])
+
+            self.assertFalse(compiled_a.used_fallback)
+            self.assertEqual(compiled_a.dts, compiled_b.dts, "Compiled state.d.ts must be byte-identical across runs")
+
+            dts = compiled_a.dts
+            self.assertIn("interface StudioState {", dts)
+            # Top-level primitives
+            self.assertIn("gameOver: boolean;", dts)
+            self.assertIn("paused: boolean;", dts)
+            self.assertIn("score: number;", dts)
+            # Player typed properties
+            self.assertIn("x: number;", dts)
+            self.assertIn("y: number;", dts)
+            self.assertIn("vx: number;", dts)
+            self.assertIn("jumpForce: number;", dts)
+            self.assertIn("grounded: boolean;", dts)
+            self.assertIn("JumpHeld: boolean;", dts)
+            self.assertIn("pose: string;", dts)
+            # World array-of-object shapes inferred from `.push(...)` and local `const plat = { ... }`
+            self.assertIn(
+                "platforms: Array<{ h: number; hasAtrium: boolean; pillars: unknown[]; roofH: number; w: number; x: number; y: number }>;",
+                dts,
+            )
+            self.assertIn(
+                "glassPanes: Array<{ h: number; shattered: boolean; w: number; x: number; y: number }>;",
+                dts,
+            )
+            self.assertIn(
+                "bgMountains: Array<{ h: number; w: number; x: number }>;",
+                dts,
+            )
+            self.assertIn(
+                "bgMonoliths: Array<{ h: number; spire: boolean; w: number; x: number }>;",
+                dts,
+            )
+            self.assertIn(
+                "birds: Array<{ scared: boolean; vx: number; vy: number; wingPhase: number; x: number; y: number }>;",
+                dts,
+            )
+            self.assertIn(
+                "dust: Array<{ color: string; life: number; vx: number; vy: number; x: number; y: number }>;",
+                dts,
+            )
+            # Shared engine alias invariants
+            self.assertIn("state.world.lasers === state.world.bullets === state.world.projectiles", dts)
+            self.assertIn("state.world.asteroids === state.world.rocks === state.world.obstacles === state.world.hazards", dts)
+            self.assertIn("state.world.loot === state.world.items === state.world.drops", dts)
+            self.assertIn("state.player.health <-> state.player.shields", dts)
 
     def test_tricky_js_syntax_comments_strings_templates_regex_and_nested_objects(self) -> None:
         tricky_js = r"""
@@ -191,19 +267,34 @@ class TestStateTreeCompiler(unittest.TestCase):
         self.assertIn("bulkheads: Array<{ hp: number; id: string; shattered: boolean }>;", dts)
 
     def test_multi_milestone_additive_merging(self) -> None:
-        v1 = REPO_ROOT / "web_client" / "js" / "milestone_v0_1_0.js"
-        v2 = REPO_ROOT / "web_client" / "js" / "milestone_v0_2_0.js"
-        merged = StateTreeCompiler.compile_files([v1, v2])
+        # 1. Self-contained fixture additive merge across v0.1.0 + v0.2.0
+        with tempfile.TemporaryDirectory() as tmp:
+            v1 = Path(tmp) / "milestone_v0_1_0.js"
+            v2 = Path(tmp) / "milestone_v0_2_0.js"
+            v1.write_text(OUTRUNNER_V1_FIXTURE_JS, encoding="utf-8")
+            v2.write_text(OUTRUNNER_V2_FIXTURE_JS, encoding="utf-8")
+            merged = StateTreeCompiler.compile_files([v1, v2])
 
-        self.assertFalse(merged.used_fallback)
-        self.assertEqual(merged.sources, ["milestone_v0_1_0.js", "milestone_v0_2_0.js"])
-        # Base v0.1.0 fields retained
-        self.assertIn("platforms: Array<{", merged.dts)
-        self.assertIn("jumpForce: number;", merged.dts)
-        # Additive v0.2.0 fields merged cleanly
-        self.assertIn("viaductSegments: Array<{", merged.dts)
-        self.assertIn("laserGates: Array<{", merged.dts)
-        self.assertIn("debris: Array<{", merged.dts)
+            self.assertFalse(merged.used_fallback)
+            self.assertEqual(merged.sources, ["milestone_v0_1_0.js", "milestone_v0_2_0.js"])
+            # Base v0.1.0 fields retained
+            self.assertIn("platforms: Array<{", merged.dts)
+            self.assertIn("jumpForce: number;", merged.dts)
+            # Additive v0.2.0 fields merged cleanly
+            self.assertIn("viaductSegments: Array<{", merged.dts)
+            self.assertIn("laserGates: Array<{", merged.dts)
+            self.assertIn("debris: Array<{", merged.dts)
+
+        # 2. Game-agnostic live workspace merge check when real v0.1.0 & v0.2.0 exist
+        live_v1 = REPO_ROOT / "web_client" / "js" / "milestone_v0_1_0.js"
+        live_v2 = REPO_ROOT / "web_client" / "js" / "milestone_v0_2_0.js"
+        if live_v1.exists() and live_v2.exists():
+            merged_live_a = StateTreeCompiler.compile_files([live_v1, live_v2])
+            merged_live_b = StateTreeCompiler.compile_files([live_v1, live_v2])
+            self.assertFalse(merged_live_a.used_fallback)
+            self.assertEqual(merged_live_a.sources, ["milestone_v0_1_0.js", "milestone_v0_2_0.js"])
+            self.assertEqual(merged_live_a.dts, merged_live_b.dts)
+            self.assertIn("interface StudioState {", merged_live_a.dts)
 
     def test_clean_fallback_on_missing_or_unusual_legacy_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -227,7 +318,7 @@ class TestStateTreeCompiler(unittest.TestCase):
             (ws / "projects" / "inbox").mkdir(parents=True)
             (ws / "web_client" / "index.html").write_text("<html><body></body></html>", encoding="utf-8")
             (ws / "projects" / "inbox" / "GDD.md").write_text("# TEST RUNNER\n**Genre:** Platformer\n", encoding="utf-8")
-            shutil.copy2(REPO_ROOT / "web_client" / "js" / "milestone_v0_1_0.js", js_dir / "milestone_v0_1_0.js")
+            (js_dir / "milestone_v0_1_0.js").write_text(OUTRUNNER_V1_FIXTURE_JS, encoding="utf-8")
 
             eng = CodebaseEngineerAgent(workspace_root=ws)
             captured_prompts = []
