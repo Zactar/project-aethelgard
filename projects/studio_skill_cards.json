@@ -1,11 +1,12 @@
 {
-  "version": 6,
+  "version": 7,
   "projects_completed": [
     "Glissade: Descent of the Yeti",
     "HYPERVOID // NEON SHATTER",
     "BLACK CHALICE // DOOM OF THE UNDERWORLD",
     "TRINITAS // THE NINEFOLD LATTICE",
-    "OUTRUNNER // ECHOES OF AETHEL"
+    "OUTRUNNER // ECHOES OF AETHEL",
+    "CHADO TACTICS // THE NINE-CLASS TEA CLUB"
   ],
   "global_studio_tenets": [
     "ACTION-CONSEQUENCE GAMEPLAY LOOP: Every feature must give the player an active decision, timing challenge, or spatial hazard to react to. Never substitute passive numbers or fake telemetry for gameplay.",
@@ -14,13 +15,13 @@
     "DEFENSIVE INITIALIZATION: Initialize all custom arrays and sub-objects on `StudioEngine.state` inside `init(state)` before reading or `.push()`ing in `update()`."
   ],
   "role_skill_cards": {
-    "Executive_Producer": "Reject fragmented milestone silos and static modal screens. Mandate cohesive core-loop depth, diegetic tactile interaction, responsive viewport layouts, and seamless real-time state transitions across all milestone deliverables.",
-    "Systems": "Architect rule sets and decaying entity lifecycles through event-driven state mutations. Never poll or invoke foreign milestone methods directly; broadcast state transitions across a decoupled event bus.",
+    "Executive_Producer": "Reject fragmented milestone silos and static HUD boxes. Mandate cohesive core-loop depth, diegetic tactile interaction, responsive viewport layouts, and seamless real-time state transitions across all milestone deliverables.",
+    "Systems": "Architect rule sets and decaying entity lifecycles through event-driven state mutations. Never poll or duplicate coordinate math; broadcast state transitions across a decoupled event bus.",
     "Gameplay": "Design snappy, uninterrupted board interactions with tactile audio-visual cues. Guarantee state toggles and mutators integrate into the active phase loop cleanly without triggering abrupt hard resets.",
     "Level": "Anchor dynamic world geometry to camera viewports and procedural density curves. Never rely on arbitrary hardcoded offsets or fixed screen bounds that break across dynamic resolutions.",
     "Client": "Purge flat fillRect debug fills and decoupled canvas overlays. Render rich visual hierarchies using blend modes, localized particle pools, camera-space transforms, and smooth interpolation.",
     "Narrative": "Infuse world lore directly into kinetic environment reactions, particle disintegration, and gameplay catalysts. Completely avoid intrusive modal ledgers, text boxes, and artificial lore popups.",
-    "Codebase_Engineer": "Enforce strict module isolation, shared type interfaces, and single-source-of-truth state. Eliminate cross-module direct calls, ad-hoc arrays, and leaked keyboard listener bindings across milestones.",
+    "Codebase_Engineer": "Enforce strict module isolation, shared mathematical transforms, and single-source-of-truth state. Eliminate duplicate AudioContext instantiations, ad-hoc arrays, and leaked listener bindings across milestones.",
     "Aesthetics": "Compose shimmering motes, glyph flourishes, and starfields within a unified lighting layer. Ensure visual effects scale with game pace rather than using raw unscaled random distributions.",
     "UI_UX": "Deliver scoreboards, player verdicts, and phase indicators as non-blocking diegetic scene components. Forbid intrusive modal takeovers that obstruct the core playfield and shatter immersion."
   },
@@ -103,6 +104,22 @@
         "Hardcoded Spawning Coordinates -> Implement dynamic, aspect-ratio and velocity-aware procedural chunk generators instead of arbitrary static intervals.",
         "Primitive fillRect Visuals & HUD Clutter -> Replace flat primitive calls with diegetic shaders, composite blend operations, and integrated world-space canvas cues.",
         "Fragmented State Mutations Across Milestones -> Centralize entity lifecycles and physics properties under a single deterministic state machine rather than ad-hoc module mutations."
+      ]
+    },
+    {
+      "project": "CHADO TACTICS // THE NINE-CLASS TEA CLUB",
+      "timestamp": "2026-12-01T07:01:34.981420",
+      "metrics": {
+        "project_title": "CHADO TACTICS // THE NINE-CLASS TEA CLUB",
+        "milestone_plugins_count": 9,
+        "total_js_lines": 2691,
+        "hud_fillrect_calls": 18
+      },
+      "summary": "While the thematic atmosphere of the tea ceremony mechanics was conceptually rich, the architecture suffered from repetitive coordinate projection logic, duplicate audio context initialization, and 18 lingering HUD fillRect calls. Moving forward, tactile diegetic feedback must completely replace static HUD patches, supported by a unified spatial transform and shared sound pipeline.",
+      "mistakes_corrected": [
+        "Redundant axialToPixel calculations across plugins -> Centralize hex projection math in a shared camera/world utility service.",
+        "Decoupled AudioContext re-instantiation in isolated milestones -> Route sound synthesis through a unified, lifecycle-managed audio bus.",
+        "Over-reliance on HUD fillRect overlay elements -> Render status and spatial hazards as in-world shaders, emissive board glyphs, and particle cues."
       ]
     }
   ]
