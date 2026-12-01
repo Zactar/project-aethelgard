@@ -10,13 +10,14 @@ Features:
 
 import os
 import json
+import base64
 import logging
 import hashlib
 import time
 import urllib.request
 import urllib.error
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
 logger = logging.getLogger("Studio.LLMGateway")
 logger.propagate = False
@@ -103,12 +104,67 @@ class LLMGateway:
     def is_live(self) -> bool:
         return self.provider != "mock"
 
-    def _get_cache_key(self, system_prompt: str, user_prompt: str) -> str:
+    def _get_cache_key(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        image_bytes: Optional[bytes] = None,
+        image_mime_type: str = "image/png",
+    ) -> str:
         h = hashlib.sha256()
         h.update(self.model.encode("utf-8"))
         h.update(system_prompt.strip().encode("utf-8"))
         h.update(user_prompt.strip().encode("utf-8"))
+        if image_bytes is not None:
+            img_digest = hashlib.sha256(image_bytes).hexdigest()
+            h.update(b"\x00MULTIMODAL_IMAGE\x00")
+            h.update(image_mime_type.strip().encode("utf-8"))
+            h.update(b"\x00")
+            h.update(img_digest.encode("ascii"))
         return h.hexdigest()
+
+    def _build_payload(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.1,
+        image_bytes: Optional[bytes] = None,
+        image_mime_type: str = "image/png",
+        response_mime_type: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        is_json_request = (
+            response_mime_type == "application/json"
+            or "valid JSON" in user_prompt
+            or "JSON object" in user_prompt
+            or "JSON array" in user_prompt
+        )
+        gen_config: Dict[str, Any] = {
+            "temperature": temperature,
+            "maxOutputTokens": 8192,
+            "thinkingConfig": {"thinkingBudget": 0},
+        }
+        if response_mime_type:
+            gen_config["responseMimeType"] = response_mime_type
+        elif is_json_request:
+            gen_config["responseMimeType"] = "application/json"
+
+        user_parts: List[Dict[str, Any]] = []
+        if image_bytes is not None:
+            user_parts.append(
+                {
+                    "inline_data": {
+                        "mime_type": image_mime_type,
+                        "data": base64.b64encode(image_bytes).decode("ascii"),
+                    }
+                }
+            )
+        user_parts.append({"text": user_prompt})
+
+        return {
+            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": user_parts}],
+            "generationConfig": gen_config,
+        }
 
     def _read_cache(self, cache_key: str) -> Optional[str]:
         cache_file = self.cache_dir / f"{cache_key}.txt"
@@ -150,8 +206,21 @@ class LLMGateway:
             time.sleep(self.min_interval_seconds - elapsed)
         self.last_call_timestamp = time.time()
 
-    def complete(self, system_prompt: str, user_prompt: str, temperature: float = 0.1) -> str:
-        cache_key = self._get_cache_key(system_prompt, user_prompt)
+    def complete(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.1,
+        image_bytes: Optional[bytes] = None,
+        image_mime_type: str = "image/png",
+        response_mime_type: Optional[str] = None,
+    ) -> str:
+        cache_key = self._get_cache_key(
+            system_prompt,
+            user_prompt,
+            image_bytes=image_bytes,
+            image_mime_type=image_mime_type,
+        )
         cached_response = self._read_cache(cache_key)
         if cached_response is not None:
             ledger = self._load_ledger()
@@ -160,6 +229,10 @@ class LLMGateway:
             logger.info(f"[LLMGateway] Cache HIT [{cache_key[:8]}] (Cost: $0.00000 | Total Hits: {self.cache_hits})")
             return cached_response
 
+        if not self.is_live():
+            logger.warning("[LLMGateway] Skipping live completion (no GEMINI_API_KEY configured).")
+            return ""
+
         ledger = self._load_ledger()
         if ledger.get("total_spend_usd", 0.0) >= self.MAX_BUDGET_USD:
             logger.error(f"[Budget Circuit Breaker] Cumulative spend (${ledger['total_spend_usd']:.4f}) reached cap (${self.MAX_BUDGET_USD:.2f})!")
@@ -167,21 +240,17 @@ class LLMGateway:
 
         self._pace_requests()
 
-        is_json_request = "valid JSON" in user_prompt or "JSON object" in user_prompt or "JSON array" in user_prompt
-        gen_config = {
-            "temperature": temperature,
-            "maxOutputTokens": 8192,
-            "thinkingConfig": {"thinkingBudget": 0}
-        }
-        if is_json_request:
-            gen_config["responseMimeType"] = "application/json"
+        payload = self._build_payload(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            temperature=temperature,
+            image_bytes=image_bytes,
+            image_mime_type=image_mime_type,
+            response_mime_type=response_mime_type,
+        )
+        is_json_request = payload["generationConfig"].get("responseMimeType") == "application/json"
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.gemini_key}"
-        payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": gen_config
-        }
 
         for attempt in range(2):
             data = json.dumps(payload).encode("utf-8")
@@ -190,7 +259,8 @@ class LLMGateway:
                 with urllib.request.urlopen(req, timeout=60) as resp:
                     res_json = json.loads(resp.read().decode("utf-8"))
                     usage = res_json.get("usageMetadata", {})
-                    in_tok = usage.get("promptTokenCount", len(user_prompt) // 4)
+                    fallback_in = len(user_prompt) // 4 + (258 if image_bytes is not None else 0)
+                    in_tok = usage.get("promptTokenCount", fallback_in)
                     out_tok = usage.get("candidatesTokenCount", 0)
                     thought_tok = usage.get("thoughtsTokenCount", 0)
                     self._track_spend(in_tok, out_tok, thought_tok)
@@ -222,3 +292,22 @@ class LLMGateway:
                 break
 
         return ""
+
+    def complete_multimodal(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        image_bytes: bytes,
+        image_mime_type: str = "image/png",
+        temperature: float = 0.1,
+        response_mime_type: Optional[str] = None,
+    ) -> str:
+        """Multimodal Gemini completion sending inline_data image bytes alongside a text prompt."""
+        return self.complete(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            temperature=temperature,
+            image_bytes=image_bytes,
+            image_mime_type=image_mime_type,
+            response_mime_type=response_mime_type,
+        )
