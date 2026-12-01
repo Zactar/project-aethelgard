@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.5.0",
-  "last_updated": "2026-12-01T06:16:47.277813",
+  "active_version": "v0.6.0",
+  "last_updated": "2026-12-01T06:44:18.698068",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -142,29 +142,63 @@
       "version": "v0.5.0",
       "codename": "Operation Kenrei Mist",
       "theme": "Sensory Microclimates and Resonant Garden Elements",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_5_0-01",
           "discipline": "Systems",
           "title": "Dynamic Steam Convection currents that billow along connected hex paths from the Ro hearth, visibly carrying aromatic floral drift that alters nearby student action ranges and clears lingering rival draft chills.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-54501C.json"
         },
         {
           "deliverable_id": "DELIV-V0_5_0-02",
           "discipline": "Gameplay",
           "title": "Interactive Shishi-Odoshi (bamboo water rocker) garden fixtures that players can strike with tea scoops to trigger directional water shockwaves, tumbling encroaching rival saboteurs and repaving tatami dampness.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-C18B72.json"
         },
         {
           "deliverable_id": "DELIV-V0_5_0-03",
           "discipline": "Client",
           "title": "Diegetic tea aroma halos and vibrating gold kintsugi crack decals rendered directly on the tatami surface to signal judge anticipation spikes and tea bowl thermal decay without UI indicators.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-2DBF57.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:44:12.996104"
+    },
+    {
+      "version": "v0.6.0",
+      "codename": "Operation Kintsugi Bloom",
+      "theme": "Resonant Chawan Repair, Sweeping Tatami Slides, and Rival Mist Hazards",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_6_0-01",
+          "discipline": "Systems",
+          "title": "Diegetic Kintsugi Chawan Restoration: Cracked tea bowl hazards appearing on hex tiles after aggressive rival collisions can be mended by adjacent students spending AP, transforming damaged tiles into golden lacquer resonant paths that refund Swiftness movement costs.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_6_0-02",
+          "discipline": "Gameplay",
+          "title": "Sliding Tatami Glides and Kettle Heat Deflection: Students gain an active directional slide ability over smooth rush mats to reposition across up to 3 unobstructed hexes, kicking up bamboo chaff particles and redirecting wandering steam drafts toward judging mats.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_6_0-03",
+          "discipline": "Client",
+          "title": "Interactive Garden Torii Mist & Seasonal Ripple Canvases: Environmental fog creeping across perimeter lantern hexes distorts line-of-sight with soft-bloom mist particles, dissipating physically through student movement or thermal kettle heat ripples without floating UI meters.",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null

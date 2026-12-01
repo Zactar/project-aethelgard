@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261201-2DBF57",
+  "title": "Diegetic tea aroma halos and vibrating gold kintsugi crack decals rendered directly on the tatami surface to signal judge anticipation spikes and tea bowl thermal decay without UI indicators.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.5.0",
+  "milestone_target": "v0.5.0",
+  "milestone_tag": "v0.5.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Render animated multi-pass canvas vector aroma rings, steam splines, and golden kintsugi fracture meshes directly atop tatami tiles to diegetically convey judge cravings and bowl thermal state without text boxes.",
+  "technical_specification": "Inside the world render pass under board transforms, iterate `state.world.aromaHexes` to render concentric expanding arcs using `ctx.arc()` stroked with `matcha_emerald_accent` (#528c4e) at `alpha = intensity * (0.4 + 0.2 * Math.sin(t * 3))`. For bowls held by squad members, read `bowl.thermalDecay` (0..1); if `< 0.35`, draw branching golden lacquer fractures using `ctx.stroke()` with `warm_ember_glow` (#e07a3d) and `#d4af37` via pre-computed seed offsets. For judges with anticipation spikes (`judge.anticipation > 70`), draw pulsing 12-segment kintsugi radial halos beneath their perimeter hexes.",
+  "acceptance_criteria": [
+    "Hexes with active aroma display pulsating concentric vector rings without rectangular HUD boxes.",
+    "Thermal bowl decay below 0.35 displays gold kintsugi crack lines across the bowl token with zero off-screen text clipping."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.aromaHexes",
+      "state.world.judges",
+      "state.player.squad[].heldItem"
+    ],
+    "outputs": [
+      "state.renderer.particles",
+      "state.renderer.activeHalos"
+    ],
+    "events": [
+      "KINTSUGI_FRACTURE_RENDERED",
+      "AROMA_HALO_PULSED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Diegetic tea aroma halos and vibrating gold kintsugi crack decals rendered directly on the tatami surface to signal judge anticipation spikes and tea bowl thermal decay without UI indicators.\n\nSummary:\nRender animated multi-pass canvas vector aroma rings, steam splines, and golden kintsugi fracture meshes directly atop tatami tiles to diegetically convey judge cravings and bowl thermal state without text boxes.\n\nSpecification:\nInside the world render pass under board transforms, iterate `state.world.aromaHexes` to render concentric expanding arcs using `ctx.arc()` stroked with `matcha_emerald_accent` (#528c4e) at `alpha = intensity * (0.4 + 0.2 * Math.sin(t * 3))`. For bowls held by squad members, read `bowl.thermalDecay` (0..1); if `< 0.35`, draw branching golden lacquer fractures using `ctx.stroke()` with `warm_ember_glow` (#e07a3d) and `#d4af37` via pre-computed seed offsets. For judges with anticipation spikes (`judge.anticipation > 70`), draw pulsing 12-segment kintsugi radial halos beneath their perimeter hexes.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105820.0502467,
+  "payload_diff": {
+    "title": "Diegetic tea aroma halos and vibrating gold kintsugi crack decals rendered directly on the tatami surface to signal judge anticipation spikes and tea bowl thermal decay without UI indicators.",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.5.0",
+    "milestone_tag": "v0.5.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Render animated multi-pass canvas vector aroma rings, steam splines, and golden kintsugi fracture meshes directly atop tatami tiles to diegetically convey judge cravings and bowl thermal state without text boxes.",
+    "technical_specification": "Inside the world render pass under board transforms, iterate `state.world.aromaHexes` to render concentric expanding arcs using `ctx.arc()` stroked with `matcha_emerald_accent` (#528c4e) at `alpha = intensity * (0.4 + 0.2 * Math.sin(t * 3))`. For bowls held by squad members, read `bowl.thermalDecay` (0..1); if `< 0.35`, draw branching golden lacquer fractures using `ctx.stroke()` with `warm_ember_glow` (#e07a3d) and `#d4af37` via pre-computed seed offsets. For judges with anticipation spikes (`judge.anticipation > 70`), draw pulsing 12-segment kintsugi radial halos beneath their perimeter hexes.",
+    "acceptance_criteria": [
+      "Hexes with active aroma display pulsating concentric vector rings without rectangular HUD boxes.",
+      "Thermal bowl decay below 0.35 displays gold kintsugi crack lines across the bowl token with zero off-screen text clipping."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.aromaHexes",
+        "state.world.judges",
+        "state.player.squad[].heldItem"
+      ],
+      "outputs": [
+        "state.renderer.particles",
+        "state.renderer.activeHalos"
+      ],
+      "events": [
+        "KINTSUGI_FRACTURE_RENDERED",
+        "AROMA_HALO_PULSED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

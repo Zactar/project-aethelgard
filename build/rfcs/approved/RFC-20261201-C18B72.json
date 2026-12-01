@@ -1,0 +1,69 @@
+{
+  "rfc_id": "RFC-20261201-C18B72",
+  "title": "Interactive Shishi-Odoshi (bamboo water rocker) garden fixtures that players can strike with tea scoops to trigger directional water shockwaves, tumbling encroaching rival saboteurs and repaving tatami dampness.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.5.0",
+  "milestone_target": "v0.5.0",
+  "milestone_tag": "v0.5.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Allow students adjacent to Shishi-Odoshi perimeter hexes to strike them via tea scoop actions, triggering directional 3-hex water clacks that knock back rival saboteurs and hydrate tatami.",
+  "technical_specification": "Register garden fixture objects in `state.world.fixtures` with `{ q, r, facingDir, ready: true, fillTimer: 0 }`. When a student targets an adjacent Shishi-Odoshi with `SCOOP_STRIKE`, set `fixture.ready = false` and compute a 3-hex directional ray along `facingDir`. Saboteur units (`state.world.rivals[]`) within this ray are pushed 1 hex backward (`q += dir.q`, `r += dir.r`); if obstructed, they are stunned (`rival.stunnedTurns = 1`). Concurrently, tag targeted hexes in `state.world.dampTatami[hexKey] = 3` (turns). Ticking logic increments `fillTimer` by +1 per round, resetting `ready = true` at 2 rounds.",
+  "acceptance_criteria": [
+    "Striking a ready fixture launches a 3-hex shockwave matching facingDir.",
+    "Rival units in the wave path are pushed back 1 hex or stunned on collision, applying dampness to the tatami."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.pointer",
+      "state.world.fixtures",
+      "state.player.selectedStudent"
+    ],
+    "outputs": [
+      "state.world.fixtures[].ready",
+      "state.world.rivals[].stunnedTurns",
+      "state.world.dampTatami"
+    ],
+    "events": [
+      "SHISHI_ODOSHI_TRIGGERED",
+      "RIVAL_DISRUPTED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Interactive Shishi-Odoshi (bamboo water rocker) garden fixtures that players can strike with tea scoops to trigger directional water shockwaves, tumbling encroaching rival saboteurs and repaving tatami dampness.\n\nSummary:\nAllow students adjacent to Shishi-Odoshi perimeter hexes to strike them via tea scoop actions, triggering directional 3-hex water clacks that knock back rival saboteurs and hydrate tatami.\n\nSpecification:\nRegister garden fixture objects in `state.world.fixtures` with `{ q, r, facingDir, ready: true, fillTimer: 0 }`. When a student targets an adjacent Shishi-Odoshi with `SCOOP_STRIKE`, set `fixture.ready = false` and compute a 3-hex directional ray along `facingDir`. Saboteur units (`state.world.rivals[]`) within this ray are pushed 1 hex backward (`q += dir.q`, `r += dir.r`); if obstructed, they are stunned (`rival.stunnedTurns = 1`). Concurrently, tag targeted hexes in `state.world.dampTatami[hexKey] = 3` (turns). Ticking logic increments `fillTimer` by +1 per round, resetting `ready = true` at 2 rounds.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105820.049918,
+  "payload_diff": {
+    "title": "Interactive Shishi-Odoshi (bamboo water rocker) garden fixtures that players can strike with tea scoops to trigger directional water shockwaves, tumbling encroaching rival saboteurs and repaving tatami dampness.",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.5.0",
+    "milestone_tag": "v0.5.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Allow students adjacent to Shishi-Odoshi perimeter hexes to strike them via tea scoop actions, triggering directional 3-hex water clacks that knock back rival saboteurs and hydrate tatami.",
+    "technical_specification": "Register garden fixture objects in `state.world.fixtures` with `{ q, r, facingDir, ready: true, fillTimer: 0 }`. When a student targets an adjacent Shishi-Odoshi with `SCOOP_STRIKE`, set `fixture.ready = false` and compute a 3-hex directional ray along `facingDir`. Saboteur units (`state.world.rivals[]`) within this ray are pushed 1 hex backward (`q += dir.q`, `r += dir.r`); if obstructed, they are stunned (`rival.stunnedTurns = 1`). Concurrently, tag targeted hexes in `state.world.dampTatami[hexKey] = 3` (turns). Ticking logic increments `fillTimer` by +1 per round, resetting `ready = true` at 2 rounds.",
+    "acceptance_criteria": [
+      "Striking a ready fixture launches a 3-hex shockwave matching facingDir.",
+      "Rival units in the wave path are pushed back 1 hex or stunned on collision, applying dampness to the tatami."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.pointer",
+        "state.world.fixtures",
+        "state.player.selectedStudent"
+      ],
+      "outputs": [
+        "state.world.fixtures[].ready",
+        "state.world.rivals[].stunnedTurns",
+        "state.world.dampTatami"
+      ],
+      "events": [
+        "SHISHI_ODOSHI_TRIGGERED",
+        "RIVAL_DISRUPTED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

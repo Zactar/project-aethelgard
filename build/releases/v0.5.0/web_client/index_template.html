@@ -46,19 +46,54 @@
 
   <script>
   // =========================================================================
-  // PROJECT AETHELGARD: UNIVERSAL MICROKERNEL v3.0
+  // PROJECT AETHELGARD: UNIVERSAL MICROKERNEL v10.0
   // - 2-Canvas Z-Layer Modal Compositor (_baseCanvas + _modalCanvas)
+  // - Declarative Multi-Pass Scene Graph API (renderSky..renderModal) + Legacy Compat
+  // - Studio v9.5 Runtime Error & Behavioral Telemetry Hooks (__STUDIO_TELEMETRY__)
   // - Shared-Reference Array Aliasing (lasers/bullets, obstacles/asteroids)
   // - Bidirectional Health/Shields/Wipeouts Sync & Velocity Clamping
   // - Automatic Screen-Shake Damping & HUD Float Rounding
   // =========================================================================
   window.__STUDIO_ERRORS__ = [];
-  window.__COMPAT_REPORT__ = { warnings: [], activeOwnerModal: null, modulesLoaded: [] };
+  window.__COMPAT_REPORT__ = {
+    warnings: [],
+    activeOwnerModal: null,
+    modulesLoaded: [],
+    declarativePasses: {}
+  };
+  window.__STUDIO_TELEMETRY__ = {
+    frames: 0,
+    fps: 0,
+    avgDtMs: 16.67,
+    minDtMs: 0,
+    maxDtMs: 0,
+    dtSamples: [],
+    canvasWidth: 800,
+    canvasHeight: 600,
+    canvasMounted: true,
+    activeFrames: 0,
+    visibleFrames: 0,
+    activeVisibleFrames: 0,
+    lastFramePasses: [],
+    player: {
+      present: true,
+      x: 400, y: 300,
+      screenX: 400, screenY: 300,
+      width: 24, height: 24,
+      visible: true,
+      bbox: { left: 388, top: 288, right: 412, bottom: 312 }
+    }
+  };
 
-  window.onerror = function(msg, url, line) {
-    window.__STUDIO_ERRORS__.push({ source: url || 'global', msg: String(msg), line: line });
+  window.onerror = function(msg, url, line, col) {
+    window.__STUDIO_ERRORS__.push({ source: url || 'global', msg: String(msg), line: line, col: col });
     return false;
   };
+  window.addEventListener('unhandledrejection', function(event) {
+    const reason = event && event.reason;
+    const msg = (reason && reason.message) ? String(reason.message) : String(reason);
+    window.__STUDIO_ERRORS__.push({ source: 'unhandledrejection', msg: msg });
+  });
 
   const _baseCanvas = document.getElementById('gameCanvas');
   const _baseCtx = _baseCanvas.getContext('2d');
@@ -70,6 +105,54 @@
   let _currentModName = '';
   let _inModalPass = false;
   let _modalOwnerThisFrame = 'BOOT_HOLD';
+  let _hookSaveDepth = 0;
+
+  function _recordStudioError(source, msg) {
+    const text = String(msg || 'Unknown error');
+    for (let i = 0; i < window.__STUDIO_ERRORS__.length; i++) {
+      const existing = window.__STUDIO_ERRORS__[i];
+      if (existing && existing.source === source && existing.msg === text) {
+        existing.count = (existing.count || 1) + 1;
+        return;
+      }
+    }
+    if (window.__STUDIO_ERRORS__.length < 10) {
+      window.__STUDIO_ERRORS__.push({ source: source, msg: text, count: 1 });
+    }
+  }
+
+  function _inspectRenderHookSignature(fn, sourceLabel) {
+    if (typeof fn !== 'function') return '';
+    let src = '';
+    try { src = Function.prototype.toString.call(fn); } catch (e) { return ''; }
+    src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').trim();
+    let rawParams = null;
+    const singleArrow = src.match(/^(?:async\s+)?([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=>/);
+    if (singleArrow) {
+      rawParams = singleArrow[1].trim();
+    } else {
+      const parenMatch = src.match(/^(?:async\s+)?(?:function(?:\s+[a-zA-Z_$][a-zA-Z0-9_$]*)?\s*)?(?:[a-zA-Z_$][a-zA-Z0-9_$]*\s*)?\(([^)]*)\)/);
+      if (parenMatch) rawParams = parenMatch[1].trim();
+    }
+    if (!rawParams) return '';
+    const params = rawParams.split(',').map(p => p.split('=')[0].trim().toLowerCase()).filter(Boolean);
+    if (params.length === 0 || params[0].startsWith('...')) return '';
+    const CTX_SET = { ctx: 1, context: 1, c: 1, g: 1, canvasctx: 1, ctx2d: 1, renderingcontext: 1, _ctx: 1 };
+    const STATE_SET = { state: 1, st: 1, s: 1, gamestate: 1, gs: 1, appstate: 1, _state: 1 };
+    const BAD_SINGLE = { state: 1, st: 1, gamestate: 1, gs: 1, appstate: 1, dt: 1, delta: 1, deltatime: 1, engine: 1, eng: 1 };
+    let hint = '';
+    if (params.length === 1 && BAD_SINGLE[params[0]]) {
+      hint = 'signature (' + params.join(', ') + ') binds arg #1 to ctx; expected (ctx, state, engine)';
+    } else if (params.length >= 2 && STATE_SET[params[0]] && CTX_SET[params[1]]) {
+      hint = 'swapped signature (' + params.join(', ') + '); expected (ctx, state, engine)';
+    } else if (params[0] === 'dt' || params[0] === 'delta' || params[0] === 'deltatime' || params[0] === 'engine' || params[0] === 'eng') {
+      hint = 'invalid signature (' + params.join(', ') + '); expected (ctx, state, engine)';
+    }
+    if (hint && window.__COMPAT_REPORT__ && window.__COMPAT_REPORT__.warnings) {
+      window.__COMPAT_REPORT__.warnings.push('[SIGNATURE] ' + sourceLabel + ': ' + hint);
+    }
+    return hint;
+  }
 
   const MODAL_KEYWORDS = [
     'SELECT ', 'CHOOSE ', 'CONTENDER', 'CONFIG', 'PROTOCOL', 'VERDICT', 'UPGRADE', 'DRAFT', 'REFUGE', 'SHELTER',
@@ -142,10 +225,49 @@
         };
       }
 
+      if (prop === 'arc') {
+        return function(x, y, radius, startAngle, endAngle, counterclockwise) {
+          if (_inModalPass === 'SUPPRESSED') return;
+          if (!Number.isFinite(radius) || radius <= 0) return;
+          return counterclockwise !== undefined
+            ? activeTarget.arc(x, y, radius, startAngle, endAngle, counterclockwise)
+            : activeTarget.arc(x, y, radius, startAngle, endAngle);
+        };
+      }
+
+      if (prop === 'ellipse') {
+        return function(x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise) {
+          if (_inModalPass === 'SUPPRESSED') return;
+          if (!Number.isFinite(radiusX) || !Number.isFinite(radiusY) || radiusX <= 0 || radiusY <= 0) return;
+          return counterclockwise !== undefined
+            ? activeTarget.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
+            : activeTarget.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle);
+        };
+      }
+
+      if (prop === 'createRadialGradient') {
+        return function(x0, y0, r0, x1, y1, r1) {
+          const sx0 = Number.isFinite(x0) ? x0 : 0;
+          const sy0 = Number.isFinite(y0) ? y0 : 0;
+          const sr0 = Number.isFinite(r0) ? Math.max(0, r0) : 0;
+          const sx1 = Number.isFinite(x1) ? x1 : 0;
+          const sy1 = Number.isFinite(y1) ? y1 : 0;
+          const sr1 = Number.isFinite(r1) ? Math.max(0, r1) : 0;
+          return activeTarget.createRadialGradient(sx0, sy0, sr0, sx1, sy1, sr1);
+        };
+      }
+
       if (prop === 'save' || prop === 'restore') {
         return function() {
-          target[prop]();
-          _modalCtx[prop]();
+          if (prop === 'save') {
+            _hookSaveDepth++;
+            target.save();
+            _modalCtx.save();
+          } else if (_hookSaveDepth > 0) {
+            _hookSaveDepth--;
+            target.restore();
+            _modalCtx.restore();
+          }
         };
       }
       const val = activeTarget[prop];
@@ -169,11 +291,37 @@
   const _sharedRooms = [];
   const _sharedProps = [];
 
+  const STUDIO_RENDER_PASS_ORDER = [
+    'renderSky',
+    'renderParallax',
+    'renderWorldFloor',
+    'renderEntities',
+    'renderLighting',
+    'renderForeground',
+    'renderHUD',
+    'renderModal'
+  ];
+
   window.StudioEngine = {
     canvas: _baseCanvas,
     ctx: _smartCtx,
     modules: {},
-    hooks: { update: [], render: [] },
+    renderPassOrder: STUDIO_RENDER_PASS_ORDER.slice(),
+    hooks: {
+      update: [],
+      render: [],
+      postWorld: null,
+      passes: {
+        renderSky: [],
+        renderParallax: [],
+        renderWorldFloor: [],
+        renderEntities: [],
+        renderLighting: [],
+        renderForeground: [],
+        renderHUD: [],
+        renderModal: []
+      }
+    },
     events: {},
 
     state: {
@@ -239,7 +387,7 @@
 
       // 1. Flat-Shaded Chahi Polygon with Multi-Edge Specular Rim Lighting
       drawChahiPolygon: function(ctx, pts, fillStyle, rimColor, rimWidth) {
-        if (!pts || pts.length < 3) return;
+        if (!ctx || typeof ctx.save !== 'function' || !pts || pts.length < 3) return;
         ctx.save();
         ctx.fillStyle = fillStyle || '#131c31';
         ctx.beginPath();
@@ -311,6 +459,7 @@
 
       // 3. 12-Joint Rotoscoped Runner v8.0 (Sculpted Anatomical Polygons + Filled Ribbon Cloak + Ground Shadow)
       drawArticulatedRunner: function(ctx, x, y, stateName, animPhase, vx, vy, opts) {
+        if (!ctx || typeof ctx.save !== 'function') return;
         opts = opts || {};
         const suitCol = opts.suitColor || '#f1f5f9';
         const backLimbCol = opts.shadowColor || '#475569';
@@ -330,20 +479,35 @@
           ctx.fill();
         }
 
-        // Update & Render 8-Node Filled Polygonal Verlet Ribbon Scarf/Cloak
+        // Update & Render 8-Node Filled Polygonal Verlet Ribbon Scarf/Cloak (Studio v9.0 Local-Space Hardened)
         const nodes = this.scarfNodes;
-        const neckWorldX = x + 2 * scale, neckWorldY = y - 25 * scale;
-        nodes[0].x = neckWorldX;
-        nodes[0].y = neckWorldY;
-        const windX = -Math.max(130, vx || 280) * 0.038;
-        for (let i = 1; i < nodes.length; i++) {
-          const prev = nodes[i - 1], cur = nodes[i];
-          const wave = Math.sin(animPhase * 2.4 - i * 0.65) * (2.2 + i * 0.45);
-          cur.x += (prev.x + windX - cur.x) * 0.52;
-          cur.y += (prev.y + (vy || 0) * 0.014 + wave - cur.y) * 0.52;
+        const skipClothUpdate = Boolean(opts.isAfterimage) || (ctx.globalAlpha < 0.85);
+        const maxSegLen = 5.5;
+        if (!this._localScarfInit) {
+          for (let i = 0; i < nodes.length; i++) {
+            nodes[i].x = 2 - i * 4.2;
+            nodes[i].y = -25;
+          }
+          this._localScarfInit = true;
+        }
+        nodes[0].x = 2;
+        nodes[0].y = -25;
+        if (!skipClothUpdate) {
+          const windX = -Math.min(5.2, Math.max(2.6, (vx || 280) * 0.014));
+          for (let i = 1; i < nodes.length; i++) {
+            const prev = nodes[i - 1], cur = nodes[i];
+            const wave = Math.sin(animPhase * 2.4 - i * 0.65) * (1.8 + i * 0.35);
+            cur.x += (prev.x + windX - cur.x) * 0.52;
+            cur.y += (prev.y + Math.max(-4, Math.min(4, (vy || 0) * 0.012)) + wave - cur.y) * 0.52;
+            const dx = cur.x - prev.x, dy = cur.y - prev.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            if (dist > maxSegLen) {
+              cur.x = prev.x + (dx / dist) * maxSegLen;
+              cur.y = prev.y + (dy / dist) * maxSegLen;
+            }
+          }
         }
         ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = scarfCol;
         ctx.beginPath();
         for (let i = 0; i < nodes.length; i++) {
@@ -450,6 +614,7 @@
 
       // 4. Intricate Chahi / Canabalt Brutalist Citadel Facade (Buttresses, Trusses, Rooftop Spires & Windows)
       drawBrutalistStructure: function(ctx, sx, y, w, h, hasAtrium, roofH, rimCol) {
+        if (!ctx || typeof ctx.save !== 'function') return;
         rimCol = rimCol || '#38bdf8';
         ctx.save();
 
@@ -527,6 +692,7 @@
 
       // 5. Cantilevered Steel-Truss Viaduct Span (Replaces hollow strokeRect boxes!)
       drawTrussViaduct: function(ctx, sx, y, w, h, triggered) {
+        if (!ctx || typeof ctx.save !== 'function') return;
         ctx.save();
         const topCol = triggered ? '#fb923c' : '#38bdf8';
         ctx.fillStyle = triggered ? '#1e1b2e' : '#0f172a';
@@ -549,6 +715,7 @@
 
       // 6. Articulated Biomechanical War-Strider (Replaces 2-line stick tripods!)
       drawBiomechanicalStrider: function(ctx, sx, headY, phase, beamAngle) {
+        if (!ctx || typeof ctx.save !== 'function') return;
         ctx.save();
         // Faceted Armored Carapace Head
         this.drawChahiPolygon(
@@ -605,8 +772,20 @@
 
       // 7. 5th Depth Plane: Fast-Scrolling (1.35x) Foreground Silhouette Girders & Cables
       drawForegroundSilhouettePass: function(ctx, cameraX) {
+        if (!ctx || typeof ctx.save !== 'function') {
+          if (typeof ctx === 'number' && cameraX === undefined) {
+            cameraX = ctx;
+            ctx = _smartCtx;
+            if (window.__COMPAT_REPORT__ && window.__COMPAT_REPORT__.warnings && window.__COMPAT_REPORT__.warnings.length < 32) {
+              window.__COMPAT_REPORT__.warnings.push('[ASSETS] drawForegroundSilhouettePass called without ctx; auto-bound _smartCtx.');
+            }
+          } else {
+            return;
+          }
+        }
+        const safeCam = Number.isFinite(cameraX) ? cameraX : 0;
         ctx.save();
-        const fgCam = cameraX * 1.38;
+        const fgCam = safeCam * 1.38;
         ctx.fillStyle = '#03060e';
         for (let i = 0; i < 4; i++) {
           const gx = ((i * 650 - fgCam) % 2600 + 2600) % 2600 - 300;
@@ -632,7 +811,7 @@
       const listeners = this.events[eventName] || [];
       for (let i = 0; i < listeners.length; i++) {
         try { listeners[i](payload, this.state); }
-        catch (e) { window.__STUDIO_ERRORS__.push({ source: 'event:' + eventName, msg: e.message }); }
+        catch (e) { _recordStudioError('event:' + eventName, (e && e.message) ? e.message : e); }
       }
     },
 
@@ -644,11 +823,43 @@
         this.hooks.update.push({ name: name, ref: moduleDef, fn: moduleDef.update.bind(moduleDef) });
       }
       if (typeof moduleDef.render === 'function') {
-        this.hooks.render.push({ name: name, ref: moduleDef, fn: moduleDef.render.bind(moduleDef) });
+        const renderHint = _inspectRenderHookSignature(moduleDef.render, name + '.render');
+        this.hooks.render.push({
+          name: name,
+          ref: moduleDef,
+          fn: moduleDef.render.bind(moduleDef),
+          sigHint: renderHint
+        });
+      }
+      if (name === 'Milestone_v0_1_0' && typeof moduleDef.renderPostWorldPass === 'function') {
+        const postHint = _inspectRenderHookSignature(moduleDef.renderPostWorldPass, name + '.renderPostWorldPass');
+        this.hooks.postWorld = {
+          name: name,
+          ref: moduleDef,
+          fn: moduleDef.renderPostWorldPass.bind(moduleDef),
+          sigHint: postHint
+        };
+      }
+      for (let i = 0; i < this.renderPassOrder.length; i++) {
+        const passName = this.renderPassOrder[i];
+        if (typeof moduleDef[passName] === 'function') {
+          const passHint = _inspectRenderHookSignature(moduleDef[passName], name + '.' + passName);
+          this.hooks.passes[passName].push({
+            name: name,
+            pass: passName,
+            ref: moduleDef,
+            fn: moduleDef[passName].bind(moduleDef),
+            sigHint: passHint
+          });
+          if (!window.__COMPAT_REPORT__.declarativePasses[passName]) {
+            window.__COMPAT_REPORT__.declarativePasses[passName] = [];
+          }
+          window.__COMPAT_REPORT__.declarativePasses[passName].push(name);
+        }
       }
       if (typeof moduleDef.init === 'function') {
         try { moduleDef.init(this.state, this); }
-        catch (e) { window.__STUDIO_ERRORS__.push({ source: name + '.init', msg: e.message }); }
+        catch (e) { _recordStudioError(name + '.init', (e && e.message) ? e.message : e); }
       }
     }
   };
@@ -703,7 +914,8 @@
   (function runMicrokernel() {
     let lastTime = performance.now();
     function tick(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const rawDtMs = now - lastTime;
+      const dt = Math.min(Math.max(rawDtMs, 0) / 1000, 0.05);
       lastTime = now;
       const engine = window.StudioEngine;
       const state = engine.state;
@@ -779,51 +991,102 @@
         if (_modalOwnerThisFrame && h.name !== _modalOwnerThisFrame && h.name !== 'Milestone_v0_1_0') continue;
         try { h.fn(dt, state, engine); }
         catch (e) {
-          if (window.__STUDIO_ERRORS__.length < 10) {
-            window.__STUDIO_ERRORS__.push({ source: h.name + '.update', msg: e.message });
-          }
+          _recordStudioError(h.name + '.update', (e && e.message) ? e.message : e);
         }
       }
 
-      // 2. Render Phase (2-Canvas Z-Compositor)
+      // 2. Render Phase (Studio v10.0 Declarative Multi-Pass Scene Graph + 2-Canvas Z-Compositor)
       _modalCtx.clearRect(0, 0, 800, 600);
       _modalOwnerThisFrame = null;
 
-      if (engine.hooks.render.length === 0) {
+      const _executedPasses = [];
+      let _hasDeclarativePass = false;
+      for (let i = 0; i < engine.renderPassOrder.length; i++) {
+        if (engine.hooks.passes[engine.renderPassOrder[i]].length > 0) {
+          _hasDeclarativePass = true;
+          break;
+        }
+      }
+      const _hasAnyRenderHook = engine.hooks.render.length > 0 || _hasDeclarativePass;
+
+      function _invokeRenderHook(h, sourceLabel, resetTransform) {
+        _currentModName = h.name;
+        _inModalPass = false;
+        _hookSaveDepth = 0;
+        _baseCtx.save();
+        _modalCtx.save();
+        if (resetTransform) {
+          _baseCtx.setTransform(1, 0, 0, 1, 0, 0);
+          _modalCtx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+        _baseCtx.textAlign = 'left';
+        _baseCtx.textBaseline = 'alphabetic';
+        _baseCtx.globalAlpha = 1.0;
+        _baseCtx.shadowBlur = 0;
+        try {
+          h.fn(_smartCtx, state, engine);
+        } catch (e) {
+          const baseMsg = (e && e.message) ? String(e.message) : String(e);
+          const fullMsg = h.sigHint ? (baseMsg + ' [hint: ' + h.sigHint + ']') : baseMsg;
+          _recordStudioError(sourceLabel, fullMsg);
+        } finally {
+          while (_hookSaveDepth > 0) {
+            _hookSaveDepth--;
+            _modalCtx.restore();
+            _baseCtx.restore();
+          }
+          _inModalPass = false;
+          _modalCtx.restore();
+          _baseCtx.restore();
+        }
+      }
+
+      function _runDeclarativePass(passName, resetTransform) {
+        const list = engine.hooks.passes[passName];
+        if (!list || list.length === 0) return;
+        for (let i = 0; i < list.length; i++) {
+          const h = list[i];
+          _executedPasses.push(h.name + ':' + passName);
+          _invokeRenderHook(h, h.name + '.' + passName, resetTransform);
+        }
+      }
+
+      if (!_hasAnyRenderHook) {
         _baseCtx.fillStyle = '#090d16';
         _baseCtx.fillRect(0, 0, 800, 600);
         _baseCtx.fillStyle = '#38bdf8';
         _baseCtx.font = 'bold 20px monospace';
         _baseCtx.textAlign = 'center';
-        _baseCtx.fillText('AETHELGARD UNIVERSAL MICROKERNEL v6.0 ONLINE', 400, 280);
+        _baseCtx.fillText('AETHELGARD UNIVERSAL MICROKERNEL v10.0 ONLINE', 400, 280);
       } else {
+        // Pre-world declarative passes
+        _runDeclarativePass('renderSky', false);
+        _runDeclarativePass('renderParallax', false);
+        _runDeclarativePass('renderWorldFloor', false);
+
+        // Legacy render(ctx, state, engine) pass (100% backward compatible with v0.1.0..v0.5.0)
         for (let i = 0; i < engine.hooks.render.length; i++) {
           const h = engine.hooks.render[i];
-          _currentModName = h.name;
-          _inModalPass = false;
-          _baseCtx.save();
-          _modalCtx.save();
-          _baseCtx.textAlign = 'left';
-          _baseCtx.textBaseline = 'alphabetic';
-          _baseCtx.globalAlpha = 1.0;
-          _baseCtx.shadowBlur = 0;
-          try { h.fn(_smartCtx, state, engine); }
-          catch (e) {
-            if (window.__STUDIO_ERRORS__.length < 10) {
-              window.__STUDIO_ERRORS__.push({ source: h.name + '.render', msg: e.message });
-            }
-          }
-          _modalCtx.restore();
-          _baseCtx.restore();
+          _executedPasses.push(h.name + ':render');
+          _invokeRenderHook(h, h.name + '.render', false);
         }
-        // Studio v4.0 Scene-Graph Post-Pass: Render Articulated Actors, Torchlight Vignette, HUD, Minimap & Tooltips ABOVE all plugin floor props!
+
+        // World-space actor, lighting & foreground declarative passes
+        _runDeclarativePass('renderEntities', false);
+        _runDeclarativePass('renderLighting', false);
+        _runDeclarativePass('renderForeground', false);
+
+        // Legacy Studio v4.0 Scene-Graph Post-Pass (Articulated Actors, Silhouettes & Letterbox HUD)
         const m1 = engine.modules['Milestone_v0_1_0'];
         if (m1 && typeof m1.renderPostWorldPass === 'function') {
-          _currentModName = 'Milestone_v0_1_0';
-          _inModalPass = false;
-          _baseCtx.save();
-          try { m1.renderPostWorldPass(_smartCtx, state, engine); } catch (e) {}
-          _baseCtx.restore();
+          _executedPasses.push('Milestone_v0_1_0:renderPostWorldPass');
+          const postHook = engine.hooks.postWorld || (engine.hooks.postWorld = {
+            name: 'Milestone_v0_1_0',
+            ref: m1,
+            fn: m1.renderPostWorldPass.bind(m1),
+            sigHint: _inspectRenderHookSignature(m1.renderPostWorldPass, 'Milestone_v0_1_0.renderPostWorldPass')
+          });
+          _invokeRenderHook(postHook, 'Milestone_v0_1_0.renderPostWorldPass', false);
         }
         const m6 = engine.modules['Milestone_v0_6_0'];
         if (m6 && typeof m6._drawTopTooltip === 'function' && !state.paused && !state.gameOver) {
@@ -831,6 +1094,10 @@
           try { m6._drawTopTooltip(_baseCtx, state); } catch (e) {}
           _baseCtx.restore();
         }
+
+        // Screen-space declarative HUD & Modal passes (guaranteed steady identity transform)
+        _runDeclarativePass('renderHUD', true);
+        _runDeclarativePass('renderModal', true);
 
         if (_modalOwnerThisFrame) {
           _baseCtx.drawImage(_modalCanvas, 0, 0);
@@ -853,6 +1120,73 @@
         _baseCtx.fillText(`[PLUGIN FAULT ISOLATED] ${err.source}: ${err.msg}`, 32, 558);
         _baseCtx.fillText(`Active Modules: ${Object.keys(engine.modules).length} | Faults Caught: ${window.__STUDIO_ERRORS__.length}`, 32, 575);
         _baseCtx.restore();
+      }
+
+      // Studio v9.5 Behavioral & Frame-Timing Telemetry Update
+      const tel = window.__STUDIO_TELEMETRY__;
+      tel.frames++;
+      tel.canvasMounted = Boolean(_baseCanvas && document.body.contains(_baseCanvas));
+      tel.canvasWidth = _baseCanvas ? _baseCanvas.width : 0;
+      tel.canvasHeight = _baseCanvas ? _baseCanvas.height : 0;
+      tel.lastFramePasses = _executedPasses;
+
+      if (tel.frames > 1 && Number.isFinite(rawDtMs) && rawDtMs > 0) {
+        tel.dtSamples.push(rawDtMs);
+        if (tel.dtSamples.length > 120) tel.dtSamples.shift();
+        let sumDt = 0;
+        let minDt = tel.dtSamples[0];
+        let maxDt = tel.dtSamples[0];
+        for (let i = 0; i < tel.dtSamples.length; i++) {
+          const s = tel.dtSamples[i];
+          sumDt += s;
+          if (s < minDt) minDt = s;
+          if (s > maxDt) maxDt = s;
+        }
+        tel.avgDtMs = sumDt / tel.dtSamples.length;
+        tel.minDtMs = minDt;
+        tel.maxDtMs = maxDt;
+        tel.fps = tel.avgDtMs > 0 ? (1000 / tel.avgDtMs) : 0;
+      }
+
+      const p = state.player;
+      const w = state.world || {};
+      const playerPresent = Boolean(p && typeof p === 'object' && Number.isFinite(p.x) && Number.isFinite(p.y));
+      if (playerPresent) {
+        const camX = Number.isFinite(w.cameraX) ? w.cameraX : 0;
+        const camY = Number.isFinite(w.cameraY) ? w.cameraY : 0;
+        const pw = (typeof p.width === 'number' && p.width > 0) ? p.width : 24;
+        const ph = (typeof p.height === 'number' && p.height > 0) ? p.height : 24;
+        const sx = p.x - camX;
+        const sy = p.y - camY;
+        const left = sx - pw * 0.5;
+        const right = sx + pw * 0.5;
+        const top = sy - ph;
+        const bottom = sy + ph * 0.5;
+        const visible = Number.isFinite(sx) && Number.isFinite(sy) &&
+          right >= 0 && left <= tel.canvasWidth &&
+          bottom >= 0 && top <= tel.canvasHeight;
+        tel.player = {
+          present: true,
+          x: p.x, y: p.y,
+          screenX: sx, screenY: sy,
+          width: pw, height: ph,
+          visible: visible,
+          bbox: { left: left, top: top, right: right, bottom: bottom }
+        };
+        if (visible) tel.visibleFrames++;
+        if (!state.paused && !state.gameOver) {
+          tel.activeFrames++;
+          if (visible) tel.activeVisibleFrames++;
+        }
+      } else {
+        tel.player = {
+          present: false,
+          x: null, y: null,
+          screenX: null, screenY: null,
+          width: 0, height: 0,
+          visible: false,
+          bbox: null
+        };
       }
 
       state.pointer.clicked = false;

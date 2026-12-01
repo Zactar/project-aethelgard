@@ -1,281 +1,260 @@
 // Cohesive Milestone Plugin: v0.5.0
-// Cohesive Milestone Plugin: v0.5.0 (Cinematic Narrative, Sparkline Telemetry & Dynamic Rim-Light Slow-Mo Finale)
+// Cohesive Milestone Plugin: v0.5.0 - Chado Tactics: Kintsugi Anticipation, Steam Convection & Shishi-Odoshi Water Shockwaves
 window.StudioEngine.registerModule("Milestone_v0_5_0", {
   init: function(state, engine) {
-    state.stats = state.stats || {};
-    state.stats.telemetry = [];
-    state.stats.sampleCounter = 0;
-    state.stats.peakSpeed = 0;
+    state.world = state.world || {};
+    state.world.aromaHexes = state.world.aromaHexes || {};
+    state.world.steamPaths = state.world.steamPaths || [];
+    state.world.draftChills = state.world.draftChills || {};
+    state.world.dampTatami = state.world.dampTatami || {};
+    state.world.activeIncense = state.world.activeIncense || "matcha";
+    state.world.fixtures = state.world.fixtures || [
+      { id: 201, q: -2, r: 2, facingDir: { q: 1, dr: -1 }, ready: true, fillTimer: 2 },
+      { id: 202, q: 2, r: -2, facingDir: { q: -1, dr: 1 }, ready: true, fillTimer: 2 }
+    ];
+    state.world.judges = state.world.judges || [
+      { q: 0, r: -3, anticipation: 75, tea: "MATCHA" },
+      { q: 3, r: 0, anticipation: 82, tea: "SENCHA" },
+      { q: -3, r: 3, anticipation: 68, tea: "GYOKURO" }
+    ];
 
-    let saved = [];
-    try {
-      saved = JSON.parse(localStorage.getItem("AETHEL_RECORDS") || "[]");
-    } catch (e) {
-      saved = [];
+    if (state.player && Array.isArray(state.player.squad)) {
+      state.player.squad.forEach((s, idx) => {
+        if (s.thermalDecay === undefined) s.thermalDecay = 0.28 + idx * 0.25;
+        if (s.chilled === undefined) s.chilled = false;
+      });
     }
-    state.stats.records = Array.isArray(saved) ? saved : [];
 
-    state.narrative = {
-      introAlpha: 1.0,
-      chronicleAlpha: 0.0,
-      relaunchReady: false,
-      relaunchTimer: 0,
-      recordLogged: false
-    };
+    this.prevTurn = state.stats ? state.stats.turn : 1;
+    this.prevKeyJump = false;
+    this.audioCtx = null;
+    this.computeSteamConvection(state);
+  },
 
-    state.phase = "INTRO";
-    state.world.killY = 620;
+  axialToPixel: function(q, r, s) {
+    const sz = s.world.hexSize || 34, ox = s.world.originX || 400, oy = s.world.originY || 310;
+    return { x: sz * Math.sqrt(3) * (q + r / 2) + ox, y: sz * 1.5 * r + oy };
+  },
 
-    state.renderFx = {
-      timeDilation: 1.0,
-      targetZoom: 1.0,
-      currentZoom: 1.0,
-      rimColor: [0, 240, 255]
-    };
+  playHarmonic: function(f, dur, gVal) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!this.audioCtx && AC) this.audioCtx = new AC();
+      if (!this.audioCtx) return;
+      const osc = this.audioCtx.createOscillator(), g = this.audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, this.audioCtx.currentTime);
+      g.gain.setValueAtTime(Math.min(0.06, gVal || 0.04), this.audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, this.audioCtx.currentTime + dur);
+      osc.connect(g); g.connect(this.audioCtx.destination);
+      osc.start(); osc.stop(this.audioCtx.currentTime + dur);
+    } catch (_) {}
+  },
 
-    engine.on("RESET_RUN", () => {
-      const p = state.player;
-      const w = state.world;
-      p.x = 160;
-      p.y = 340;
-      p.vx = p.minSpeed || 290;
-      p.vy = 0;
-      p.grounded = false;
-      p.pose = "RUN";
-      p.coyoteTimer = 0;
-      p.jumpBuffer = 0;
-      p.flowStreak = 0;
-      p.shatteredCount = 0;
-      w.distanceMeters = 0;
-      w.cameraX = 0;
-      w.cameraY = 0;
-      w.cameraShake = 0;
-      w.slowMoTimer = 0;
-      state.score = 0;
-      state.gameOver = false;
-      state.paused = false;
-      state.phase = "RUNNING";
-      state.stats.telemetry = [];
-      state.stats.peakSpeed = p.vx;
-      state.narrative.chronicleAlpha = 0;
-      state.narrative.relaunchReady = false;
-      state.narrative.relaunchTimer = 0;
-      state.narrative.recordLogged = false;
-      state.renderFx.timeDilation = 1.0;
-      state.renderFx.targetZoom = 1.0;
-      state.renderFx.currentZoom = 1.0;
-      state.renderFx.rimColor = [0, 240, 255];
-      const m01 = engine.modules && engine.modules["Milestone_v0_1_0"];
-      if (m01 && typeof m01.generateInitialCourse === "function") {
-        m01.generateInitialCourse(state);
-      }
-    });
+  computeSteamConvection: function(state) {
+    const aroma = {};
+    const queue = [{ q: 0, r: 0, depth: 0 }];
+    const visited = { "0,0": true };
+    const dirs = [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 }, { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 }];
+    state.world.steamPaths = [];
 
-    engine.on("KEYDOWN", (ev) => {
-      if (ev.code === "Space" || ev.code === "ArrowUp" || ev.code === "KeyW") {
-        if (state.phase === "INTRO") {
-          state.phase = "RUNNING";
-          state.narrative.introAlpha = 0;
-        } else if (state.phase === "GAMEOVER" && state.narrative.relaunchReady) {
-          engine.emit("RESET_RUN", {});
+    while (queue.length > 0) {
+      const curr = queue.shift();
+      const k = curr.q + "," + curr.r;
+      aroma[k] = { intensity: Math.max(0, 1 - curr.depth * 0.28), aromaType: state.world.activeIncense || "matcha" };
+      if (state.world.draftChills[k]) state.world.draftChills[k] = 0;
+
+      if (curr.depth < 3) {
+        for (let i = 0; i < dirs.length; i++) {
+          const nq = curr.q + dirs[i].q, nr = curr.r + dirs[i].r, nk = nq + "," + nr;
+          if (Math.max(Math.abs(nq), Math.abs(nr), Math.abs(-nq - nr)) <= 3 && !visited[nk]) {
+            visited[nk] = true;
+            queue.push({ q: nq, r: nr, depth: curr.depth + 1 });
+            (state.world.steamPaths || (state.world.steamPaths = [])).push({ from: { q: curr.q, r: curr.r }, to: { q: nq, r: nr } });
+          }
         }
       }
-    });
+    }
+    state.world.aromaHexes = aroma;
+
+    if (state.player && Array.isArray(state.player.squad)) {
+      state.player.squad.forEach(stu => {
+        const sk = stu.q + "," + stu.r;
+        if (aroma[sk]) {
+          stu.ap = Math.min(stu.maxAp || 3, (stu.ap || 0) + 1);
+          stu.chilled = false;
+        }
+      });
+    }
+  },
+
+  strikeShishiOdoshi: function(fixture, state) {
+    if (!fixture.ready) return;
+    fixture.ready = false;
+    fixture.fillTimer = 0;
+    this.playHarmonic(140, 0.35, 0.05);
+
+    const dq = fixture.facingDir.q, dr = fixture.facingDir.dr;
+    for (let step = 1; step <= 3; step++) {
+      const tq = fixture.q + dq * step, tr = fixture.r + dr * step, tk = tq + "," + tr;
+      state.world.dampTatami[tk] = 3;
+
+      if (Array.isArray(state.world.rivals)) {
+        state.world.rivals.forEach(riv => {
+          if (riv.q === tq && riv.r === tr) {
+            const nq = riv.q + dq, nr = riv.r + dr;
+            if (Math.max(Math.abs(nq), Math.abs(nr), Math.abs(-nq - nr)) <= 3) {
+              riv.q = nq; riv.r = nr;
+            } else {
+              riv.stagger = (riv.stagger || 0) + 2;
+              riv.stunnedTurns = 1;
+            }
+          }
+        });
+      }
+    }
+    state.world.cameraShake = Math.max(state.world.cameraShake || 0, 4);
+    if (state.world.floatingTexts) {
+      const pos = this.axialToPixel(fixture.q, fixture.r, state);
+      (state.world.floatingTexts || (state.world.floatingTexts = [])).push({ x: pos.x, y: pos.y - 12, t: "CLACK! WATER SHOCKWAVE", c: "#528c4e", l: 45 });
+    }
   },
 
   update: function(dt, state, engine) {
-    const p = state.player;
-    const w = state.world;
-    const fx = state.renderFx;
-    const nar = state.narrative;
-    const st = state.stats;
-
-    if (p.vx > st.peakSpeed) st.peakSpeed = p.vx;
-
-    // Intro state: runner waits for initial [SPACE] launch
-    if (state.phase === "INTRO") {
-      p.vx = 0;
-      p.vy = 0;
-      if (state.keys && (state.keys.jump || state.keys.up)) {
-        state.phase = "RUNNING";
-        nar.introAlpha = 0;
-        p.vx = p.minSpeed || 290;
+    if (state.paused) return;
+    const curTurn = state.stats ? state.stats.turn : 1;
+    if (curTurn !== this.prevTurn) {
+      this.prevTurn = curTurn;
+      this.computeSteamConvection(state);
+      (state.world.fixtures || []).forEach(f => {
+        f.fillTimer = (f.fillTimer || 0) + 1;
+        if (f.fillTimer >= 2) f.ready = true;
+      });
+      for (const k in state.world.dampTatami) {
+        state.world.dampTatami[k] = Math.max(0, state.world.dampTatami[k] - 1);
+        if (state.world.dampTatami[k] <= 0) delete state.world.dampTatami[k];
       }
-      return;
+      (state.world.judges || []).forEach(j => {
+        j.anticipation = Math.min(100, Math.max(40, j.anticipation + (Math.sin(curTurn * 1.5 + j.q) > 0 ? 8 : -4)));
+      });
     }
 
-    // Death detection & cinematic camera dilation trigger
-    const isFalling = p.y > (w.killY || 620);
-    if ((isFalling || state.gameOver) && state.phase !== "GAMEOVER") {
-      state.phase = "GAMEOVER";
-      state.gameOver = true;
-      fx.targetZoom = 1.35;
-    }
-
-    // Dynamic Time Dilation and Lethal Crimson Rim Shifting
-    if (state.phase === "GAMEOVER") {
-      fx.timeDilation = Math.max(0.25, fx.timeDilation - dt * 1.25);
-      w.timeScale = fx.timeDilation;
-      fx.rimColor[0] += (255 - fx.rimColor[0]) * Math.min(1, dt * 5);
-      fx.rimColor[1] += (32 - fx.rimColor[1]) * Math.min(1, dt * 5);
-      fx.rimColor[2] += (64 - fx.rimColor[2]) * Math.min(1, dt * 5);
-
-      nar.chronicleAlpha = Math.min(1.0, nar.chronicleAlpha + dt * 1.5);
-      nar.relaunchTimer += dt;
-      if (nar.relaunchTimer > 0.8) nar.relaunchReady = true;
-
-      // Persist Top-5 Outrunner Record
-      if (!nar.recordLogged) {
-        nar.recordLogged = true;
-        const entry = {
-          dist: Math.floor(w.distanceMeters || p.x / 10),
-          speed: Math.floor(st.peakSpeed || p.vx),
-          shards: p.shatteredCount || 0
-        };
-        (st.records || (st.records = [])).push(entry);
-        st.records.sort((a, b) => b.dist - a.dist);
-        if (st.records.length > 5) st.records.length = 5;
-        try {
-          localStorage.setItem("AETHEL_RECORDS", JSON.stringify(st.records));
-        } catch (e) {}
-      }
-    } else {
-      fx.currentZoom += (fx.targetZoom - fx.currentZoom) * Math.min(1, dt * 4);
-      // Ring buffer sampling of altitude & velocity telemetry
-      st.sampleCounter = (st.sampleCounter || 0) + 1;
-      if (st.sampleCounter % 6 === 0) {
-        (st.telemetry || (st.telemetry = [])).push({ y: p.y, speed: p.vx });
-        if (st.telemetry.length > 400) st.telemetry.shift();
+    const keyJump = state.keys && (state.keys.jump || state.keys.action);
+    if (keyJump && !this.prevKeyJump && state.player && Array.isArray(state.player.squad)) {
+      const activeStu = state.player.squad[state.player.selectedStudentId || 0];
+      if (activeStu) {
+        (state.world.fixtures || []).forEach(f => {
+          const dist = Math.max(Math.abs(f.q - activeStu.q), Math.abs(f.r - activeStu.r), Math.abs(-f.q - f.r - (-activeStu.q - activeStu.r)));
+          if (dist === 1 && f.ready) this.strikeShishiOdoshi(f, state);
+        });
       }
     }
+    this.prevKeyJump = !!keyJump;
   },
 
-  render: function(ctx, state, engine) {
-    const p = state.player;
-    const w = state.world;
-    const fx = state.renderFx;
-    const nar = state.narrative;
-    const st = state.stats;
+  renderWorldFloor: function(ctx, state, engine) {
+    const t = (state.world.time || 0) * 0.001;
+    const aroma = state.world.aromaHexes || {};
 
-    // 1. Dynamic Centroid Rim-Light Grading Filter
-    if (state.phase === "RUNNING" || state.phase === "GAMEOVER") {
+    for (const k in aroma) {
+      const parts = k.split(",");
+      const q = parseInt(parts[0], 10), r = parseInt(parts[1], 10);
+      const pos = this.axialToPixel(q, r, state);
+      const intensity = aroma[k].intensity;
+      const alpha = intensity * (0.35 + 0.18 * Math.sin(t * 3 + q * 0.5 + r * 0.3));
+
       ctx.save();
-      const sx = p.x - (w.cameraX || 0);
-      const sy = p.y - (w.cameraY || 0);
-      const grad = ctx.createRadialGradient(sx, sy, 20, sx, sy, 480);
-      const r = Math.round(fx.rimColor[0]);
-      const g = Math.round(fx.rimColor[1]);
-      const b = Math.round(fx.rimColor[2]);
-      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.28)`);
-      grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.08)`);
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.globalCompositeOperation = "screen";
-      ctx.fillStyle = grad;
-      /* [SelfHealer v7.0: stripped full-viewport fillRect wipe to preserve v0.1.0 world & player] */
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 22 * intensity + 4 * Math.sin(t * 2 + q), 0, Math.PI * 2);
+      ctx.strokeStyle = "#528c4e";
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = Math.min(0.85, Math.max(0, alpha));
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 14 * intensity + 2 * Math.cos(t * 2.5), 0, Math.PI * 1.5);
+      ctx.strokeStyle = "#c7bc8a";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
       ctx.restore();
     }
 
-    // 2. Steady Letterbox Chrome & Text Prompts
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-
-    // Intro Prompt (y: 0..48)
-    if (state.phase === "INTRO") {
+    const damp = state.world.dampTatami || {};
+    for (const dk in damp) {
+      const dpts = dk.split(",");
+      const dq = parseInt(dpts[0], 10), dr = parseInt(dpts[1], 10);
+      const dpos = this.axialToPixel(dq, dr, state);
       ctx.save();
-      ctx.fillStyle = "#00f0ff";
-      ctx.font = "bold 13px 'Courier New', monospace";
-      ctx.textAlign = "center";
-      ctx.shadowColor = "#00f0ff";
-      ctx.shadowBlur = 8;
-      const pulse = 0.75 + Math.sin(Date.now() * 0.006) * 0.25;
-      ctx.globalAlpha = pulse;
-      ctx.fillText("CONTAINMENT BREACH // PRESS [SPACE] TO RUN", 400, 29);
+      ctx.fillStyle = "rgba(82, 140, 78, 0.18)";
+      ctx.beginPath();
+      ctx.arc(dpos.x, dpos.y, 18, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
-    // Post-Run Echoes Chronicle & Sparkline Telemetry (y: 552..600)
-    if (state.phase === "GAMEOVER" && nar.chronicleAlpha > 0.01) {
-      ctx.save();
-      ctx.globalAlpha = nar.chronicleAlpha;
-
-      // Left Metrics Column
-      const curDist = Math.floor(w.distanceMeters || p.x / 10);
-      const topRec = (st.records && st.records[0]) ? st.records[0].dist : curDist;
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "9px 'Courier New', monospace";
-      ctx.textAlign = "left";
-      ctx.fillText(`DIST: ${curDist}m  PEAK: ${Math.floor(st.peakSpeed)}px/s  BEST: ${topRec}m`, 14, 574);
-      ctx.fillStyle = nar.relaunchReady ? "#00f0ff" : "#888888";
-      ctx.font = "bold 10px 'Courier New', monospace";
-      ctx.fillText(nar.relaunchReady ? "PRESS [SPACE] TO RELAUNCH" : "DECELERATING VESSEL...", 14, 588);
-
-      // Center-Right Sparkline Elevation (cyan) & Velocity (amber) Graph (x: 320..640, y: 558..592)
-      const data = st.telemetry;
-      if (data && data.length > 2) {
-        let minY = Infinity, maxY = -Infinity, maxS = 1;
-        for (let i = 0; i < data.length; i++) {
-          if (data[i].y < minY) minY = data[i].y;
-          if (data[i].y > maxY) maxY = data[i].y;
-          if (data[i].speed > maxS) maxS = data[i].speed;
+    (state.world.judges || []).forEach(j => {
+      if (j.anticipation > 70) {
+        const jpos = this.axialToPixel(j.q, j.r, state);
+        ctx.save();
+        ctx.translate(jpos.x, jpos.y);
+        ctx.strokeStyle = "#d4af37";
+        ctx.lineWidth = 1.6;
+        ctx.globalAlpha = 0.5 + 0.35 * Math.sin(t * 4);
+        for (let i = 0; i < 12; i++) {
+          const ang = (i * Math.PI) / 6 + t * 0.4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * 18, Math.sin(ang) * 18);
+          ctx.lineTo(Math.cos(ang) * 27, Math.sin(ang) * 27);
+          ctx.stroke();
         }
-        if (maxY === minY) maxY += 1;
-
-        const left = 320, right = 640, top = 558, bottom = 592, rangeH = bottom - top;
-        const stepX = (right - left) / (data.length - 1);
-
-        // Velocity Translucent Baseline Fill & Path
-        ctx.beginPath();
-        ctx.moveTo(left, bottom);
-        for (let i = 0; i < data.length; i++) {
-          const normS = Math.min(1, Math.max(0, data[i].speed / maxS));
-          ctx.lineTo(left + i * stepX, bottom - normS * rangeH);
-        }
-        ctx.lineTo(right, bottom);
-        ctx.closePath();
-        ctx.fillStyle = "rgba(255, 170, 0, 0.15)";
-        ctx.fill();
-
-        ctx.beginPath();
-        for (let i = 0; i < data.length; i++) {
-          const normS = Math.min(1, Math.max(0, data[i].speed / maxS));
-          const px = left + i * stepX;
-          const py = bottom - normS * rangeH;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.strokeStyle = "#ffaa00";
-        ctx.lineWidth = 1.0;
-        ctx.stroke();
-
-        // Altitude Trajectory Path (Inverted Y coordinate)
-        ctx.beginPath();
-        for (let i = 0; i < data.length; i++) {
-          const normY = 1.0 - (data[i].y - minY) / (maxY - minY);
-          const px = left + i * stepX;
-          const py = top + normY * rangeH;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.strokeStyle = "#00f0ff";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Sparkline Legend Labels
-        ctx.fillStyle = "#00f0ff";
-        ctx.font = "8px 'Courier New', monospace";
-        ctx.textAlign = "left";
-        ctx.fillText("ALT", left + 4, top + 9);
-        ctx.fillStyle = "#ffaa00";
-        ctx.fillText("VEL", left + 26, top + 9);
+        ctx.restore();
       }
+    });
 
-      // Far-Right Top Records Feed
-      ctx.fillStyle = "#9fb6cc";
-      ctx.font = "8px 'Courier New', monospace";
-      ctx.textAlign = "right";
-      const rec = (st.records && st.records[0]) ? st.records[0] : null;
-      ctx.fillText(rec ? `R1: ${rec.dist}m / ${rec.speed}v` : "R1: ---", 786, 574);
-      ctx.fillStyle = "#5d7890";
-      ctx.fillText("AETHEL // RECORD_V05", 786, 588);
-
+    (state.world.fixtures || []).forEach(f => {
+      const fpos = this.axialToPixel(f.q, f.r, state);
+      ctx.save();
+      ctx.translate(fpos.x, fpos.y);
+      ctx.fillStyle = "#6e4e37";
+      ctx.fillRect(-6, -14, 12, 28);
+      ctx.strokeStyle = f.ready ? "#528c4e" : "#8c7a56";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(-6, -14, 12, 28);
+      ctx.fillStyle = f.ready ? "#528c4e" : "#c84b31";
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
-    }
+    });
+  },
+
+  renderEntities: function(ctx, state, engine) {
+    if (!state.player || !Array.isArray(state.player.squad)) return;
+    const t = (state.world.time || 0) * 0.001;
+
+    state.player.squad.forEach((stu, sidx) => {
+      if ((stu.thermalDecay || 1) < 0.35) {
+        const spos = this.axialToPixel(stu.q, stu.r, state);
+        ctx.save();
+        ctx.translate(spos.x, spos.y);
+        ctx.strokeStyle = "#d4af37";
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = 0.8 + 0.2 * Math.sin(t * 5 + sidx);
+
+        const seed = sidx * 1.7;
+        ctx.beginPath();
+        ctx.moveTo(-8 + Math.cos(seed) * 2, -10);
+        ctx.lineTo(-2 + Math.sin(seed) * 3, -2);
+        ctx.lineTo(6, 4 + Math.cos(seed) * 3);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#e07a3d";
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.lineTo(5 + Math.sin(seed), -10);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
   }
 });
