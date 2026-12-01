@@ -1,0 +1,79 @@
+{
+  "rfc_id": "RFC-20261201-3DB8F3",
+  "title": "Primary Player Controller, Movement Physics & Action Mechanics",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.1.0",
+  "milestone_target": "v0.1.0",
+  "milestone_tag": "v0.1.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Implements turn-based tactical hex selection, AP-gated axial movement, and tea preparation mechanics with fluid cursor-tile projection.",
+  "technical_specification": "Listens to `state.pointer` coordinates, converting canvas pixel offsets to axial hex coordinates `(q,r)` via fractional axial rounding. When a friendly student in `state.player.squad` is clicked, sets `state.player.selectedStudentId` and computes reachable hexes within distance `<= student.ap`. Clicking a highlighted adjacent hex dispatches movement, deducting 1 AP per step and interpolating student world coordinates smoothly (`t += dt * 8`). Pressing [Space] or clicking 'Brew/Serve' consumes 2 AP to interact with adjacent Hearth or Judge hexes, emitting `ACTION_BREW_SERVE`.",
+  "acceptance_criteria": [
+    "Hex picking accurately resolves cursor clicks into exact axial coordinates across screen scales.",
+    "Moving students deducts AP correctly and prevents moving into occupied, blocked, or out-of-range hexes."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.pointer.x",
+      "state.pointer.y",
+      "state.pointer.down",
+      "state.keys",
+      "state.player.squad"
+    ],
+    "outputs": [
+      "state.player.selectedStudentId",
+      "state.player.reachableHexes",
+      "student.q",
+      "student.r",
+      "student.ap"
+    ],
+    "events": [
+      "STUDENT_MOVED",
+      "ACTION_BREW_SERVE",
+      "TURN_ENDED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Primary Player Controller, Movement Physics & Action Mechanics\n\nSummary:\nImplements turn-based tactical hex selection, AP-gated axial movement, and tea preparation mechanics with fluid cursor-tile projection.\n\nSpecification:\nListens to `state.pointer` coordinates, converting canvas pixel offsets to axial hex coordinates `(q,r)` via fractional axial rounding. When a friendly student in `state.player.squad` is clicked, sets `state.player.selectedStudentId` and computes reachable hexes within distance `<= student.ap`. Clicking a highlighted adjacent hex dispatches movement, deducting 1 AP per step and interpolating student world coordinates smoothly (`t += dt * 8`). Pressing [Space] or clicking 'Brew/Serve' consumes 2 AP to interact with adjacent Hearth or Judge hexes, emitting `ACTION_BREW_SERVE`.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796104610.1265275,
+  "payload_diff": {
+    "title": "Primary Player Controller, Movement Physics & Action Mechanics",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.1.0",
+    "milestone_tag": "v0.1.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Implements turn-based tactical hex selection, AP-gated axial movement, and tea preparation mechanics with fluid cursor-tile projection.",
+    "technical_specification": "Listens to `state.pointer` coordinates, converting canvas pixel offsets to axial hex coordinates `(q,r)` via fractional axial rounding. When a friendly student in `state.player.squad` is clicked, sets `state.player.selectedStudentId` and computes reachable hexes within distance `<= student.ap`. Clicking a highlighted adjacent hex dispatches movement, deducting 1 AP per step and interpolating student world coordinates smoothly (`t += dt * 8`). Pressing [Space] or clicking 'Brew/Serve' consumes 2 AP to interact with adjacent Hearth or Judge hexes, emitting `ACTION_BREW_SERVE`.",
+    "acceptance_criteria": [
+      "Hex picking accurately resolves cursor clicks into exact axial coordinates across screen scales.",
+      "Moving students deducts AP correctly and prevents moving into occupied, blocked, or out-of-range hexes."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.pointer.x",
+        "state.pointer.y",
+        "state.pointer.down",
+        "state.keys",
+        "state.player.squad"
+      ],
+      "outputs": [
+        "state.player.selectedStudentId",
+        "state.player.reachableHexes",
+        "student.q",
+        "student.r",
+        "student.ap"
+      ],
+      "events": [
+        "STUDENT_MOVED",
+        "ACTION_BREW_SERVE",
+        "TURN_ENDED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "active_version": "v0.1.0",
+  "last_updated": "2026-12-01T05:57:24.865223",
+  "milestones": [
+    {
+      "version": "v0.1.0",
+      "codename": "Codename-v0.1.0",
+      "theme": "Core Engine Loop, Player Controls & Primary Mechanics",
+      "status": "VALIDATING",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_1_0-01",
+          "discipline": "Client",
+          "title": "Core 800x600 Canvas Renderer, Background & Top Status Ribbon",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-E53128.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_1_0-02",
+          "discipline": "Gameplay",
+          "title": "Primary Player Controller, Movement Physics & Action Mechanics",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-3DB8F3.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_1_0-03",
+          "discipline": "Systems",
+          "title": "Core World Entity Spawner, Collision Detection & Scoring Loop",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-177A76.json"
+        }
+      ],
+      "completed_at": null
+    }
+  ]
+}

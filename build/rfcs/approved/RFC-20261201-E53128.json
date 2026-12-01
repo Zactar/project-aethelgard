@@ -1,0 +1,71 @@
+{
+  "rfc_id": "RFC-20261201-E53128",
+  "title": "Core 800x600 Canvas Renderer, Background & Top Status Ribbon",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.1.0",
+  "milestone_target": "v0.1.0",
+  "milestone_tag": "v0.1.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Renders an 800x600 cozy sunlit tatami hex-grid tea pavilion and consolidated non-blocking top status ribbon using pure Canvas 2D multi-stop gradients and sumi-e outlines.",
+  "technical_specification": "Initializes `state.world.camera` and renders a 2-pass scene: Pass 1 draws the parchment floor gradient (`#faf4e4` to `#d8ce9e`), sunken hearth (*Ro*) at board center with radial ember glow (`#e07a3d`), and hex tiles (`size=34`, axial `q,r` mapped to `x = size * sqrt(3) * (q + r/2) + 400`, `y = size * 3/2 * r + 310`) with `#1e1b18` borders. Pass 2 locks `ctx.setTransform(1,0,0,1,0,0)` to draw the top ribbon (`y: 0..36`) rendering Harmony score (`state.stats.harmony`), Turn (`state.stats.turn`/`state.stats.maxTurns`), Serenity meter (`state.stats.serenity`), and Active Student AP via parchment pill badges.",
+  "acceptance_criteria": [
+    "Top status ribbon renders strictly within y: 0..36 and never clips past x: 800 across viewports.",
+    "Hex grid renders with sumi-e outlines (#1e1b18) and distinct tatami fill colors without primitive flat rect debug visuals."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.stats.harmony",
+      "state.stats.serenity",
+      "state.stats.turn",
+      "state.stats.maxTurns",
+      "state.world.grid",
+      "state.player.selectedStudentId"
+    ],
+    "outputs": [
+      "state.world.camera",
+      "state.world.renderBounds"
+    ],
+    "events": [
+      "BOARD_REDRAWN"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Core 800x600 Canvas Renderer, Background & Top Status Ribbon\n\nSummary:\nRenders an 800x600 cozy sunlit tatami hex-grid tea pavilion and consolidated non-blocking top status ribbon using pure Canvas 2D multi-stop gradients and sumi-e outlines.\n\nSpecification:\nInitializes `state.world.camera` and renders a 2-pass scene: Pass 1 draws the parchment floor gradient (`#faf4e4` to `#d8ce9e`), sunken hearth (*Ro*) at board center with radial ember glow (`#e07a3d`), and hex tiles (`size=34`, axial `q,r` mapped to `x = size * sqrt(3) * (q + r/2) + 400`, `y = size * 3/2 * r + 310`) with `#1e1b18` borders. Pass 2 locks `ctx.setTransform(1,0,0,1,0,0)` to draw the top ribbon (`y: 0..36`) rendering Harmony score (`state.stats.harmony`), Turn (`state.stats.turn`/`state.stats.maxTurns`), Serenity meter (`state.stats.serenity`), and Active Student AP via parchment pill badges.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796104610.1260357,
+  "payload_diff": {
+    "title": "Core 800x600 Canvas Renderer, Background & Top Status Ribbon",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.1.0",
+    "milestone_tag": "v0.1.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Renders an 800x600 cozy sunlit tatami hex-grid tea pavilion and consolidated non-blocking top status ribbon using pure Canvas 2D multi-stop gradients and sumi-e outlines.",
+    "technical_specification": "Initializes `state.world.camera` and renders a 2-pass scene: Pass 1 draws the parchment floor gradient (`#faf4e4` to `#d8ce9e`), sunken hearth (*Ro*) at board center with radial ember glow (`#e07a3d`), and hex tiles (`size=34`, axial `q,r` mapped to `x = size * sqrt(3) * (q + r/2) + 400`, `y = size * 3/2 * r + 310`) with `#1e1b18` borders. Pass 2 locks `ctx.setTransform(1,0,0,1,0,0)` to draw the top ribbon (`y: 0..36`) rendering Harmony score (`state.stats.harmony`), Turn (`state.stats.turn`/`state.stats.maxTurns`), Serenity meter (`state.stats.serenity`), and Active Student AP via parchment pill badges.",
+    "acceptance_criteria": [
+      "Top status ribbon renders strictly within y: 0..36 and never clips past x: 800 across viewports.",
+      "Hex grid renders with sumi-e outlines (#1e1b18) and distinct tatami fill colors without primitive flat rect debug visuals."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.stats.harmony",
+        "state.stats.serenity",
+        "state.stats.turn",
+        "state.stats.maxTurns",
+        "state.world.grid",
+        "state.player.selectedStudentId"
+      ],
+      "outputs": [
+        "state.world.camera",
+        "state.world.renderBounds"
+      ],
+      "events": [
+        "BOARD_REDRAWN"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

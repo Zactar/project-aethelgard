@@ -1,0 +1,79 @@
+{
+  "rfc_id": "RFC-20261201-177A76",
+  "title": "Core World Entity Spawner, Collision Detection & Scoring Loop",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.1.0",
+  "milestone_target": "v0.1.0",
+  "milestone_tag": "v0.1.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Manages procedural ceremony initialization, judge demand state, score ledgers, and turn-cycle evaluation across rounds.",
+  "technical_specification": "Initializes `state.world.grid` with a 7-ring axial hex layout containing 1 central Ro hearth, 2 stone lanterns, and 3 perimeter seated VIP Judges. Generates 3 starting squad students with class archetypes, AP (base 3), and randomized stats. Upon `ACTION_BREW_SERVE`, calculates harmony yield: `score = Math.round(student.steep * 10 + student.charm * 5)`. If serving a Judge whose craving matches the tea quality, grants +15 Serenity and +100 Harmony; if neglected at end-of-turn, drops Serenity by 10. Triggers `VICTORY_ACHIEVED` when Harmony >= 500 or `DEFEAT_TRIGGERED` if Serenity <= 0.",
+  "acceptance_criteria": [
+    "All state variables (stats.harmony, stats.serenity, squad, judges) are initialized defensively without undefined reads.",
+    "End-of-turn calculations decay judge patience and evaluate win/loss thresholds cleanly without hard resets."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.stats.harmony",
+      "state.stats.serenity",
+      "state.world.judges",
+      "ACTION_BREW_SERVE",
+      "TURN_ENDED"
+    ],
+    "outputs": [
+      "state.stats.harmony",
+      "state.stats.serenity",
+      "state.stats.turn",
+      "state.world.grid",
+      "state.player.squad"
+    ],
+    "events": [
+      "VICTORY_ACHIEVED",
+      "DEFEAT_TRIGGERED",
+      "JUDGE_SATISFIED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Core World Entity Spawner, Collision Detection & Scoring Loop\n\nSummary:\nManages procedural ceremony initialization, judge demand state, score ledgers, and turn-cycle evaluation across rounds.\n\nSpecification:\nInitializes `state.world.grid` with a 7-ring axial hex layout containing 1 central Ro hearth, 2 stone lanterns, and 3 perimeter seated VIP Judges. Generates 3 starting squad students with class archetypes, AP (base 3), and randomized stats. Upon `ACTION_BREW_SERVE`, calculates harmony yield: `score = Math.round(student.steep * 10 + student.charm * 5)`. If serving a Judge whose craving matches the tea quality, grants +15 Serenity and +100 Harmony; if neglected at end-of-turn, drops Serenity by 10. Triggers `VICTORY_ACHIEVED` when Harmony >= 500 or `DEFEAT_TRIGGERED` if Serenity <= 0.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796104610.1269972,
+  "payload_diff": {
+    "title": "Core World Entity Spawner, Collision Detection & Scoring Loop",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.1.0",
+    "milestone_tag": "v0.1.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Manages procedural ceremony initialization, judge demand state, score ledgers, and turn-cycle evaluation across rounds.",
+    "technical_specification": "Initializes `state.world.grid` with a 7-ring axial hex layout containing 1 central Ro hearth, 2 stone lanterns, and 3 perimeter seated VIP Judges. Generates 3 starting squad students with class archetypes, AP (base 3), and randomized stats. Upon `ACTION_BREW_SERVE`, calculates harmony yield: `score = Math.round(student.steep * 10 + student.charm * 5)`. If serving a Judge whose craving matches the tea quality, grants +15 Serenity and +100 Harmony; if neglected at end-of-turn, drops Serenity by 10. Triggers `VICTORY_ACHIEVED` when Harmony >= 500 or `DEFEAT_TRIGGERED` if Serenity <= 0.",
+    "acceptance_criteria": [
+      "All state variables (stats.harmony, stats.serenity, squad, judges) are initialized defensively without undefined reads.",
+      "End-of-turn calculations decay judge patience and evaluate win/loss thresholds cleanly without hard resets."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.stats.harmony",
+        "state.stats.serenity",
+        "state.world.judges",
+        "ACTION_BREW_SERVE",
+        "TURN_ENDED"
+      ],
+      "outputs": [
+        "state.stats.harmony",
+        "state.stats.serenity",
+        "state.stats.turn",
+        "state.world.grid",
+        "state.player.squad"
+      ],
+      "events": [
+        "VICTORY_ACHIEVED",
+        "DEFEAT_TRIGGERED",
+        "JUDGE_SATISFIED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

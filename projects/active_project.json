@@ -1,10 +1,10 @@
 {
-  "title": "OUTRUNNER // ECHOES OF AETHEL",
-  "genre": "Cinematic Vector-Polygon Adventure Platformer (*Another World* + *Prince of Persia* + *Canabalt*)",
+  "title": "CHADO TACTICS // THE NINE-CLASS TEA CLUB",
+  "genre": "Cozy Tactical Hex-Grid Roguelite (Turn-Based Strategy / Japanese Tea Ceremony Competition)",
   "engine_type": "CANVAS_2D",
-  "project_id": "outrunner_echoes_of_aethel",
-  "gdd_hash": "d38e6f58470e",
-  "hash": "d38e6f58470e",
-  "bootstrapped_at": "2026-11-12T19:19:31.183518",
-  "archetype": "platformer"
+  "archetype": "tactical_grid",
+  "project_id": "chado_tactics_the_nine_class_tea_club",
+  "gdd_hash": "603a47b55dc7",
+  "hash": "603a47b55dc7",
+  "bootstrapped_at": "2026-12-01T05:56:36.509391"
 }

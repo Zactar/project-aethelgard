@@ -1,41 +1,39 @@
 {
-  "project_title": "OUTRUNNER // ECHOES OF AETHEL",
-  "visual_paradigm": "CHAHI_POLYGON_VECTOR_CINEMA",
-  "aspect_ratio": "2.35:1_WIDESCREEN_LETTERBOX",
+  "project_title": "CHADO TACTICS // THE NINE-CLASS TEA CLUB",
+  "project_id": "chado_tactics_the_nine_class_tea_club",
+  "gdd_hash": "603a47b55dc7",
+  "archetype": "tactical_grid",
+  "genre": "Cozy Tactical Hex-Grid Roguelite (Turn-Based Strategy / Japanese Tea Ceremony Competition)",
+  "visual_paradigm": "TACTICAL_GRID_CANVAS_2D",
+  "lighting_mood": "LIGHT_DAYLIT",
+  "hud_layout": "Single Top Status Ribbon",
   "playfield_viewport": {
     "x_min": 0,
     "x_max": 800,
-    "y_min": 48,
-    "y_max": 552
-  },
-  "letterbox_bars": {
-    "top_bar_y": [
-      0,
-      48
-    ],
-    "bottom_bar_y": [
-      552,
-      600
-    ]
+    "y_min": 40,
+    "y_max": 588
   },
   "approved_palette": {
-    "void_indigo": "#070b19",
-    "brutalist_slate": "#131c31",
-    "monolith_shadow": "#0b1021",
-    "rim_cyan": "#38bdf8",
-    "laser_crimson": "#f43f5e",
-    "sunset_amber": "#fb923c",
-    "suit_ivory": "#f1f5f9"
+    "sumi-e_ink_outlines": "#1e1b18",
+    "tatami_mat_base": "#d8ce9e",
+    "mat_base_d8ce9e": "#c7bc8a",
+    "c7bc8a_woven_border": "#8c7a56",
+    "wood_frame_hearth": "#6e4e37",
+    "warm_ember_glow": "#e07a3d",
+    "matcha_emerald_accent": "#528c4e",
+    "sakura_blossom_pink": "#f0a3b5",
+    "vermilion_lacquer_accent": "#c84b31",
+    "parchment_cream_ui": "#faf4e4"
   },
+  "visual_direction": "- **Aesthetic Paradigm:** Cozy Sunlit Wabi-Sabi Vector / Modern Papercraft Anime (crisp dark sumi-e ink outlines `#1e1b18`, soft warm parchment highlights, zero harsh neon or dark cyberpunk tropes). - **Color Palette:** - Tatami Mat Base: `#d8ce9e` and `#c7bc8a` (woven hex border `#8c7a56`) - Hinoki Wood Frame & Hearth: `#6e4e37` with warm ember glow `#e07a3",
   "animation_standards": [
-    "12-joint Forward-Kinematic rotoscoped human limb articulation (head, torso, upper/lower arms, thighs, calves, feet)",
-    "Verlet-integrated 6-node flowing scarf/cloak trailing behind runner velocity",
-    "Smooth pose blending across SPRINT, LEAP_RISE, APEX_TUCK, FALL_EXTEND, LEDGE_MANTLE, and TUCK_ROLL",
-    "Multi-plane flat-shaded polygonal parallax backdrops with rim-lit top edges and shattering glass shards"
+    "Render sigils, hexes, tiles, units, tokens, and board dividers with animated stroke transitions, subtle pulsing threat threads, and radial impact particles rather than static flat boxes.",
+    "In `v0.1.0`, include responsive hex/tile hover and selection highlights plus subtle continuous ambient board motion (e.g., gentle breathing unit idles, pulsing active-cursor rings, or drifting ambient particles) so the turn-based board stays visibly alive between discrete turns and satisfies headless frame-diff telemetry (`>= 0.0005`).",
+    "Maintain high figure-ground contrast between the deep observatory/board backdrop, glowing dividers, translucent hover ghosts, and committed faction sigils or units."
   ],
   "ui_ux_laws": [
-    "Strict 2.35:1 Widescreen Cinema Letterbox: ALL telemetry (Distance, Velocity, Flow Streak) MUST reside inside the black letterbox bars (y < 48 or y > 552).",
-    "ZERO HUD boxes or floating text banners inside the active 2.35:1 cinematic viewport (y: 48..552).",
-    "Responsive Single-Button Ergonomics: [SPACE / CLICK / W / UP] controls variable-height jump with 120ms Coyote Time, 140ms Jump Buffer, and automatic contextual Ledge-Mantle & Landing Tuck-Roll."
-  ]
+    "Consolidate all match telemetry into a single clean top status ribbon (`y: 0..36`) with `ctx.setTransform(1,0,0,1,0,0)` so text never overlaps the centered board or clips past `x = 800`.",
+    "Zero floating stat boxes cluttering the playfield; render hover previews, threat lines, decay pips, and timers diegetically on the lattice/grid."
+  ],
+  "source": "gdd_derived"
 }
