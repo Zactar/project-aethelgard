@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.6.0",
-  "last_updated": "2026-12-01T06:44:18.698068",
+  "active_version": "v0.7.0",
+  "last_updated": "2026-12-01T06:51:11.225078",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -176,29 +176,63 @@
       "version": "v0.6.0",
       "codename": "Operation Kintsugi Bloom",
       "theme": "Resonant Chawan Repair, Sweeping Tatami Slides, and Rival Mist Hazards",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_6_0-01",
           "discipline": "Systems",
           "title": "Diegetic Kintsugi Chawan Restoration: Cracked tea bowl hazards appearing on hex tiles after aggressive rival collisions can be mended by adjacent students spending AP, transforming damaged tiles into golden lacquer resonant paths that refund Swiftness movement costs.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-F6D8E0.json"
         },
         {
           "deliverable_id": "DELIV-V0_6_0-02",
           "discipline": "Gameplay",
           "title": "Sliding Tatami Glides and Kettle Heat Deflection: Students gain an active directional slide ability over smooth rush mats to reposition across up to 3 unobstructed hexes, kicking up bamboo chaff particles and redirecting wandering steam drafts toward judging mats.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-4E3006.json"
         },
         {
           "deliverable_id": "DELIV-V0_6_0-03",
           "discipline": "Client",
           "title": "Interactive Garden Torii Mist & Seasonal Ripple Canvases: Environmental fog creeping across perimeter lantern hexes distorts line-of-sight with soft-bloom mist particles, dissipating physically through student movement or thermal kettle heat ripples without floating UI meters.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-8944A2.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:51:01.325742"
+    },
+    {
+      "version": "v0.7.0",
+      "codename": "Operation Tokonoma Echoes",
+      "theme": "Seasonal Scroll Resonance, Bamboo Water Clockwork & Incense Trails",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_7_0-01",
+          "discipline": "Systems",
+          "title": "Interactive Tokonoma Scroll Alcove: An interactive wall structure that cycles four seasonal painted parchment states when struck by student abilities, projecting a color-shifting daylight aura across connected hex lanes that amplifies Steep or Poise through physical cherry petal or falling maple leaf vortexes instead of text tags.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_7_0-02",
+          "discipline": "Gameplay",
+          "title": "Sozu Water Fountain Hazard & Knockback: A kinetic bamboo seesaw fountain hex that rhythmically fills and clacks downward every two turns, projecting an arcing splash corridor that physically knocks back adjacent students or rival saboteurs and quenches nearby hearth embers into rolling aromatic steam.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_7_0-03",
+          "discipline": "Client",
+          "title": "Incense Trail Scent Weaving & Dynamic Ribbon Flourishes: Diegetic smoke-ribbon trails drawn between consecutive student maneuver paths that swirl and coalesce into fragrant visual barriers, visually bending rival draft gusts and causing student uniform ribbons to flutter with real-time cloth physics.",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null

@@ -1,0 +1,69 @@
+{
+  "rfc_id": "RFC-20261201-4E3006",
+  "title": "Sliding Tatami Glides and Kettle Heat Deflection: Students gain an active directional slide ability over smooth rush mats to reposition across up to 3 unobstructed hexes, kicking up bamboo chaff particles and redirecting wandering steam drafts toward judging mats.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.6.0",
+  "milestone_target": "v0.6.0",
+  "milestone_tag": "v0.6.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Adds directional tatami sliding mechanics that displace units across unobstructed lines while deflecting ambient steam vectors toward VIP judging mats.",
+  "technical_specification": "Add glide mode to `activeStudent.state = 'GLIDE'` consuming 2 AP. Project raycast up to 3 hexes along chosen axial direction `(dq, dr)` until encountering an occupied hex or board edge. Interpolate student `(x, y)` at 480 px/s with ease-out cubic. Spawn 12 tatami chaff motes in `state.world.particles`. During glide trajectory, sweep a 60px radius: any intersecting entity in `state.world.steamDrafts` has velocity vector reflected: `v' = v - 2*(v\u00b7n)*n` where `n` is glide normal, orienting drafts toward judge perimeter mats to increment Judge Serenity by +8 upon contact.",
+  "acceptance_criteria": [
+    "Sliding halts cleanly before obstacles or occupied tiles up to 3 hexes away.",
+    "Steam drafts caught in glide radius deflect toward judge perimeter mats and grant Serenity."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.pointer.hex",
+      "state.world.grid",
+      "state.world.steamDrafts"
+    ],
+    "outputs": [
+      "state.player.squad[state.player.activeIdx].axial",
+      "state.world.particles",
+      "state.stats.serenity"
+    ],
+    "events": [
+      "STUDENT_GLIDE_START",
+      "STEAM_DEFLECTED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Sliding Tatami Glides and Kettle Heat Deflection: Students gain an active directional slide ability over smooth rush mats to reposition across up to 3 unobstructed hexes, kicking up bamboo chaff particles and redirecting wandering steam drafts toward judging mats.\n\nSummary:\nAdds directional tatami sliding mechanics that displace units across unobstructed lines while deflecting ambient steam vectors toward VIP judging mats.\n\nSpecification:\nAdd glide mode to `activeStudent.state = 'GLIDE'` consuming 2 AP. Project raycast up to 3 hexes along chosen axial direction `(dq, dr)` until encountering an occupied hex or board edge. Interpolate student `(x, y)` at 480 px/s with ease-out cubic. Spawn 12 tatami chaff motes in `state.world.particles`. During glide trajectory, sweep a 60px radius: any intersecting entity in `state.world.steamDrafts` has velocity vector reflected: `v' = v - 2*(v\u00b7n)*n` where `n` is glide normal, orienting drafts toward judge perimeter mats to increment Judge Serenity by +8 upon contact.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107816.568142,
+  "payload_diff": {
+    "title": "Sliding Tatami Glides and Kettle Heat Deflection: Students gain an active directional slide ability over smooth rush mats to reposition across up to 3 unobstructed hexes, kicking up bamboo chaff particles and redirecting wandering steam drafts toward judging mats.",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.6.0",
+    "milestone_tag": "v0.6.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Adds directional tatami sliding mechanics that displace units across unobstructed lines while deflecting ambient steam vectors toward VIP judging mats.",
+    "technical_specification": "Add glide mode to `activeStudent.state = 'GLIDE'` consuming 2 AP. Project raycast up to 3 hexes along chosen axial direction `(dq, dr)` until encountering an occupied hex or board edge. Interpolate student `(x, y)` at 480 px/s with ease-out cubic. Spawn 12 tatami chaff motes in `state.world.particles`. During glide trajectory, sweep a 60px radius: any intersecting entity in `state.world.steamDrafts` has velocity vector reflected: `v' = v - 2*(v\u00b7n)*n` where `n` is glide normal, orienting drafts toward judge perimeter mats to increment Judge Serenity by +8 upon contact.",
+    "acceptance_criteria": [
+      "Sliding halts cleanly before obstacles or occupied tiles up to 3 hexes away.",
+      "Steam drafts caught in glide radius deflect toward judge perimeter mats and grant Serenity."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.pointer.hex",
+        "state.world.grid",
+        "state.world.steamDrafts"
+      ],
+      "outputs": [
+        "state.player.squad[state.player.activeIdx].axial",
+        "state.world.particles",
+        "state.stats.serenity"
+      ],
+      "events": [
+        "STUDENT_GLIDE_START",
+        "STEAM_DEFLECTED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

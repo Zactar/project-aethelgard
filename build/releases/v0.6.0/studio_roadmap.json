@@ -1,0 +1,210 @@
+{
+  "active_version": "v0.6.0",
+  "last_updated": "2026-12-01T06:51:01.319280",
+  "milestones": [
+    {
+      "version": "v0.1.0",
+      "codename": "Codename-v0.1.0",
+      "theme": "Core Engine Loop, Player Controls & Primary Mechanics",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_1_0-01",
+          "discipline": "Client",
+          "title": "Core 800x600 Canvas Renderer, Background & Top Status Ribbon",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-E53128.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_1_0-02",
+          "discipline": "Gameplay",
+          "title": "Primary Player Controller, Movement Physics & Action Mechanics",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-3DB8F3.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_1_0-03",
+          "discipline": "Systems",
+          "title": "Core World Entity Spawner, Collision Detection & Scoring Loop",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-177A76.json"
+        }
+      ],
+      "completed_at": "2026-12-01T05:57:24.871789"
+    },
+    {
+      "version": "v0.2.0",
+      "codename": "Operation Garden Breeze",
+      "theme": "Seasonal Drafts & Dynamic Hearth Hazards",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_2_0-01",
+          "discipline": "Systems",
+          "title": "Interactive Garden Shoji Drafts: shifting wind lanes across the hex grid that scatter steam particles, extinguish adjacent Ro hearth embers, and blow dropped tea leaves onto neighboring tiles",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-330351.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_2_0-02",
+          "discipline": "Gameplay",
+          "title": "Active Whispering Silk Slide: a momentum dash mechanic allowing club members to glide across polished tatami borders, deflecting rival interference and kicking up swirling gold tea dust",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-DA3B86.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_2_0-03",
+          "discipline": "Client",
+          "title": "Diegetic Kettle Resonance & Steaming Hexes: visual simmering water rings, glowing hearth coals, and dynamic steam plumes directly on the tatami grid replacing passive temperature indicators",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-8569D6.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:05:31.437244"
+    },
+    {
+      "version": "v0.3.0",
+      "codename": "Operation Garden Breeze",
+      "theme": "Spatial Harmony and Interactive Pavilion Terrain",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_3_0-01",
+          "discipline": "Systems",
+          "title": "Dynamic Sliding Shoji Screen hex borders that physically open and shut from student kinetic shoves, redirecting wind drafts and insulating sunken hearth steam",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-6D5DE7.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_3_0-02",
+          "discipline": "Gameplay",
+          "title": "Interactive Moss Lantern and Water Basin (Tsukubai) field nodes that students can cleanse at to clear spatial spills or splash across adjacent hexes to cool scorched tatami",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-F71664.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_3_0-03",
+          "discipline": "Client",
+          "title": "Diegetic physical tea foam patterns and rising aroma wisps rendered directly atop serving hexes to visualize brew potency and judge attraction without UI counters",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-ADE095.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:06:30.622791"
+    },
+    {
+      "version": "v0.4.0",
+      "codename": "Operation Sen no Rikyu",
+      "theme": "Wabi-Sabi Flow & Rival Disruptions",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_4_0-01",
+          "discipline": "Systems",
+          "title": "Interactive Garden Breeze hex pathways that dynamically whip cherry blossom petals across tatami lines, pushing untended wagashi platters and accelerating student slide movement along natural wind currents",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-F41A20.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_4_0-02",
+          "discipline": "Gameplay",
+          "title": "Rival Spectator Intrusion hazards where rival scouts place bamboo screens to obstruct sightlines, requiring players to perform sweeping Chashaku whisks to topple screens and turn them into temporary tatami bridges",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-A1C85E.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_4_0-03",
+          "discipline": "Client",
+          "title": "Diegetic Steam-Aura brewing cues and glowing ceramic crackle particle effects on student tea bowls indicating steeping temperatures, completely replacing floating status labels with visual pottery glazes",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-E3A148.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:16:43.627094"
+    },
+    {
+      "version": "v0.5.0",
+      "codename": "Operation Kenrei Mist",
+      "theme": "Sensory Microclimates and Resonant Garden Elements",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_5_0-01",
+          "discipline": "Systems",
+          "title": "Dynamic Steam Convection currents that billow along connected hex paths from the Ro hearth, visibly carrying aromatic floral drift that alters nearby student action ranges and clears lingering rival draft chills.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-54501C.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_5_0-02",
+          "discipline": "Gameplay",
+          "title": "Interactive Shishi-Odoshi (bamboo water rocker) garden fixtures that players can strike with tea scoops to trigger directional water shockwaves, tumbling encroaching rival saboteurs and repaving tatami dampness.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-C18B72.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_5_0-03",
+          "discipline": "Client",
+          "title": "Diegetic tea aroma halos and vibrating gold kintsugi crack decals rendered directly on the tatami surface to signal judge anticipation spikes and tea bowl thermal decay without UI indicators.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-2DBF57.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:44:12.996104"
+    },
+    {
+      "version": "v0.6.0",
+      "codename": "Operation Kintsugi Bloom",
+      "theme": "Resonant Chawan Repair, Sweeping Tatami Slides, and Rival Mist Hazards",
+      "status": "VALIDATING",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_6_0-01",
+          "discipline": "Systems",
+          "title": "Diegetic Kintsugi Chawan Restoration: Cracked tea bowl hazards appearing on hex tiles after aggressive rival collisions can be mended by adjacent students spending AP, transforming damaged tiles into golden lacquer resonant paths that refund Swiftness movement costs.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-F6D8E0.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_6_0-02",
+          "discipline": "Gameplay",
+          "title": "Sliding Tatami Glides and Kettle Heat Deflection: Students gain an active directional slide ability over smooth rush mats to reposition across up to 3 unobstructed hexes, kicking up bamboo chaff particles and redirecting wandering steam drafts toward judging mats.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-4E3006.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_6_0-03",
+          "discipline": "Client",
+          "title": "Interactive Garden Torii Mist & Seasonal Ripple Canvases: Environmental fog creeping across perimeter lantern hexes distorts line-of-sight with soft-bloom mist particles, dissipating physically through student movement or thermal kettle heat ripples without floating UI meters.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-8944A2.json"
+        }
+      ],
+      "completed_at": null
+    }
+  ]
+}

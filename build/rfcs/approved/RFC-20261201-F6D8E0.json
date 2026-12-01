@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261201-F6D8E0",
+  "title": "Diegetic Kintsugi Chawan Restoration: Cracked tea bowl hazards appearing on hex tiles after aggressive rival collisions can be mended by adjacent students spending AP, transforming damaged tiles into golden lacquer resonant paths that refund Swiftness movement costs.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.6.0",
+  "milestone_target": "v0.6.0",
+  "milestone_tag": "v0.6.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Implements cracked chawan hex hazards that adjacent students can repair into gold-seamed resonant tiles granting swift movement refunds.",
+  "technical_specification": "Maintain `state.world.hazards` map keyed by `${q},${r}` containing `{type: 'cracked_chawan', durability: 1}`. When a student adjacent to a cracked hex triggers repair (`[M]` key or action button), spend 1 AP from `activeStudent.ap`, mutate hazard to `{type: 'kintsugi_vein', resonanceTurns: 3}`, and emit `HEX_RESTORED`. Any student traversing a `kintsugi_vein` hex refunds 1 AP (clamped to max AP) by checking `hex.hasKintsugi` during path cost summation: `cost = Math.max(0, baseCost - 1)`. At round end, decrement `resonanceTurns`; purge when 0.",
+  "acceptance_criteria": [
+    "Cracked tea bowls spawn on target hex after rival charge collisions and block tea serving.",
+    "Adjacent student repair consumes 1 AP and converts tile to gold-veined kintsugi path that refunds 1 AP on traverse."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.hazards",
+      "state.player.squad[state.player.activeIdx].ap",
+      "state.keys['KeyM']"
+    ],
+    "outputs": [
+      "state.world.hazards",
+      "state.player.squad[state.player.activeIdx].ap"
+    ],
+    "events": [
+      "HEX_RESTORED",
+      "HAZARD_SPAWNED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Diegetic Kintsugi Chawan Restoration: Cracked tea bowl hazards appearing on hex tiles after aggressive rival collisions can be mended by adjacent students spending AP, transforming damaged tiles into golden lacquer resonant paths that refund Swiftness movement costs.\n\nSummary:\nImplements cracked chawan hex hazards that adjacent students can repair into gold-seamed resonant tiles granting swift movement refunds.\n\nSpecification:\nMaintain `state.world.hazards` map keyed by `${q},${r}` containing `{type: 'cracked_chawan', durability: 1}`. When a student adjacent to a cracked hex triggers repair (`[M]` key or action button), spend 1 AP from `activeStudent.ap`, mutate hazard to `{type: 'kintsugi_vein', resonanceTurns: 3}`, and emit `HEX_RESTORED`. Any student traversing a `kintsugi_vein` hex refunds 1 AP (clamped to max AP) by checking `hex.hasKintsugi` during path cost summation: `cost = Math.max(0, baseCost - 1)`. At round end, decrement `resonanceTurns`; purge when 0.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107816.5677063,
+  "payload_diff": {
+    "title": "Diegetic Kintsugi Chawan Restoration: Cracked tea bowl hazards appearing on hex tiles after aggressive rival collisions can be mended by adjacent students spending AP, transforming damaged tiles into golden lacquer resonant paths that refund Swiftness movement costs.",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.6.0",
+    "milestone_tag": "v0.6.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Implements cracked chawan hex hazards that adjacent students can repair into gold-seamed resonant tiles granting swift movement refunds.",
+    "technical_specification": "Maintain `state.world.hazards` map keyed by `${q},${r}` containing `{type: 'cracked_chawan', durability: 1}`. When a student adjacent to a cracked hex triggers repair (`[M]` key or action button), spend 1 AP from `activeStudent.ap`, mutate hazard to `{type: 'kintsugi_vein', resonanceTurns: 3}`, and emit `HEX_RESTORED`. Any student traversing a `kintsugi_vein` hex refunds 1 AP (clamped to max AP) by checking `hex.hasKintsugi` during path cost summation: `cost = Math.max(0, baseCost - 1)`. At round end, decrement `resonanceTurns`; purge when 0.",
+    "acceptance_criteria": [
+      "Cracked tea bowls spawn on target hex after rival charge collisions and block tea serving.",
+      "Adjacent student repair consumes 1 AP and converts tile to gold-veined kintsugi path that refunds 1 AP on traverse."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.hazards",
+        "state.player.squad[state.player.activeIdx].ap",
+        "state.keys['KeyM']"
+      ],
+      "outputs": [
+        "state.world.hazards",
+        "state.player.squad[state.player.activeIdx].ap"
+      ],
+      "events": [
+        "HEX_RESTORED",
+        "HAZARD_SPAWNED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

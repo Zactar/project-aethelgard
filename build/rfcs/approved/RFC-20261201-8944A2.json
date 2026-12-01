@@ -1,0 +1,63 @@
+{
+  "rfc_id": "RFC-20261201-8944A2",
+  "title": "Interactive Garden Torii Mist & Seasonal Ripple Canvases: Environmental fog creeping across perimeter lantern hexes distorts line-of-sight with soft-bloom mist particles, dissipating physically through student movement or thermal kettle heat ripples without floating UI meters.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.6.0",
+  "milestone_target": "v0.6.0",
+  "milestone_tag": "v0.6.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Renders procedural garden mist layers across perimeter lantern hexes that visually disperse via kettle heat thermals and student movement without floating UI meters.",
+  "technical_specification": "Maintain `state.world.mistGrid` as a 2D density array `[q][r]` initialized to 1.0 on perimeter lantern hexes. Render mist via offscreen Canvas 2D alpha pass using soft-bloom radial gradients `#faf4e4` at 0.35 opacity. When students enter a hex or when `state.world.hearth.heatRadius` expands, subtract density: `density = Math.max(0, density - dt * 1.8)`. Diffuse remaining mist into adjacent hexes at `dt * 0.12`. Reorganize top HUD ribbon into strict non-overlapping slots: `[0..200]` school emblem, `[200..500]` turn/harmony telemetry, and `[500..800]` contextual hotkey pill.",
+  "acceptance_criteria": [
+    "Mist alpha decreases dynamically as students traverse lantern hexes or hearth steam passes through.",
+    "Top HUD status ribbon displays telemetry and key prompts in fixed, non-overlapping coordinate partitions within x = 0..800."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.mistGrid",
+      "state.player.squad",
+      "state.world.hearth"
+    ],
+    "outputs": [
+      "state.world.mistGrid"
+    ],
+    "events": [
+      "MIST_DISSIPATED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Interactive Garden Torii Mist & Seasonal Ripple Canvases: Environmental fog creeping across perimeter lantern hexes distorts line-of-sight with soft-bloom mist particles, dissipating physically through student movement or thermal kettle heat ripples without floating UI meters.\n\nSummary:\nRenders procedural garden mist layers across perimeter lantern hexes that visually disperse via kettle heat thermals and student movement without floating UI meters.\n\nSpecification:\nMaintain `state.world.mistGrid` as a 2D density array `[q][r]` initialized to 1.0 on perimeter lantern hexes. Render mist via offscreen Canvas 2D alpha pass using soft-bloom radial gradients `#faf4e4` at 0.35 opacity. When students enter a hex or when `state.world.hearth.heatRadius` expands, subtract density: `density = Math.max(0, density - dt * 1.8)`. Diffuse remaining mist into adjacent hexes at `dt * 0.12`. Reorganize top HUD ribbon into strict non-overlapping slots: `[0..200]` school emblem, `[200..500]` turn/harmony telemetry, and `[500..800]` contextual hotkey pill.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107816.568498,
+  "payload_diff": {
+    "title": "Interactive Garden Torii Mist & Seasonal Ripple Canvases: Environmental fog creeping across perimeter lantern hexes distorts line-of-sight with soft-bloom mist particles, dissipating physically through student movement or thermal kettle heat ripples without floating UI meters.",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.6.0",
+    "milestone_tag": "v0.6.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Renders procedural garden mist layers across perimeter lantern hexes that visually disperse via kettle heat thermals and student movement without floating UI meters.",
+    "technical_specification": "Maintain `state.world.mistGrid` as a 2D density array `[q][r]` initialized to 1.0 on perimeter lantern hexes. Render mist via offscreen Canvas 2D alpha pass using soft-bloom radial gradients `#faf4e4` at 0.35 opacity. When students enter a hex or when `state.world.hearth.heatRadius` expands, subtract density: `density = Math.max(0, density - dt * 1.8)`. Diffuse remaining mist into adjacent hexes at `dt * 0.12`. Reorganize top HUD ribbon into strict non-overlapping slots: `[0..200]` school emblem, `[200..500]` turn/harmony telemetry, and `[500..800]` contextual hotkey pill.",
+    "acceptance_criteria": [
+      "Mist alpha decreases dynamically as students traverse lantern hexes or hearth steam passes through.",
+      "Top HUD status ribbon displays telemetry and key prompts in fixed, non-overlapping coordinate partitions within x = 0..800."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.mistGrid",
+        "state.player.squad",
+        "state.world.hearth"
+      ],
+      "outputs": [
+        "state.world.mistGrid"
+      ],
+      "events": [
+        "MIST_DISSIPATED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}
