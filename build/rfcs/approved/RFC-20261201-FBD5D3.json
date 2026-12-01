@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261201-FBD5D3",
+  "title": "Atmospheric Ion-Storm Vector Renderer: Real-time volumetric vector-dust cascades, procedural skyward lightning arcing across brutalist silhouette backdrops, and lens chromatic aberration triggered diegetically by high-velocity impacts.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.9.0",
+  "milestone_target": "v0.9.0",
+  "milestone_tag": "v0.9.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Renders real-time procedural ion-dust particle cascades, silhouette lightning arcs, and chromatic aberration passes strictly outside the active letterbox safe-bands.",
+  "technical_specification": "Initializes `state.world.ionDust = []` (50 nodes). Renders strictly inside `y: 48..552`. In `render()`, updates dust drift `x += (wind - player.vx * 0.15) * dt`, recycling across viewport. When `state.world.lightningTimer <= 0`, generates 4-segment recursive midpoint displacement vectors across skyward brutalist backdrop and sets flash intensity `state.world.ambientFlash = 1.0`. Renders letterbox HUD strictly inside `y: 0..48` and `y: 552..600`, positioning telemetry in discrete horizontal slots (`x: 60`, `x: 320`, `x: 640`, `x: 880`) to eliminate text overlap. On high-speed impacts (`state.player.impactImpulse > 500`), renders RGB horizontal split aberration offsets (`dx = impulse * 0.015`).",
+  "acceptance_criteria": [
+    "Zero HUD text elements render within the active y: 48..552 playfield or collide horizontally in the letterbox.",
+    "Ion lightning and volumetric dust respond dynamically to runner velocity without canvas frame-rate degradation."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.ionDust",
+      "state.player.vx",
+      "state.player.impactImpulse",
+      "state.stats"
+    ],
+    "outputs": [
+      "state.world.lightningTimer",
+      "state.world.ambientFlash"
+    ],
+    "events": [
+      "RENDER_CHROMATIC_PULSE"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Atmospheric Ion-Storm Vector Renderer: Real-time volumetric vector-dust cascades, procedural skyward lightning arcing across brutalist silhouette backdrops, and lens chromatic aberration triggered diegetically by high-velocity impacts.\n\nSummary:\nRenders real-time procedural ion-dust particle cascades, silhouette lightning arcs, and chromatic aberration passes strictly outside the active letterbox safe-bands.\n\nSpecification:\nInitializes `state.world.ionDust = []` (50 nodes). Renders strictly inside `y: 48..552`. In `render()`, updates dust drift `x += (wind - player.vx * 0.15) * dt`, recycling across viewport. When `state.world.lightningTimer <= 0`, generates 4-segment recursive midpoint displacement vectors across skyward brutalist backdrop and sets flash intensity `state.world.ambientFlash = 1.0`. Renders letterbox HUD strictly inside `y: 0..48` and `y: 552..600`, positioning telemetry in discrete horizontal slots (`x: 60`, `x: 320`, `x: 640`, `x: 880`) to eliminate text overlap. On high-speed impacts (`state.player.impactImpulse > 500`), renders RGB horizontal split aberration offsets (`dx = impulse * 0.015`).",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796098240.3595154,
+  "payload_diff": {
+    "title": "Atmospheric Ion-Storm Vector Renderer: Real-time volumetric vector-dust cascades, procedural skyward lightning arcing across brutalist silhouette backdrops, and lens chromatic aberration triggered diegetically by high-velocity impacts.",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.9.0",
+    "milestone_tag": "v0.9.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Renders real-time procedural ion-dust particle cascades, silhouette lightning arcs, and chromatic aberration passes strictly outside the active letterbox safe-bands.",
+    "technical_specification": "Initializes `state.world.ionDust = []` (50 nodes). Renders strictly inside `y: 48..552`. In `render()`, updates dust drift `x += (wind - player.vx * 0.15) * dt`, recycling across viewport. When `state.world.lightningTimer <= 0`, generates 4-segment recursive midpoint displacement vectors across skyward brutalist backdrop and sets flash intensity `state.world.ambientFlash = 1.0`. Renders letterbox HUD strictly inside `y: 0..48` and `y: 552..600`, positioning telemetry in discrete horizontal slots (`x: 60`, `x: 320`, `x: 640`, `x: 880`) to eliminate text overlap. On high-speed impacts (`state.player.impactImpulse > 500`), renders RGB horizontal split aberration offsets (`dx = impulse * 0.015`).",
+    "acceptance_criteria": [
+      "Zero HUD text elements render within the active y: 48..552 playfield or collide horizontally in the letterbox.",
+      "Ion lightning and volumetric dust respond dynamically to runner velocity without canvas frame-rate degradation."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.ionDust",
+        "state.player.vx",
+        "state.player.impactImpulse",
+        "state.stats"
+      ],
+      "outputs": [
+        "state.world.lightningTimer",
+        "state.world.ambientFlash"
+      ],
+      "events": [
+        "RENDER_CHROMATIC_PULSE"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

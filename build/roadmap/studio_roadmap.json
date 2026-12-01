@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.9.0",
-  "last_updated": "2026-12-01T04:04:32.473830",
+  "active_version": "v0.10.0",
+  "last_updated": "2026-12-01T04:11:17.913211",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -278,29 +278,63 @@
       "version": "v0.9.0",
       "codename": "Operation Obsidian Zenith",
       "theme": "Aethelian Chrono-Spire & Kinetic Phase-Echoes",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_9_0-01",
           "discipline": "Systems",
           "title": "Chrono-Phase Displacement Hazards: Dynamically instanced temporal rift monoliths that cycle through inverted gravity pockets and seismic shockwaves, emitting pulsating vector-wave interference that physically alters runner trajectory on contact.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-B98DFB.json"
         },
         {
           "deliverable_id": "DELIV-V0_9_0-02",
           "discipline": "Gameplay",
           "title": "Hardlight Ricochet Vault & Aerial Dive-Slam: An active acrobatic extension enabling directional downward somersaults to shatter fragile tectonic floors, alongside velocity-conserving wall-spring rebounds off glowing prismatic citadel buttresses.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-7AFD1D.json"
         },
         {
           "deliverable_id": "DELIV-V0_9_0-03",
           "discipline": "Client",
           "title": "Atmospheric Ion-Storm Vector Renderer: Real-time volumetric vector-dust cascades, procedural skyward lightning arcing across brutalist silhouette backdrops, and lens chromatic aberration triggered diegetically by high-velocity impacts.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-FBD5D3.json"
+        }
+      ],
+      "completed_at": "2026-12-01T04:11:14.487319"
+    },
+    {
+      "version": "v0.10.0",
+      "codename": "Operation Resonant Collapse",
+      "theme": "Resonant Siphon Conduits & Kinetic Glass-Shatter Traversal",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_10_0-01",
+          "discipline": "Systems",
+          "title": "Acoustic Resonance Grid: Dynamic crumbling architecture that fractures and shatters into physical polyhedral debris when acoustic pressure waves from pursuit beams or seismic impacts intersect structural stress nodes.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_10_0-02",
+          "discipline": "Gameplay",
+          "title": "Hardlight Mantle-Launch & Glass-Vaulting: Direct integration of contextual roll-tucks into high-velocity window bursts, converting glass atrium impacts into forward supersonic dive-rolls that grant brief invulnerability through laser sweep zones.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_10_0-03",
+          "discipline": "Client",
+          "title": "Diegetic Silhouette Pulse & Atmospheric Shockwaves: Full-screen vector-polygon refraction ripples radiating from seismic detonations, rendering character stamina and sprint momentum directly through trailing polygonal body embers and chromatic silhouette flares.",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null

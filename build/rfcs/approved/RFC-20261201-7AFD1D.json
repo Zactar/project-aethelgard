@@ -1,0 +1,73 @@
+{
+  "rfc_id": "RFC-20261201-7AFD1D",
+  "title": "Hardlight Ricochet Vault & Aerial Dive-Slam: An active acrobatic extension enabling directional downward somersaults to shatter fragile tectonic floors, alongside velocity-conserving wall-spring rebounds off glowing prismatic citadel buttresses.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.9.0",
+  "milestone_target": "v0.9.0",
+  "milestone_tag": "v0.9.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Implements an aerial dive-slam somersault to fracture fragile floor segments and a momentum-conserving hardlight wall-spring rebound state machine.",
+  "technical_specification": "Extends `state.player.actionState` with `DIVE_SLAM` and `WALL_VAULT`. When airborne (`!state.player.grounded`) and `state.keys.down` is tapped, set state to `DIVE_SLAM`, zeroing horizontal speed (`vx = 0`) and setting `vy = 1250px/s`. On collision with floor tags `fragile: true`, triggers `TECTONIC_SHATTER`, fracturing the platform and restoring `vx = state.player.prevVx * 1.15`. If pressing jump (`state.keys.jump`) while colliding with vertical hardlight monoliths (`abs(player.x - wall.x) < 18px`), set `WALL_VAULT`: set `vy = -720px/s`, reflect `vx = -vx * 1.1` away from wall face, and invoke screen impulse `state.world.shake = 8.0`.",
+  "acceptance_criteria": [
+    "Down input mid-air initiates immediate vertical dive-slam terminating in floor impact or shatter event.",
+    "Wall collision during jump input triggers rebound impulse conserving at least 110% lateral velocity."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.keys.down",
+      "state.keys.jump",
+      "state.player.grounded",
+      "state.world.platforms"
+    ],
+    "outputs": [
+      "state.player.actionState",
+      "state.player.vx",
+      "state.player.vy",
+      "state.world.shake"
+    ],
+    "events": [
+      "TECTONIC_SHATTER",
+      "HARDLIGHT_VAULT"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Hardlight Ricochet Vault & Aerial Dive-Slam: An active acrobatic extension enabling directional downward somersaults to shatter fragile tectonic floors, alongside velocity-conserving wall-spring rebounds off glowing prismatic citadel buttresses.\n\nSummary:\nImplements an aerial dive-slam somersault to fracture fragile floor segments and a momentum-conserving hardlight wall-spring rebound state machine.\n\nSpecification:\nExtends `state.player.actionState` with `DIVE_SLAM` and `WALL_VAULT`. When airborne (`!state.player.grounded`) and `state.keys.down` is tapped, set state to `DIVE_SLAM`, zeroing horizontal speed (`vx = 0`) and setting `vy = 1250px/s`. On collision with floor tags `fragile: true`, triggers `TECTONIC_SHATTER`, fracturing the platform and restoring `vx = state.player.prevVx * 1.15`. If pressing jump (`state.keys.jump`) while colliding with vertical hardlight monoliths (`abs(player.x - wall.x) < 18px`), set `WALL_VAULT`: set `vy = -720px/s`, reflect `vx = -vx * 1.1` away from wall face, and invoke screen impulse `state.world.shake = 8.0`.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796098240.3590786,
+  "payload_diff": {
+    "title": "Hardlight Ricochet Vault & Aerial Dive-Slam: An active acrobatic extension enabling directional downward somersaults to shatter fragile tectonic floors, alongside velocity-conserving wall-spring rebounds off glowing prismatic citadel buttresses.",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.9.0",
+    "milestone_tag": "v0.9.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Implements an aerial dive-slam somersault to fracture fragile floor segments and a momentum-conserving hardlight wall-spring rebound state machine.",
+    "technical_specification": "Extends `state.player.actionState` with `DIVE_SLAM` and `WALL_VAULT`. When airborne (`!state.player.grounded`) and `state.keys.down` is tapped, set state to `DIVE_SLAM`, zeroing horizontal speed (`vx = 0`) and setting `vy = 1250px/s`. On collision with floor tags `fragile: true`, triggers `TECTONIC_SHATTER`, fracturing the platform and restoring `vx = state.player.prevVx * 1.15`. If pressing jump (`state.keys.jump`) while colliding with vertical hardlight monoliths (`abs(player.x - wall.x) < 18px`), set `WALL_VAULT`: set `vy = -720px/s`, reflect `vx = -vx * 1.1` away from wall face, and invoke screen impulse `state.world.shake = 8.0`.",
+    "acceptance_criteria": [
+      "Down input mid-air initiates immediate vertical dive-slam terminating in floor impact or shatter event.",
+      "Wall collision during jump input triggers rebound impulse conserving at least 110% lateral velocity."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.keys.down",
+        "state.keys.jump",
+        "state.player.grounded",
+        "state.world.platforms"
+      ],
+      "outputs": [
+        "state.player.actionState",
+        "state.player.vx",
+        "state.player.vy",
+        "state.world.shake"
+      ],
+      "events": [
+        "TECTONIC_SHATTER",
+        "HARDLIGHT_VAULT"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}
