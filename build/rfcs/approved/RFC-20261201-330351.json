@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261201-330351",
+  "title": "Interactive Garden Shoji Drafts: shifting wind lanes across the hex grid that scatter steam particles, extinguish adjacent Ro hearth embers, and blow dropped tea leaves onto neighboring tiles",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.2.0",
+  "milestone_target": "v0.2.0",
+  "milestone_tag": "v0.2.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Simulates dynamic Shoji garden wind lanes that drift across the hex grid each turn, displacing loose tea leaves, scattering steam vectors, and dampening Ro hearth embers.",
+  "technical_specification": "Store wind lanes in `state.world.draftLanes` as `{ direction: hexDir, row: Int, strength: Float, activeTurns: Int }`. Each end-turn phase, advance row offset by `(turnCount % 5) - 2`. For each hex `(q, r)` in the active lane: query `state.world.grid[q][r]`. If `hex.hasLeaf`, transfer leaf to neighbor `(q + dir.dq, r + dir.dr)` and spawn 6 wind motes. If `hex.isHearth`, reduce `hex.emberHeat = Math.max(0.1, hex.emberHeat - 0.25 * strength)`. Steam particles crossing wind lanes receive lateral velocity vector `vx += dir.x * 2.4 * strength`.",
+  "acceptance_criteria": [
+    "Dropped leaf items on affected hexes relocate to downwind neighbor hex without duplicating or vanishing.",
+    "Ro hearth tiles in the draft path experience visual ember dimming and reduced warmth yield."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.grid",
+      "state.stats.turnCount"
+    ],
+    "outputs": [
+      "state.world.draftLanes",
+      "state.world.grid[q][r].emberHeat",
+      "state.world.grid[q][r].hasLeaf"
+    ],
+    "events": [
+      "EVENT_SHOJI_DRAFT_TRIGGERED",
+      "EVENT_HEARTH_DAMPENED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Interactive Garden Shoji Drafts: shifting wind lanes across the hex grid that scatter steam particles, extinguish adjacent Ro hearth embers, and blow dropped tea leaves onto neighboring tiles\n\nSummary:\nSimulates dynamic Shoji garden wind lanes that drift across the hex grid each turn, displacing loose tea leaves, scattering steam vectors, and dampening Ro hearth embers.\n\nSpecification:\nStore wind lanes in `state.world.draftLanes` as `{ direction: hexDir, row: Int, strength: Float, activeTurns: Int }`. Each end-turn phase, advance row offset by `(turnCount % 5) - 2`. For each hex `(q, r)` in the active lane: query `state.world.grid[q][r]`. If `hex.hasLeaf`, transfer leaf to neighbor `(q + dir.dq, r + dir.dr)` and spawn 6 wind motes. If `hex.isHearth`, reduce `hex.emberHeat = Math.max(0.1, hex.emberHeat - 0.25 * strength)`. Steam particles crossing wind lanes receive lateral velocity vector `vx += dir.x * 2.4 * strength`.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105092.220284,
+  "payload_diff": {
+    "title": "Interactive Garden Shoji Drafts: shifting wind lanes across the hex grid that scatter steam particles, extinguish adjacent Ro hearth embers, and blow dropped tea leaves onto neighboring tiles",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.2.0",
+    "milestone_tag": "v0.2.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Simulates dynamic Shoji garden wind lanes that drift across the hex grid each turn, displacing loose tea leaves, scattering steam vectors, and dampening Ro hearth embers.",
+    "technical_specification": "Store wind lanes in `state.world.draftLanes` as `{ direction: hexDir, row: Int, strength: Float, activeTurns: Int }`. Each end-turn phase, advance row offset by `(turnCount % 5) - 2`. For each hex `(q, r)` in the active lane: query `state.world.grid[q][r]`. If `hex.hasLeaf`, transfer leaf to neighbor `(q + dir.dq, r + dir.dr)` and spawn 6 wind motes. If `hex.isHearth`, reduce `hex.emberHeat = Math.max(0.1, hex.emberHeat - 0.25 * strength)`. Steam particles crossing wind lanes receive lateral velocity vector `vx += dir.x * 2.4 * strength`.",
+    "acceptance_criteria": [
+      "Dropped leaf items on affected hexes relocate to downwind neighbor hex without duplicating or vanishing.",
+      "Ro hearth tiles in the draft path experience visual ember dimming and reduced warmth yield."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.grid",
+        "state.stats.turnCount"
+      ],
+      "outputs": [
+        "state.world.draftLanes",
+        "state.world.grid[q][r].emberHeat",
+        "state.world.grid[q][r].hasLeaf"
+      ],
+      "events": [
+        "EVENT_SHOJI_DRAFT_TRIGGERED",
+        "EVENT_HEARTH_DAMPENED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261201-8569D6",
+  "title": "Diegetic Kettle Resonance & Steaming Hexes: visual simmering water rings, glowing hearth coals, and dynamic steam plumes directly on the tatami grid replacing passive temperature indicators",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.2.0",
+  "milestone_target": "v0.2.0",
+  "milestone_tag": "v0.2.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Renders diegetic simmering water ripples, pulsing hearth ember gradients, and procedural steam plumes directly onto tatami hexes to replace passive temperature text.",
+  "technical_specification": "In the hex grid rendering pass, read `hex.isHearth`, `hex.kettleTemp`, and `hex.emberHeat`. For hearth hexes, draw nested radial gradients centered at hex centroid using palette `#e07a3d` to `#6e4e37` with radius pulsing at `sin(state.world.time * 0.004) * 4 + 18`. For simmering kettles, render 3 expanding bezier ripples (`alpha = 1 - r/maxR`) where expansion rate scales with `kettleTemp / 100`. Emit procedural steam quads upward with wind offset from `state.world.draftLanes`, shifting blend modes to canvas `'screen'` for translucent vapor plume visualization.",
+  "acceptance_criteria": [
+    "Hearth hexes visually pulse with ember warmth and simmer ripples proportional to kettle temperature without separate HUD boxes.",
+    "Steam plumes dynamically angle and dissipate when intersecting active garden draft vectors."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.grid[q][r].kettleTemp",
+      "state.world.grid[q][r].emberHeat",
+      "state.world.draftLanes",
+      "state.world.time"
+    ],
+    "outputs": [
+      "ctx.radialGradient",
+      "state.world.steamPool"
+    ],
+    "events": [
+      "EVENT_STEAM_EMITTED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Diegetic Kettle Resonance & Steaming Hexes: visual simmering water rings, glowing hearth coals, and dynamic steam plumes directly on the tatami grid replacing passive temperature indicators\n\nSummary:\nRenders diegetic simmering water ripples, pulsing hearth ember gradients, and procedural steam plumes directly onto tatami hexes to replace passive temperature text.\n\nSpecification:\nIn the hex grid rendering pass, read `hex.isHearth`, `hex.kettleTemp`, and `hex.emberHeat`. For hearth hexes, draw nested radial gradients centered at hex centroid using palette `#e07a3d` to `#6e4e37` with radius pulsing at `sin(state.world.time * 0.004) * 4 + 18`. For simmering kettles, render 3 expanding bezier ripples (`alpha = 1 - r/maxR`) where expansion rate scales with `kettleTemp / 100`. Emit procedural steam quads upward with wind offset from `state.world.draftLanes`, shifting blend modes to canvas `'screen'` for translucent vapor plume visualization.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105092.2211719,
+  "payload_diff": {
+    "title": "Diegetic Kettle Resonance & Steaming Hexes: visual simmering water rings, glowing hearth coals, and dynamic steam plumes directly on the tatami grid replacing passive temperature indicators",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.2.0",
+    "milestone_tag": "v0.2.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Renders diegetic simmering water ripples, pulsing hearth ember gradients, and procedural steam plumes directly onto tatami hexes to replace passive temperature text.",
+    "technical_specification": "In the hex grid rendering pass, read `hex.isHearth`, `hex.kettleTemp`, and `hex.emberHeat`. For hearth hexes, draw nested radial gradients centered at hex centroid using palette `#e07a3d` to `#6e4e37` with radius pulsing at `sin(state.world.time * 0.004) * 4 + 18`. For simmering kettles, render 3 expanding bezier ripples (`alpha = 1 - r/maxR`) where expansion rate scales with `kettleTemp / 100`. Emit procedural steam quads upward with wind offset from `state.world.draftLanes`, shifting blend modes to canvas `'screen'` for translucent vapor plume visualization.",
+    "acceptance_criteria": [
+      "Hearth hexes visually pulse with ember warmth and simmer ripples proportional to kettle temperature without separate HUD boxes.",
+      "Steam plumes dynamically angle and dissipate when intersecting active garden draft vectors."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.grid[q][r].kettleTemp",
+        "state.world.grid[q][r].emberHeat",
+        "state.world.draftLanes",
+        "state.world.time"
+      ],
+      "outputs": [
+        "ctx.radialGradient",
+        "state.world.steamPool"
+      ],
+      "events": [
+        "EVENT_STEAM_EMITTED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

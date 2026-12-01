@@ -1,0 +1,73 @@
+{
+  "rfc_id": "RFC-20261201-DA3B86",
+  "title": "Active Whispering Silk Slide: a momentum dash mechanic allowing club members to glide across polished tatami borders, deflecting rival interference and kicking up swirling gold tea dust",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.2.0",
+  "milestone_target": "v0.2.0",
+  "milestone_tag": "v0.2.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Implements an active momentum silk slide enabling schoolgirls to skate along tatami borders, bypassing rival zones of control and scattering golden matcha motes.",
+  "technical_specification": "When player inputs directional slide along tatami border hexes (`hex.isBorder === true`) with `state.keys.Shift` held and `student.ap >= 2`: transition `student.moveState` to `'SLIDE'`. Compute trajectory along linear hex vector for up to 3 tiles. Set kinematic velocity `student.vx = dirX * 6.5`, decaying at `0.88` per tick. Students ignore rival club pin zones during slide; collisions with rival units resolve as deflections, imparting `rival.stagger = 1.0` and reducing rival AP by 1. Spawn 12 gold tea dust particles in `state.world.particles` along the trail.",
+  "acceptance_criteria": [
+    "Student consumes 2 AP and travels up to 3 border hexes in a continuous smooth motion.",
+    "Colliding with an enemy unit applies stagger without hard-locking student coordinates or corrupting grid occupancy."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.keys.Shift",
+      "state.pointer.hexTarget",
+      "state.player.selectedStudent"
+    ],
+    "outputs": [
+      "student.ap",
+      "student.hexCoord",
+      "student.moveState",
+      "rival.stagger",
+      "state.world.particles"
+    ],
+    "events": [
+      "EVENT_SILK_SLIDE_START",
+      "EVENT_RIVAL_DEFLECTED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Active Whispering Silk Slide: a momentum dash mechanic allowing club members to glide across polished tatami borders, deflecting rival interference and kicking up swirling gold tea dust\n\nSummary:\nImplements an active momentum silk slide enabling schoolgirls to skate along tatami borders, bypassing rival zones of control and scattering golden matcha motes.\n\nSpecification:\nWhen player inputs directional slide along tatami border hexes (`hex.isBorder === true`) with `state.keys.Shift` held and `student.ap >= 2`: transition `student.moveState` to `'SLIDE'`. Compute trajectory along linear hex vector for up to 3 tiles. Set kinematic velocity `student.vx = dirX * 6.5`, decaying at `0.88` per tick. Students ignore rival club pin zones during slide; collisions with rival units resolve as deflections, imparting `rival.stagger = 1.0` and reducing rival AP by 1. Spawn 12 gold tea dust particles in `state.world.particles` along the trail.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105092.2206745,
+  "payload_diff": {
+    "title": "Active Whispering Silk Slide: a momentum dash mechanic allowing club members to glide across polished tatami borders, deflecting rival interference and kicking up swirling gold tea dust",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.2.0",
+    "milestone_tag": "v0.2.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Implements an active momentum silk slide enabling schoolgirls to skate along tatami borders, bypassing rival zones of control and scattering golden matcha motes.",
+    "technical_specification": "When player inputs directional slide along tatami border hexes (`hex.isBorder === true`) with `state.keys.Shift` held and `student.ap >= 2`: transition `student.moveState` to `'SLIDE'`. Compute trajectory along linear hex vector for up to 3 tiles. Set kinematic velocity `student.vx = dirX * 6.5`, decaying at `0.88` per tick. Students ignore rival club pin zones during slide; collisions with rival units resolve as deflections, imparting `rival.stagger = 1.0` and reducing rival AP by 1. Spawn 12 gold tea dust particles in `state.world.particles` along the trail.",
+    "acceptance_criteria": [
+      "Student consumes 2 AP and travels up to 3 border hexes in a continuous smooth motion.",
+      "Colliding with an enemy unit applies stagger without hard-locking student coordinates or corrupting grid occupancy."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.keys.Shift",
+        "state.pointer.hexTarget",
+        "state.player.selectedStudent"
+      ],
+      "outputs": [
+        "student.ap",
+        "student.hexCoord",
+        "student.moveState",
+        "rival.stagger",
+        "state.world.particles"
+      ],
+      "events": [
+        "EVENT_SILK_SLIDE_START",
+        "EVENT_RIVAL_DEFLECTED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}
