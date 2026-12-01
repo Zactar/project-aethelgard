@@ -33,6 +33,7 @@ from services.agent_runtime.src.archetypes import (
     load_archetype,
 )
 from services.agent_runtime.src.blueprint_planner import BlueprintPlanner
+from services.agent_runtime.src.state_tree_compiler import compile_workspace_state_contract
 from services.agent_runtime.src.studio_retrospective_memory import StudioRetrospectiveMemory
 from services.agent_runtime.src.llm_gateway import LLMGateway
 
@@ -178,26 +179,15 @@ class CodebaseEngineerAgent:
         resolved_id = archetype_id or self.resolve_active_archetype(gdd_content=gdd_content)
         return build_microkernel_contract(resolved_id)
 
-    def _extract_v1_blackboard_schema(self) -> str:
+    def _extract_v1_blackboard_schema(self, include_extensions: bool = True) -> str:
         """
-        Scans milestone_v0_1_0.js to extract state.player, state.world, AND nested
-        sub-object properties (like state.world.lattice.*) so v0.2.0+ plugins never guess wrong names.
+        Studio v11.5: Compiles `milestone_v0_1_0.js` (and optional additive property
+        extensions from subsequent milestone plugins) via the deterministic pure-Python
+        JS State-Tree AST Compiler into a typed TypeScript `state.d.ts` contract.
         """
-        v1_file = self.workspace_root / "web_client" / "js" / "milestone_v0_1_0.js"
-        if not v1_file.exists():
-            return "Foundational v0.1.0 milestone: establish clean properties on state.player and state.world."
-        code = v1_file.read_text(encoding="utf-8")
-        p_props = sorted(list(set(re.findall(r"(?:state\.player|st\.player|\bp)\.([a-zA-Z0-9_]+)", code))))
-        w_props = sorted(list(set(re.findall(r"(?:state\.world|st\.world|\bw)\.([a-zA-Z0-9_]+)", code))))
-        lat_props = sorted(list(set(re.findall(r"(?:lattice|\blat)\.([a-zA-Z0-9_]+)", code))))
-        nested_line = f"- state.world.lattice properties in v0.1.0: {lat_props}\n" if lat_props else ""
-        return (
-            "LOCKED v0.1.0 BLACKBOARD SCHEMA (YOU MUST REUSE THESE EXACT PROPERTY NAMES):\n"
-            f"- state.player properties in v0.1.0: {p_props}\n"
-            f"- state.world properties in v0.1.0: {w_props}\n"
-            f"{nested_line}"
-            "- Shared Engine Array Aliases: `state.world.lasers === state.world.bullets === state.world.projectiles` "
-            "and `state.world.asteroids === state.world.rocks === state.world.obstacles`."
+        return compile_workspace_state_contract(
+            self.workspace_root,
+            include_extensions=include_extensions,
         )
 
     def _extract_prior_modules_summary(self) -> str:
@@ -228,7 +218,8 @@ class CodebaseEngineerAgent:
     def implement_approved_rfcs(
         self,
         review_results: Optional[List[Any]] = None,
-        active_version: Optional[str] = None
+        active_version: Optional[str] = None,
+        auto_commit: bool = False,
     ) -> int:
         approved_dir = self.workspace_root / "build" / "rfcs" / "approved"
         if not approved_dir.exists():
@@ -264,7 +255,10 @@ class CodebaseEngineerAgent:
 
         if self._synthesize_cohesive_milestone_plugin(milestone_ver, pending_rfc_data):
             self._mark_rfcs_applied(rfc_ids)
-            self._git_commit("web_client/", f"auto(studio): implement Milestone {milestone_ver} ({len(rfc_ids)} RFCs)")
+            if auto_commit:
+                # Studio v11.5: Optional standalone commit path; full sprints defer to
+                # Phase 6 `ReleasePackager.commit_sprint_workspace()` to prevent split-brain commits.
+                self._git_commit("web_client/", f"auto(studio): implement Milestone {milestone_ver} ({len(rfc_ids)} RFCs)")
             return already_applied_count + len(pending_rfc_data)
 
         return already_applied_count
@@ -399,10 +393,58 @@ Write the complete JavaScript code for `web_client/js/{plugin_filename}` using `
 
         return True
 
-    def _git_commit(self, relative_path: str, message: str) -> None:
+    def _git_commit(self, relative_path: str, message: str) -> bool:
+        """
+        Safe single-path Git commit helper. Verifies `self.workspace_root` is an actual Git
+        repository root, respects `.gitignore`, and no-ops cleanly if nothing changed.
+        """
         try:
-            subprocess.run(["git", "add", relative_path], cwd=self.workspace_root, check=True, capture_output=True)
-            subprocess.run(["git", "commit", "-m", message], cwd=self.workspace_root, check=True, capture_output=True)
-            logger.info(f"[Git] Committed: {message}")
-        except subprocess.CalledProcessError:
-            pass
+            top = subprocess.run(
+                ["git", "rev-parse", "--show-toplevel"],
+                cwd=self.workspace_root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if top.returncode != 0 or not top.stdout.strip():
+                return False
+            if Path(top.stdout.strip()).resolve() != self.workspace_root.resolve():
+                return False
+
+            rel = relative_path.strip().lstrip("./").rstrip("/")
+            if not rel:
+                return False
+
+            ignored = subprocess.run(
+                ["git", "check-ignore", "-q", "--", rel],
+                cwd=self.workspace_root,
+                capture_output=True,
+                check=False,
+            )
+            if ignored.returncode == 0:
+                return False
+
+            subprocess.run(["git", "add", "--", rel], cwd=self.workspace_root, check=False, capture_output=True)
+            diff = subprocess.run(
+                ["git", "diff", "--cached", "--name-only"],
+                cwd=self.workspace_root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if not diff.stdout.strip():
+                return False
+
+            res = subprocess.run(
+                ["git", "commit", "-m", message],
+                cwd=self.workspace_root,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode == 0:
+                logger.info(f"[Git] Committed: {message}")
+                return True
+            return False
+        except (FileNotFoundError, OSError):
+            return False

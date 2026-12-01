@@ -19,6 +19,7 @@ build/staging/*.png
 build/staging/*.csv
 build/staging/*.h
 build/staging/*.cpp
+build/staging/llm_cache/
 
 # Unreal Engine binaries & intermediates
 unreal/ProjectAethelgard/Binaries/
