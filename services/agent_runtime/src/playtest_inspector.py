@@ -34,9 +34,9 @@ class PlaytestInspector:
             if "isAfterimage" in call_str:
                 return call_str
             # If the call ends with an options object `{ ... })`, inject isAfterimage: true
-            if re.search("\{\s*[^}]*\}\s*\)$", call_str):
+            if re.search(r"\{\s*[^}]*\}\s*\)$", call_str):
                 repairs.append(f"{filename}: injected isAfterimage: true into echo drawArticulatedRunner opts")
-                return re.sub("\}\s*\)$", ", isAfterimage: true })", call_str, count=1)
+                return re.sub(r"\}\s*\)$", ", isAfterimage: true })", call_str, count=1)
             return call_str
 
         # Match drawArticulatedRunner calls referencing echo/afterimage/ghost variables
@@ -86,3 +86,36 @@ class PlaytestInspector:
             "repairs": all_repairs,
             "ok": True,
         }
+
+    def verify_playtest_invariants(
+        self,
+        plugin_files: List[Path],
+        auto_heal: bool = True,
+    ) -> Tuple[bool, str]:
+        """
+        Audits a list of milestone plugin files for Studio v9.0 visual/playtest hygiene:
+        - Isolated afterimage/echo draws (`isAfterimage: true`)
+        - Non-occluded HUD/biome labels outside the active playfield band (`y: 49..95`)
+        When `auto_heal=True`, applies deterministic repairs in place; when `auto_heal=False`,
+        returns `(False, ...)` if any unhealed regression is detected.
+        """
+        all_repairs: List[str] = []
+        for pf in plugin_files:
+            orig = pf.read_text(encoding="utf-8")
+            healed, repairs = self.heal_plugin_code(orig, pf.name)
+            if repairs:
+                if auto_heal and healed != orig:
+                    pf.write_text(healed, encoding="utf-8")
+                all_repairs.extend(repairs)
+
+        if all_repairs and not auto_heal:
+            return (
+                False,
+                f"PlaytestInspector v9.0 Failed ({len(all_repairs)} unhealed regression(s): {all_repairs})",
+            )
+
+        status = f"Auto-Healed: {all_repairs}" if all_repairs else "0 regressions"
+        return (
+            True,
+            f"PlaytestInspector v9.0 Verified ({len(plugin_files)} plugin(s); {status})",
+        )

@@ -1,4 +1,5 @@
 from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
+from services.agent_runtime.src.playtest_inspector import PlaytestInspector
 from services.agent_runtime.src.studio_self_healer import StudioSelfHealer
 """
 services/agent_runtime/src/codebase_engineer.py
@@ -45,13 +46,24 @@ if not logger.handlers:
 
 
 UNIVERSAL_MICROKERNEL_CONTRACT = """
-UNIVERSAL STUDIOENGINE MICROKERNEL CONTRACT (800x600 Canvas):
-Register one cohesive module using:
+UNIVERSAL STUDIOENGINE MICROKERNEL CONTRACT (800x600 Canvas — Studio v10.0 Multi-Pass Scene Graph):
+Register one cohesive module using declarative render-pass hooks (implement only the passes this milestone needs):
 window.StudioEngine.registerModule("Milestone_vX_Y_Z", {
   init: function(state, engine) { /* initialize state properties */ },
   update: function(dt, state, engine) { /* dt in seconds; update physics & logic */ },
-  render: function(ctx, state, engine) { /* draw to 800x600 ctx */ }
+  // Studio v10.0 Declarative Multi-Pass Scene Graph Hooks (executed in strict deterministic order across all plugins):
+  //   renderSky -> renderParallax -> renderWorldFloor -> renderEntities -> renderLighting -> renderForeground -> renderHUD -> renderModal
+  // Target these explicit pass hooks instead of legacy `renderPostWorldPass` (do NOT define `renderPostWorldPass` in new milestones).
+  renderSky: function(ctx, state, engine) { /* backdrop gradient / sky dome */ },
+  renderParallax: function(ctx, state, engine) { /* distant & mid-ground parallax depth layers */ },
+  renderWorldFloor: function(ctx, state, engine) { /* terrain, structures, boards, floors */ },
+  renderEntities: function(ctx, state, engine) { /* protagonist, actors, enemies, projectiles, pickups */ },
+  renderLighting: function(ctx, state, engine) { /* glow, volumetric beams, shadows, vignettes */ },
+  renderForeground: function(ctx, state, engine) { /* near-camera silhouettes, weather, particles */ },
+  renderHUD: function(ctx, state, engine) { /* steady screen-space HUD (identity transform pre-applied) */ },
+  renderModal: function(ctx, state, engine) { /* active menus, drafts, or end-of-run overlays */ }
 });
+(Legacy `render(ctx, state, engine)` remains backward-compatible for older plugins, but new milestones MUST prefer the explicit pass hooks above.)
 
 SHARED BLACKBOARD (`state` / `window.StudioEngine.state`):
 - state.running (bool), state.paused (bool), state.tick (int), state.dt (float), state.score (int)
@@ -273,6 +285,23 @@ class CodebaseEngineerAgent:
         )
         return text
 
+    def _apply_post_synthesis_healers(self, plugin_filename: str, js_code: str) -> Tuple[str, List[str]]:
+        """
+        Applies deterministic zero-token post-synthesis healing passes before sandbox verification
+        and disk write:
+          1. StudioSelfHealer (v7.0): strips fullscreen non-modal wipes, cameraY hijacks, platform resets.
+          2. PlaytestInspector (v9.0): isolates echo/afterimage runner draws and relocates occluded HUD banners.
+        """
+        healed_code, v7_repairs = StudioSelfHealer.heal_plugin_code(plugin_filename, js_code)
+        inspector = PlaytestInspector(self.workspace_root)
+        healed_code, v9_repairs = inspector.heal_plugin_code(healed_code, plugin_filename)
+        all_repairs = [f"v7:{r}" for r in v7_repairs] + [f"v9:{r}" for r in v9_repairs]
+        if all_repairs:
+            logger.info(
+                f"[Post-Synthesis Healer] {plugin_filename} applied {len(all_repairs)} repair(s): {all_repairs}"
+            )
+        return healed_code, all_repairs
+
     def _verify_full_stack_in_sandbox(self, candidate_file: Path, candidate_code: str) -> Tuple[bool, str]:
         """
         Executes the actual web_client/index.html microkernel + all prior plugins + candidate_code
@@ -338,16 +367,18 @@ Write the complete JavaScript code for `web_client/js/{plugin_filename}` using `
             logger.error(f"[CodebaseEngineer] Invalid or truncated module code returned for {milestone_ver}.")
             return False
 
+        js_code, _ = self._apply_post_synthesis_healers(plugin_filename, js_code)
         passed, err_trace = self._verify_full_stack_in_sandbox(plugin_path, js_code)
         if not passed:
             logger.info(f"[Self-Healer] Attempting 1-pass autonomous repair for {plugin_filename}...")
             repair_prompt = (
-                f"Your previous JavaScript module for {milestone_ver} threw this error in the headless Node VM sandbox:\n"
+                f"Your previous JavaScript module for {milestone_ver} failed headless microkernel audit:\n"
                 f"{err_trace}\n\n"
                 f"BROKEN CODE:\n{js_code}\n\n"
                 "Fix the bug and output ONLY the corrected, complete raw JavaScript module."
             )
             js_code = self._sanitize_code(self.gateway.complete(system_prompt, repair_prompt, temperature=0.1))
+            js_code, _ = self._apply_post_synthesis_healers(plugin_filename, js_code)
             passed, err_trace = self._verify_full_stack_in_sandbox(plugin_path, js_code)
             if not passed:
                 logger.error(f"[CodebaseEngineer] Self-healing failed for {plugin_filename}. Aborting commit.")

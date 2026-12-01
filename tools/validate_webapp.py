@@ -5,8 +5,11 @@ if _ROOT not in _sys.path:
     _sys.path.insert(0, _ROOT)
 
 from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
+from services.agent_runtime.src.playtest_inspector import PlaytestInspector
 from services.agent_runtime.src.studio_self_healer import StudioSelfHealer
+import argparse
 import json
+import os
 #!/usr/bin/env python3
 """
 tools/validate_webapp.py
@@ -240,10 +243,23 @@ def run_headless_microkernel_audit(extra_plugin_path: Optional[str] = None) -> T
     cg_ok, cg_msg = StudioSelfHealer.verify_core_gameplay_invariants(plugin_files)
     if not cg_ok:
         return False, cg_msg
-    return True, f"Verified {len(verified_names)} plugin(s) | {aes_msg} | {cg_msg} | {compat_msg} | {ctrl_msg}"
+    pi_ok, pi_msg = PlaytestInspector(WORKSPACE_ROOT).verify_playtest_invariants(plugin_files)
+    if not pi_ok:
+        return False, pi_msg
+    return True, f"Verified {len(verified_names)} plugin(s) | {aes_msg} | {cg_msg} | {pi_msg} | {compat_msg} | {ctrl_msg}"
 
 
-def audit_webapp_playability() -> bool:
+def _is_ci_environment() -> bool:
+    return os.environ.get("CI", "").lower() in ("1", "true", "yes") or (
+        os.environ.get("AETHELGARD_REQUIRE_HEADLESS", "").lower() in ("1", "true", "yes")
+    )
+
+
+def audit_webapp_playability(
+    require_headless: Optional[bool] = None,
+    skip_headless: bool = False,
+    target_frames: int = 300,
+) -> bool:
     logger.info(
         "=== CHAOS QA: UNIVERSAL PLAYABILITY & LEXICAL INTEGRITY AUDIT ===")
     passed, detail = run_headless_microkernel_audit()
@@ -251,6 +267,32 @@ def audit_webapp_playability() -> bool:
         logger.error(f"[✗] Chaos QA Audit Failed: {detail}")
         return False
     logger.info(f"[✓] {detail}")
+
+    enforce_headless = _is_ci_environment() if require_headless is None else bool(require_headless)
+
+    if skip_headless and not enforce_headless:
+        logger.warning("[!] Studio v9.5 Headless Telemetry skipped (--skip-headless).")
+    else:
+        from tools.headless_telemetry_runner import run_headless_telemetry_gauntlet
+
+        result = run_headless_telemetry_gauntlet(
+            url="http://127.0.0.1:3000/index.html",
+            target_frames=target_frames,
+            workspace_root=WORKSPACE_ROOT,
+        )
+        if not result.get("available", False):
+            reason = result.get("skip_reason") or result.get("summary")
+            if enforce_headless:
+                logger.error(f"[✗] Studio v9.5 Headless Telemetry REQUIRED but unavailable: {reason}")
+                return False
+            logger.warning(f"[WARN] Studio v9.5 Headless Telemetry skipped locally: {reason}")
+        elif not result.get("passed", False):
+            logger.error(f"[✗] {result.get('summary')}")
+            for fail in result.get("failures") or []:
+                logger.error(f"    - {fail}")
+            return False
+        else:
+            logger.info(f"[✓] {result.get('summary')}")
 
     try:
         with urllib.request.urlopen("http://127.0.0.1:3000", timeout=3) as resp:
@@ -271,5 +313,36 @@ def audit_webapp_playability() -> bool:
     return True
 
 
+def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Chaos QA Webapp & Studio v9.5 Headless Validator")
+    parser.add_argument(
+        "--require-headless",
+        action="store_true",
+        help="Fail hard if Playwright Chromium is unavailable (auto-enabled when CI=true).",
+    )
+    parser.add_argument(
+        "--skip-headless",
+        action="store_true",
+        help="Skip Studio v9.5 Playwright browser run in minimal local shells (ignored when CI=true or --require-headless).",
+    )
+    parser.add_argument(
+        "--frames",
+        type=int,
+        default=300,
+        help="Number of frames to simulate in Studio v9.5 headless runner (default: 300).",
+    )
+    return parser.parse_args(argv)
+
+
 if __name__ == "__main__":
-    sys.exit(0 if audit_webapp_playability() else 1)
+    args = _parse_args()
+    req_headless = True if args.require_headless else None
+    sys.exit(
+        0
+        if audit_webapp_playability(
+            require_headless=req_headless,
+            skip_headless=args.skip_headless,
+            target_frames=args.frames,
+        )
+        else 1
+    )
