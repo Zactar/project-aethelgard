@@ -1,10 +1,11 @@
 {
-  "version": 5,
+  "version": 6,
   "projects_completed": [
     "Glissade: Descent of the Yeti",
     "HYPERVOID // NEON SHATTER",
     "BLACK CHALICE // DOOM OF THE UNDERWORLD",
-    "TRINITAS // THE NINEFOLD LATTICE"
+    "TRINITAS // THE NINEFOLD LATTICE",
+    "OUTRUNNER // ECHOES OF AETHEL"
   ],
   "global_studio_tenets": [
     "ACTION-CONSEQUENCE GAMEPLAY LOOP: Every feature must give the player an active decision, timing challenge, or spatial hazard to react to. Never substitute passive numbers or fake telemetry for gameplay.",
@@ -16,9 +17,9 @@
     "Executive_Producer": "Reject fragmented milestone silos and static modal screens. Mandate cohesive core-loop depth, diegetic tactile interaction, responsive viewport layouts, and seamless real-time state transitions across all milestone deliverables.",
     "Systems": "Architect rule sets and decaying entity lifecycles through event-driven state mutations. Never poll or invoke foreign milestone methods directly; broadcast state transitions across a decoupled event bus.",
     "Gameplay": "Design snappy, uninterrupted board interactions with tactile audio-visual cues. Guarantee state toggles and mutators integrate into the active phase loop cleanly without triggering abrupt hard resets.",
-    "Level": "Anchor astral margins and grid lattices to dynamic, aspect-ratio-aware coordinate anchors. Never hardcode absolute pixel boundaries or assume fixed screen widths for environmental elements.",
-    "Client": "Eliminate flat fillRect overlays and disconnected particle loops. Drive visual feedback through normalized render passes, integrated canvas blends, dynamic bloom, and responsive camera shakes.",
-    "Narrative": "Infuse cosmic lore directly into glyph disintegration, celestial alignments, and thematic board transitions. Completely avoid intrusive modal ledgers, text boxes, and artificial lore popups.",
+    "Level": "Anchor dynamic world geometry to camera viewports and procedural density curves. Never rely on arbitrary hardcoded offsets or fixed screen bounds that break across dynamic resolutions.",
+    "Client": "Purge flat fillRect debug fills and decoupled canvas overlays. Render rich visual hierarchies using blend modes, localized particle pools, camera-space transforms, and smooth interpolation.",
+    "Narrative": "Infuse world lore directly into kinetic environment reactions, particle disintegration, and gameplay catalysts. Completely avoid intrusive modal ledgers, text boxes, and artificial lore popups.",
     "Codebase_Engineer": "Enforce strict module isolation, shared type interfaces, and single-source-of-truth state. Eliminate cross-module direct calls, ad-hoc arrays, and leaked keyboard listener bindings across milestones.",
     "Aesthetics": "Compose shimmering motes, glyph flourishes, and starfields within a unified lighting layer. Ensure visual effects scale with game pace rather than using raw unscaled random distributions.",
     "UI_UX": "Deliver scoreboards, player verdicts, and phase indicators as non-blocking diegetic scene components. Forbid intrusive modal takeovers that obstruct the core playfield and shatter immersion."
@@ -86,6 +87,22 @@
         "Tight cross-module coupling (Milestone_v0_4_0 calling Milestone_v0_1_0 methods directly) -> Decouple modules via event-driven bus dispatches and centralized entity state.",
         "Hardcoded screen-space coordinate placement for astral particles -> Bind visual effects to camera projection matrices and responsive world anchors.",
         "Reliance on blocking modals and fillRect scoreboards for bout conclusions -> Transition end-state verbiage into interactive, diegetic game-world manifestations."
+      ]
+    },
+    {
+      "project": "OUTRUNNER // ECHOES OF AETHEL",
+      "timestamp": "2026-12-01T04:11:34.242505",
+      "metrics": {
+        "project_title": "OUTRUNNER // ECHOES OF AETHEL",
+        "milestone_plugins_count": 9,
+        "total_js_lines": 2413,
+        "hud_fillrect_calls": 18
+      },
+      "summary": "While the platforming mechanics delivered fluid parkour momentum and responsive state hooks, the milestone architecture fell prey to severe fragmentation and repetitive procedural layouts. The heavy reliance on crude fillRect visual overlays and hardcoded world coordinates undercut systemic depth and visual polish.",
+      "mistakes_corrected": [
+        "Hardcoded Spawning Coordinates -> Implement dynamic, aspect-ratio and velocity-aware procedural chunk generators instead of arbitrary static intervals.",
+        "Primitive fillRect Visuals & HUD Clutter -> Replace flat primitive calls with diegetic shaders, composite blend operations, and integrated world-space canvas cues.",
+        "Fragmented State Mutations Across Milestones -> Centralize entity lifecycles and physics properties under a single deterministic state machine rather than ad-hoc module mutations."
       ]
     }
   ]
