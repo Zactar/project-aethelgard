@@ -15,16 +15,18 @@ inputs against Port 3000 and asserts:
 from __future__ import annotations
 
 import argparse
+import base64
 import collections
 import importlib.util
 import json
 import math
+import struct
 import subprocess
 import sys
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[1]
 if str(WORKSPACE_ROOT) not in sys.path:
@@ -293,6 +295,17 @@ def _ensure_local_server(
     raise RuntimeError(f"Temporary Port 3000 server failed to respond at {url}.")
 
 
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def read_png_dimensions(png_bytes: bytes) -> Tuple[int, int]:
+    """Pure-Python PNG IHDR width/height reader (zero Pillow dependency)."""
+    if len(png_bytes) < 24 or not png_bytes.startswith(PNG_SIGNATURE) or png_bytes[12:16] != b"IHDR":
+        raise ValueError("Invalid PNG byte stream (missing PNG signature or IHDR chunk).")
+    width, height = struct.unpack(">II", png_bytes[16:24])
+    return int(width), int(height)
+
+
 def _sample_canvas_rgba(page: Any, sample_w: int = 80, sample_h: int = 60) -> List[int]:
     """Samples downscaled RGBA framebuffer directly from `#gameCanvas` via an offscreen 2D canvas."""
     return page.evaluate(
@@ -310,16 +323,77 @@ def _sample_canvas_rgba(page: Any, sample_w: int = 80, sample_h: int = 60) -> Li
     )
 
 
+def _capture_canvas_png(page: Any, max_width: int = 512) -> Optional[Dict[str, Any]]:
+    """
+    Captures `#gameCanvas` as a low-resolution PNG via an in-browser offscreen `<canvas>`
+    downscale (`toDataURL('image/png')`) so zero Pillow/Node dependencies are required.
+    """
+    safe_max_w = max(32, int(max_width))
+    raw = page.evaluate(
+        """([maxW]) => {
+          const src = document.getElementById('gameCanvas');
+          if (!src || src.width <= 0 || src.height <= 0) return null;
+          const scale = src.width > maxW ? (maxW / src.width) : 1.0;
+          const outW = Math.max(1, Math.round(src.width * scale));
+          const outH = Math.max(1, Math.round(src.height * scale));
+          const off = document.createElement('canvas');
+          off.width = outW;
+          off.height = outH;
+          const octx = off.getContext('2d');
+          if (!octx) return null;
+          octx.imageSmoothingEnabled = true;
+          octx.imageSmoothingQuality = 'high';
+          octx.drawImage(src, 0, 0, outW, outH);
+          const dataUrl = off.toDataURL('image/png');
+          const tel = window.__STUDIO_TELEMETRY__ || {};
+          return {
+            dataUrl,
+            width: outW,
+            height: outH,
+            frame: tel.frames || 0
+          };
+        }""",
+        [safe_max_w],
+    )
+    if not raw or not isinstance(raw, dict):
+        return None
+    data_url = str(raw.get("dataUrl") or "")
+    prefix = "data:image/png;base64,"
+    if not data_url.startswith(prefix):
+        return None
+    png_bytes = base64.b64decode(data_url[len(prefix):])
+    ihdr_w, ihdr_h = read_png_dimensions(png_bytes)
+    return {
+        "png_bytes": png_bytes,
+        "width": ihdr_w,
+        "height": ihdr_h,
+        "frame": int(raw.get("frame", 0)),
+    }
+
+
+def _resolve_capture_frame(target_frames: int, screenshot_frame: Optional[int]) -> int:
+    """Chooses a mid-run active-gameplay frame (around 120-180 on 300-frame runs, never frame 0/boot)."""
+    if screenshot_frame is not None:
+        return max(1, min(target_frames, int(screenshot_frame)))
+    if target_frames >= 180:
+        return 150
+    return max(1, target_frames // 2)
+
+
 def run_headless_telemetry_gauntlet(
     url: str = "http://127.0.0.1:3000/index.html",
     target_frames: int = 300,
     workspace_root: Optional[Path] = None,
     timeout_ms: int = 25000,
     archetype: Optional[str] = None,
+    capture_screenshot_path: Optional[Union[Path, str]] = None,
+    screenshot_max_width: int = 512,
+    screenshot_frame: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Launches headless Chromium via the Python `playwright` wheel, runs `target_frames` frames
     of automated inputs (`SPACE`, `SHIFT`, `WASD`, `CLICK`), samples downscaled RGBA framebuffers,
+    optionally saves a low-res active-gameplay PNG screenshot (`<= screenshot_max_width` px),
     and evaluates all Studio v9.5 behavioral and visual invariants.
     """
     ws_root = Path(workspace_root) if workspace_root else WORKSPACE_ROOT
@@ -331,6 +405,7 @@ def run_headless_telemetry_gauntlet(
             "skip_reason": pw_msg,
             "failures": [pw_msg],
             "summary": f"Studio v9.5 Headless Telemetry unavailable: {pw_msg}",
+            "screenshot": {"captured": False, "path": None, "width": 0, "height": 0, "frame": 0, "bytes": 0},
         }
 
     from playwright.sync_api import sync_playwright
@@ -341,6 +416,16 @@ def run_headless_telemetry_gauntlet(
     console_errors: List[str] = []
     sample_w, sample_h = 80, 60
     snapshots: List[Tuple[int, List[int], Dict[str, float]]] = []
+    out_png_path = Path(capture_screenshot_path) if capture_screenshot_path else None
+    capture_target_frame = _resolve_capture_frame(target_frames, screenshot_frame) if out_png_path else 0
+    screenshot_meta: Dict[str, Any] = {
+        "captured": False,
+        "path": str(out_png_path) if out_png_path else None,
+        "width": 0,
+        "height": 0,
+        "frame": 0,
+        "bytes": 0,
+    }
 
     try:
         server_proc = _ensure_local_server(url, ws_root)
@@ -358,6 +443,7 @@ def run_headless_telemetry_gauntlet(
                     "skip_reason": msg,
                     "failures": [msg],
                     "summary": f"Studio v9.5 Headless Telemetry unavailable: {msg}",
+                    "screenshot": screenshot_meta,
                 }
 
             try:
@@ -406,6 +492,24 @@ def run_headless_telemetry_gauntlet(
                         rgba = _sample_canvas_rgba(page, sample_w, sample_h)
                         stats = compute_rgba_entropy_and_contrast(rgba, sample_w, sample_h)
                         snapshots.append((next_frame, rgba, stats))
+
+                    if (
+                        out_png_path is not None
+                        and not screenshot_meta["captured"]
+                        and (next_frame >= capture_target_frame or idx == steps)
+                    ):
+                        captured = _capture_canvas_png(page, max_width=screenshot_max_width)
+                        if captured is not None:
+                            out_png_path.parent.mkdir(parents=True, exist_ok=True)
+                            out_png_path.write_bytes(captured["png_bytes"])
+                            screenshot_meta = {
+                                "captured": True,
+                                "path": str(out_png_path),
+                                "width": captured["width"],
+                                "height": captured["height"],
+                                "frame": captured["frame"] or next_frame,
+                                "bytes": len(captured["png_bytes"]),
+                            }
 
                 raw_snapshot = page.evaluate(
                     """() => {
@@ -476,6 +580,7 @@ def run_headless_telemetry_gauntlet(
         "timing": raw_snapshot.get("timing") or {},
         "player": player_data,
         "last_frame_passes": raw_snapshot.get("last_frame_passes") or [],
+        "screenshot": screenshot_meta,
         "framebuffer": {
             "snapshots_captured": len(snapshots),
             "max_entropy": max_entropy,
@@ -493,20 +598,54 @@ def run_headless_telemetry_gauntlet(
     return report
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Studio v9.5 Headless Browser Framebuffer & Behavioral Telemetry Runner"
+        description="Studio v9.5/v11.0 Headless Browser Framebuffer & Behavioral Telemetry Runner"
     )
     parser.add_argument("--url", default="http://127.0.0.1:3000/index.html", help="Target client URL")
     parser.add_argument("--frames", type=int, default=300, help="Minimum frames to simulate (default: 300)")
+    parser.add_argument(
+        "--capture-screenshot",
+        default=None,
+        help="Optional output PNG path for a downscaled mid-run active-gameplay canvas screenshot.",
+    )
+    parser.add_argument(
+        "--screenshot-max-width",
+        type=int,
+        default=512,
+        help="Maximum width (px) for captured low-res PNG screenshot (default: 512).",
+    )
+    parser.add_argument(
+        "--screenshot-frame",
+        type=int,
+        default=None,
+        help="Optional target frame index for screenshot capture (default: ~150 on 300-frame runs).",
+    )
     parser.add_argument("--json", action="store_true", help="Emit full JSON telemetry report")
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = _build_arg_parser()
     args = parser.parse_args(argv)
 
-    result = run_headless_telemetry_gauntlet(url=args.url, target_frames=args.frames)
+    result = run_headless_telemetry_gauntlet(
+        url=args.url,
+        target_frames=args.frames,
+        capture_screenshot_path=args.capture_screenshot,
+        screenshot_max_width=args.screenshot_max_width,
+        screenshot_frame=args.screenshot_frame,
+    )
     if args.json:
         print(json.dumps(result, indent=2))
     else:
         print(result["summary"])
+        shot = result.get("screenshot") or {}
+        if shot.get("captured"):
+            print(
+                f"  [✓] Captured low-res screenshot: {shot['path']} "
+                f"({shot['width']}x{shot['height']}, {shot['bytes']} bytes, frame {shot['frame']})"
+            )
         for fail in result.get("failures") or []:
             print(f"  [✗] {fail}")
     return 0 if result.get("passed") else 1

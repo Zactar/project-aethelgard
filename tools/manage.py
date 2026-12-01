@@ -304,6 +304,82 @@ def cmd_retro_and_train(args):
         print(f"   [{role}]: {directive}")
     print("=================================================================\n")
 
+def cmd_critique(args):
+    """Runs Studio v8.0 static audit or Studio v11.0 on-demand Visual Multimodal Critique."""
+    from services.agent_runtime.src.aesthetic_critique_engine import (
+        AestheticCritiqueEngine,
+        VISUAL_CRITIQUE_DIMENSIONS,
+    )
+
+    engine = AestheticCritiqueEngine(workspace_root=WORKSPACE_ROOT)
+    milestone = getattr(args, "milestone", None)
+    if not milestone:
+        try:
+            from services.agent_runtime.src.roadmap_engine import StudioRoadmapEngine
+
+            milestone = StudioRoadmapEngine(workspace_root=WORKSPACE_ROOT).load_roadmap().active_version
+        except Exception:
+            milestone = "v0.3.0"
+
+    if getattr(args, "visual", False):
+        screenshot_arg = getattr(args, "screenshot", None)
+        report = engine.run_visual_multimodal_critique(
+            screenshot_path=screenshot_arg,
+            milestone_version=milestone,
+            force=True,
+            capture_if_missing=(screenshot_arg is None),
+            url=getattr(args, "url", "http://127.0.0.1:3000/index.html"),
+            target_frames=getattr(args, "frames", 300),
+            max_width=getattr(args, "max_width", 512),
+        )
+        if getattr(args, "json", False):
+            print(json.dumps(report, indent=2))
+            return
+        print("\n[Aethelgard Studio v11.0 - Visual Multimodal Critique]")
+        print("=" * 65)
+        print(f" Milestone:    {report.get('milestone_version')} (Project: {report.get('project_id') or 'default'})")
+        print(f" Mode:         {report.get('mode')} | Score: {report.get('overall_score')}/100 | Spend: ${report.get('llm_spend_usd', 0.0):.5f}")
+        if report.get("screenshot_path"):
+            print(f" Screenshot:   {report['screenshot_path']}")
+        if report.get("fallback_reason"):
+            print(f" Fallback:     {report['fallback_reason']}")
+        print(f" Summary:      {report.get('summary')}")
+        print("-" * 65)
+        dims = report.get("dimensions") or {}
+        for key, label in VISUAL_CRITIQUE_DIMENSIONS:
+            d = dims.get(key) or {}
+            print(f" - {label}: {d.get('score', '?')}/100 — {d.get('finding', '')}")
+        print("-" * 65)
+        print(" Actionable Visual & UI_UX Directives:")
+        for directive in report.get("directives") or []:
+            print(f"   * {directive}")
+        print("=" * 65 + "\n")
+        return
+
+    static_rep = engine.evaluate_current_build()
+    latest_visual = engine.load_latest_visual_critique(match_active_project=True)
+    if getattr(args, "json", False):
+        print(json.dumps({"static": static_rep, "latest_visual": latest_visual}, indent=2))
+        return
+    print("\n[Aethelgard Aesthetic & UI/UX Audit (Static $0.00)]")
+    print("=" * 65)
+    print(f" Fidelity Score:   {static_rep['fidelity_score']}/100")
+    print(f" Polygon Ops:      {static_rep['polygon_ops']} | Primitive Rects: {static_rep['primitive_rect_ops']} | Gradients: {static_rep['gradient_shaders']}")
+    for c in static_rep.get("critiques") or []:
+        print(f"   * {c}")
+    if latest_visual:
+        print("-" * 65)
+        print(
+            f" Latest Persisted Visual Critique: {latest_visual.get('milestone_version')} "
+            f"(Score: {latest_visual.get('overall_score')}/100)"
+        )
+        for d in latest_visual.get("directives") or []:
+            print(f"   * {d}")
+    else:
+        print(" (Tip: run `aethelgard critique --visual` for a live multimodal frame review.)")
+    print("=" * 65 + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Project Aethelgard Studio Manager")
@@ -363,6 +439,24 @@ def main():
     p_proj.add_argument("--force", action="store_true",
                         help="Force re-bootstrap from GDD.md")
     p_proj.set_defaults(func=cmd_project)
+
+    p_critique = subparsers.add_parser(
+        "critique", help="Run static aesthetic audit or Studio v11.0 visual multimodal critique")
+    p_critique.add_argument("--visual", action="store_true",
+                            help="Capture a low-res gameplay frame from Port 3000 and run multimodal Gemini visual critique")
+    p_critique.add_argument("--milestone", default=None,
+                            help="Milestone tag for the critique snapshot (defaults to active roadmap milestone)")
+    p_critique.add_argument("--screenshot", default=None,
+                            help="Optional existing PNG screenshot path to critique instead of capturing live")
+    p_critique.add_argument("--frames", type=int, default=300,
+                            help="Frames to simulate during headless capture (default: 300)")
+    p_critique.add_argument("--max-width", type=int, default=512,
+                            help="Maximum screenshot width in pixels (default: 512)")
+    p_critique.add_argument("--url", default="http://127.0.0.1:3000/index.html",
+                            help="Target web client URL for live capture")
+    p_critique.add_argument("--json", action="store_true",
+                            help="Emit raw JSON report")
+    p_critique.set_defaults(func=cmd_critique)
 
     args = parser.parse_args()
     args.func(args)

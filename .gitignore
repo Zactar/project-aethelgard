@@ -15,6 +15,7 @@ chroma_data/
 
 # Virtual Studio build staging
 build/staging/*.json
+build/staging/*.png
 build/staging/*.csv
 build/staging/*.h
 build/staging/*.cpp

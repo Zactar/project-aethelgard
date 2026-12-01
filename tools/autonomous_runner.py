@@ -9,6 +9,7 @@ import sys
 import json
 import logging
 import argparse
+import re
 from pathlib import Path
 from typing import Dict, Any
 
@@ -17,6 +18,7 @@ if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
 from schemas.studio_contracts import DeliverableStatus
+from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
 from services.agent_runtime.src.blueprint_planner import BlueprintPlanner
 from services.agent_runtime.src.roadmap_engine import StudioRoadmapEngine
 from services.agent_runtime.src.team_sync import TeamSyncEngine
@@ -44,6 +46,7 @@ class AutonomousProductionOrchestrator:
         self.authoring_agent = AutonomousAuthoringAgent(workspace_root=self.workspace_root)
         self.studio_engine = VirtualStudioEngine(workspace_root=self.workspace_root)
         self.codebase_engineer = CodebaseEngineerAgent(workspace_root=self.workspace_root)
+        self.aesthetic_engine = AestheticCritiqueEngine(workspace_root=self.workspace_root)
         self.release_packager = ReleasePackager(workspace_root=self.workspace_root)
 
     def run_cycle(self, cycle_index: int = 1) -> Dict[str, Any]:
@@ -102,9 +105,37 @@ class AutonomousProductionOrchestrator:
         logger.info(f"[Phase 4: Implementation] CodebaseEngineer verified & applied {implemented_count} RFCs.")
 
         # Phase 5: Chaos QA Playability & Headless Runtime Audit
-        webapp_valid = audit_webapp_playability()
+        should_visual_critique, critique_gate_reason = self.aesthetic_engine.should_trigger_visual_critique(active_ver)
+        safe_ver = re.sub(r"[^a-zA-Z0-9_]", "_", str(active_ver))
+        screenshot_path = (
+            self.workspace_root / "build" / "staging" / f"visual_critique_frame_{safe_ver}.png"
+            if should_visual_critique
+            else None
+        )
+        if screenshot_path is not None:
+            webapp_valid = audit_webapp_playability(capture_screenshot_path=screenshot_path)
+        else:
+            webapp_valid = audit_webapp_playability()
         if not webapp_valid:
             logger.error(f"[Phase 5: Chaos QA] Playability gate FAILED for {active_ver}! Halting release promotion.")
+
+        # Phase 5.5: Studio v11.0 Visual Multimodal Critique Loop (milestone-gated & non-blocking)
+        visual_critique_result = None
+        if webapp_valid and should_visual_critique:
+            try:
+                visual_critique_result = self.aesthetic_engine.run_visual_multimodal_critique(
+                    screenshot_path=screenshot_path,
+                    milestone_version=active_ver,
+                )
+                vc_mode = visual_critique_result.get("mode", "unknown")
+                vc_score = visual_critique_result.get("overall_score", "?")
+                logger.info(
+                    f"[Phase 5.5: Visual Critique v11.0] {active_ver} mode={vc_mode} | score={vc_score}/100"
+                )
+            except Exception as vc_exc:
+                logger.warning(f"[Phase 5.5: Visual Critique v11.0] Non-blocking critique skipped: {vc_exc}")
+        elif webapp_valid:
+            logger.info(f"[Phase 5.5: Visual Critique v11.0] {critique_gate_reason}")
 
         # Phase 6: Roadmap Audit & Release Packaging
         audit_res = self.roadmap_engine.audit_active_milestone()
@@ -128,6 +159,7 @@ class AutonomousProductionOrchestrator:
             "milestone": active_ver,
             "webapp_valid": webapp_valid,
             "burndown": audit_res,
+            "visual_critique": visual_critique_result,
             "cumulative_spend_usd": cum_spend
         }
 

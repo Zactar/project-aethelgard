@@ -23,7 +23,7 @@ import subprocess
 import urllib.request
 import logging
 from pathlib import Path
-from typing import Tuple, List, Optional
+from typing import Tuple, List, Optional, Union
 import re
 
 def verify_cross_patch_compatibility(plugin_files: List[Path]) -> Tuple[bool, str]:
@@ -259,6 +259,8 @@ def audit_webapp_playability(
     require_headless: Optional[bool] = None,
     skip_headless: bool = False,
     target_frames: int = 300,
+    capture_screenshot_path: Optional[Union[Path, str]] = None,
+    screenshot_max_width: int = 512,
 ) -> bool:
     logger.info(
         "=== CHAOS QA: UNIVERSAL PLAYABILITY & LEXICAL INTEGRITY AUDIT ===")
@@ -275,11 +277,16 @@ def audit_webapp_playability(
     else:
         from tools.headless_telemetry_runner import run_headless_telemetry_gauntlet
 
-        result = run_headless_telemetry_gauntlet(
-            url="http://127.0.0.1:3000/index.html",
-            target_frames=target_frames,
-            workspace_root=WORKSPACE_ROOT,
-        )
+        gauntlet_kwargs = {
+            "url": "http://127.0.0.1:3000/index.html",
+            "target_frames": target_frames,
+            "workspace_root": WORKSPACE_ROOT,
+        }
+        if capture_screenshot_path is not None:
+            gauntlet_kwargs["capture_screenshot_path"] = capture_screenshot_path
+            gauntlet_kwargs["screenshot_max_width"] = screenshot_max_width
+
+        result = run_headless_telemetry_gauntlet(**gauntlet_kwargs)
         if not result.get("available", False):
             reason = result.get("skip_reason") or result.get("summary")
             if enforce_headless:

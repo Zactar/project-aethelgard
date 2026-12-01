@@ -71,21 +71,24 @@ def resolve_change_type(discipline_str: str) -> RFCChangeType:
 
 
 
-def _with_aesthetic_directive(prompt_text: str) -> str:
-    """Studio v8.0/v9.0 hook: appends AestheticCritiqueEngine Visual Fidelity directives to RFC prompts."""
+def _with_aesthetic_directive(prompt_text: str, workspace_root: Optional[Path] = None) -> str:
+    """Studio v8.0/v9.0/v11.0 hook: appends AestheticCritiqueEngine (static + visual) directives to RFC prompts."""
     try:
         import inspect as _inspect
         from pathlib import Path as _Path
         from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
 
-        _root = _Path(__file__).resolve().parents[3]
+        _root = _Path(workspace_root) if workspace_root is not None else _Path(__file__).resolve().parents[3]
+        _init_sig = _inspect.signature(AestheticCritiqueEngine.__init__)
         _init_params = [
-            p for p in _inspect.signature(AestheticCritiqueEngine.__init__).parameters.values()
+            p for p in _init_sig.parameters.values()
             if p.name != "self"
             and p.default is _inspect.Parameter.empty
             and p.kind in (_inspect.Parameter.POSITIONAL_ONLY, _inspect.Parameter.POSITIONAL_OR_KEYWORD)
         ]
-        if not _init_params:
+        if "workspace_root" in _init_sig.parameters:
+            _eng = AestheticCritiqueEngine(workspace_root=_root)
+        elif not _init_params:
             _eng = AestheticCritiqueEngine()
         else:
             _arg = (_root / "web_client") if "web" in _init_params[0].name.lower() else _root
@@ -186,7 +189,11 @@ Respond ONLY with a valid JSON object matching this exact schema:
 
         specs_by_idx: Dict[int, Dict[str, Any]] = {}
         if self.gateway.is_live():
-            raw = self.gateway.complete(_with_aesthetic_directive(system_prompt), user_prompt, temperature=0.1)
+            raw = self.gateway.complete(
+                _with_aesthetic_directive(system_prompt, workspace_root=self.workspace_root),
+                user_prompt,
+                temperature=0.1,
+            )
             try:
                 match = re.search(r"\{.*\}", raw, re.DOTALL)
                 if match:
