@@ -26,6 +26,22 @@ from services.agent_runtime.src.codebase_engineer import (
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+OUTRUNNER_FIXTURE_GDD = """# OUTRUNNER // ECHOES OF AETHEL
+
+**Genre:** Cinematic Vector-Polygon Adventure Platformer
+**Engine Type:** CANVAS_2D
+
+## 1. Executive Vision & Aesthetic Direction
+An atmospheric side-scrolling rooftop parkour runner inspired by Another World and Canabalt.
+- **Obsidian Sky:** #070b19
+- **Cyan Rim:** #38bdf8
+- **Crimson Scarf:** #f43f5e
+
+## 2. Core Platformer Mechanics
+- Momentum-based sprinting, Coyote Time, Jump Buffer, vaulting, and LEDGE_MANTLE across rooftops.
+- 2.35:1 widescreen cinematic letterbox framing (`y: 0..48`, `y: 552..600`).
+"""
+
 TRINITAS_FALLBACK_GDD = """# TRINITAS // THE NINEFOLD LATTICE
 
 **Genre:** Minimalist Geometric Tactical Duel & Abstract Spatial Strategy
@@ -77,31 +93,48 @@ class TestArchetypeContracts(unittest.TestCase):
 
     def test_outrunner_resolves_to_platformer_with_backward_compat(self) -> None:
         """
-        Verifies that the active OUTRUNNER GDD resolves to `platformer` even when
-        `projects/active_project.json` has no `archetype` key, and emits full platformer rules.
+        Verifies that an OUTRUNNER GDD resolves to `platformer` even when
+        `projects/active_project.json` has no `archetype` key, emits full platformer rules,
+        and the live repository workspace resolves to a valid registered archetype.
         """
-        planner = BlueprintPlanner(workspace_root=REPO_ROOT)
-        engineer = CodebaseEngineerAgent(workspace_root=REPO_ROOT)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            ws = Path(tmp_dir)
+            (ws / "projects" / "inbox").mkdir(parents=True)
+            (ws / "projects" / "inbox" / "GDD.md").write_text(OUTRUNNER_FIXTURE_GDD, encoding="utf-8")
 
-        gdd_text = (REPO_ROOT / "projects" / "inbox" / "GDD.md").read_text(encoding="utf-8")
-        meta = planner.extract_metadata(gdd_text)
-        self.assertEqual(meta["archetype"], "platformer")
+            planner = BlueprintPlanner(workspace_root=ws)
+            meta = planner.extract_metadata(OUTRUNNER_FIXTURE_GDD)
+            self.assertEqual(meta["archetype"], "platformer")
 
-        active_meta = planner.get_active_project()
-        self.assertEqual(active_meta["archetype"], "platformer")
+            legacy_meta = {
+                "title": meta["title"],
+                "genre": meta["genre"],
+                "engine_type": meta["engine_type"],
+                "project_id": meta["project_id"],
+                "gdd_hash": meta["gdd_hash"],
+            }
+            (ws / "projects" / "active_project.json").write_text(json.dumps(legacy_meta), encoding="utf-8")
 
-        resolved = engineer.resolve_active_archetype()
-        self.assertEqual(resolved, "platformer")
+            active_meta = planner.get_active_project()
+            self.assertEqual(active_meta["archetype"], "platformer")
 
-        contract = engineer.get_microkernel_contract()
-        self.assertIn("ACTIVE GENRE ARCHETYPE CONTRACT [platformer", contract)
-        self.assertIn("Coyote Time", contract)
-        self.assertIn("Jump Buffer", contract)
-        self.assertIn("LEDGE_MANTLE", contract)
-        self.assertIn("drawArticulatedRunner", contract)
-        self.assertIn("2.35:1", contract)
-        self.assertIn("y: 0..48", contract)
-        self.assertIn("y: 552..600", contract)
+            engineer = CodebaseEngineerAgent(workspace_root=ws)
+            resolved = engineer.resolve_active_archetype()
+            self.assertEqual(resolved, "platformer")
+
+            contract = engineer.get_microkernel_contract()
+            self.assertIn("ACTIVE GENRE ARCHETYPE CONTRACT [platformer", contract)
+            self.assertIn("Coyote Time", contract)
+            self.assertIn("Jump Buffer", contract)
+            self.assertIn("LEDGE_MANTLE", contract)
+            self.assertIn("drawArticulatedRunner", contract)
+            self.assertIn("2.35:1", contract)
+            self.assertIn("y: 0..48", contract)
+            self.assertIn("y: 552..600", contract)
+
+        # Game-agnostic sanity check on the active repository workspace
+        live_engineer = CodebaseEngineerAgent(workspace_root=REPO_ROOT)
+        self.assertIn(live_engineer.resolve_active_archetype(), set(list_archetypes()))
 
     def test_archived_trinitas_resolves_to_tactical_grid_without_platformer_rules(self) -> None:
         """
@@ -144,7 +177,7 @@ class TestArchetypeContracts(unittest.TestCase):
         Simulates a pre-v10.5 `projects/active_project.json` lacking an `archetype` key
         and verifies CodebaseEngineerAgent infers `platformer` from GDD.md (not `generic_canvas`).
         """
-        outrunner_gdd = (REPO_ROOT / "projects" / "inbox" / "GDD.md").read_text(encoding="utf-8")
+        outrunner_gdd = OUTRUNNER_FIXTURE_GDD
         with tempfile.TemporaryDirectory() as tmp_dir:
             ws = Path(tmp_dir)
             (ws / "projects" / "inbox").mkdir(parents=True)
