@@ -30,7 +30,21 @@ from services.agent_runtime.src.archetypes import (
     DEFAULT_ARCHETYPE_ID,
     infer_archetype,
     list_archetypes,
+    load_archetype,
 )
+
+_LIGHT_MOOD_KEYWORDS = (
+    "sunlit", "daylight", "daylit", "warm", "parchment", "tatami", "paper",
+    "pastel", "ivory", "cream", "alabaster", "meadow", "garden", "bright",
+    "linen", "bamboo", "ceramic", "morning", "tea house", "teahouse", "shoji",
+    "sunbeam", "washi", "woodblock", "ukiyo", "botanical", "cozy",
+)
+_DARK_MOOD_KEYWORDS = (
+    "twilight", "void", "obsidian", "neon", "cyberpunk", "brutalist", "dark",
+    "shadow", "midnight", "noir", "abyss", "underworld", "indigo", "dystopian",
+    "eclipse", "dungeon", "gothic", "grimdark", "sci-fi", "scifi", "orbital",
+)
+_HEX_COLOR_RE = re.compile(r"#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
 
 logger = logging.getLogger("Studio.BlueprintPlanner")
 logger.propagate = False
@@ -47,6 +61,7 @@ class BlueprintPlanner:
         self.projects_dir = self.workspace_root / "projects"
         self.inbox_gdd = self.projects_dir / "inbox" / "GDD.md"
         self.active_project_file = self.projects_dir / "active_project.json"
+        self.aesthetic_target_file = self.projects_dir / "aesthetic_target.json"
         self.archive_dir = self.projects_dir / "archive"
         self.web_client_dir = self.workspace_root / "web_client"
         self.roadmap_file = self.workspace_root / "build" / "roadmap" / "studio_roadmap.json"
@@ -186,6 +201,8 @@ class BlueprintPlanner:
             shutil.copytree(self.web_client_dir, dest / "web_client", dirs_exist_ok=True)
         if self.roadmap_file.exists():
             shutil.copy2(self.roadmap_file, dest / "studio_roadmap.json")
+        if self.aesthetic_target_file.exists():
+            shutil.copy2(self.aesthetic_target_file, dest / "aesthetic_target.json")
         releases_dir = self.workspace_root / "build" / "releases"
         if releases_dir.exists():
             shutil.copytree(releases_dir, dest / "releases", dirs_exist_ok=True)
@@ -224,6 +241,180 @@ class BlueprintPlanner:
             index_file.write_text(html, encoding="utf-8")
             logger.info(f"[BlueprintPlanner] Cloned clean microkernel template for '{title}'.")
 
+    @staticmethod
+    def _slugify(text: str) -> str:
+        return re.sub(r"[^a-z0-9]+", "_", str(text or "").lower()).strip("_")
+
+    @staticmethod
+    def _extract_palette_from_gdd(content: str) -> Dict[str, str]:
+        """
+        Deterministically extracts explicit hex color tokens (`#RRGGBB` / `#RGB`) and
+        nearby descriptive labels from `GDD.md` without any hardcoded game palettes.
+        """
+        palette: Dict[str, str] = {}
+        seen_hex = set()
+        for line in content.splitlines():
+            for m in _HEX_COLOR_RE.finditer(line):
+                hex_code = m.group(0).lower()
+                if hex_code in seen_hex:
+                    continue
+                seen_hex.add(hex_code)
+                # Inspect text immediately preceding the hex token on the same line
+                before = line[: m.start()]
+                # Trim list bullets, markdown emphasis, colons, parens, backticks
+                before = re.sub(r"^[\s\-\*#]+", "", before)
+                before = re.split(r"[,;/|]", before)[-1]
+                before = re.sub(r"[`*_()\[\]:\"']+", " ", before).strip()
+                words = [w for w in re.findall(r"[A-Za-z][A-Za-z0-9_-]*", before) if w.lower() not in {"color", "hex", "code", "palette", "and", "or", "the", "a", "an", "with", "for", "of", "in", "on", "to"}]
+                label = "_".join(w.lower() for w in words[-3:]) if words else f"color_{len(palette) + 1}"
+                if not label or label in palette:
+                    label = f"{label}_{len(palette) + 1}" if label else f"color_{len(palette) + 1}"
+                palette[label] = hex_code
+                if len(palette) >= 12:
+                    return palette
+        return palette
+
+    @staticmethod
+    def _hex_luminance(hex_code: str) -> float:
+        h = hex_code.lstrip("#")
+        if len(h) == 3:
+            h = "".join(ch * 2 for ch in h)
+        if len(h) != 6:
+            return 0.5
+        r = int(h[0:2], 16) / 255.0
+        g = int(h[2:4], 16) / 255.0
+        b = int(h[4:6], 16) / 255.0
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    @classmethod
+    def _infer_lighting_mood(cls, content: str, palette: Dict[str, str]) -> str:
+        low = content.lower()
+        light_hits = sum(1 for kw in _LIGHT_MOOD_KEYWORDS if kw in low)
+        dark_hits = sum(1 for kw in _DARK_MOOD_KEYWORDS if kw in low)
+        if palette:
+            lums = [cls._hex_luminance(v) for v in palette.values()]
+            avg_lum = sum(lums) / len(lums)
+            if avg_lum >= 0.52:
+                light_hits += 2
+            elif avg_lum <= 0.28:
+                dark_hits += 2
+        if light_hits > dark_hits and light_hits > 0:
+            return "LIGHT_DAYLIT"
+        if dark_hits > light_hits and dark_hits > 0:
+            return "DARK_ATMOSPHERIC"
+        return "GDD_DERIVED"
+
+    @staticmethod
+    def _extract_visual_direction(content: str) -> str:
+        """Extracts a compact visual/aesthetic direction excerpt directly from GDD.md."""
+        sec_re = re.compile(
+            r"^#{2,4}\s+[^\n]*(?:aesthetic|visual|art\s+direction|palette|atmosphere|vision)[^\n]*$",
+            re.MULTILINE | re.IGNORECASE,
+        )
+        m = sec_re.search(content)
+        if not m:
+            return ""
+        tail = content[m.end() :]
+        next_heading = re.search(r"^#{1,4}\s+", tail, re.MULTILINE)
+        section = tail[: next_heading.start()] if next_heading else tail
+        cleaned = re.sub(r"\s+", " ", section).strip()
+        return cleaned[:360]
+
+    def _is_aesthetic_target_stale(self, meta: Dict[str, Any]) -> bool:
+        """
+        Returns True if `projects/aesthetic_target.json` is missing, unreadable, or belongs
+        to a different project / GDD revision than `meta`.
+        """
+        if not self.aesthetic_target_file.exists():
+            return True
+        try:
+            data = json.loads(self.aesthetic_target_file.read_text(encoding="utf-8"))
+        except Exception:
+            return True
+        if not isinstance(data, dict):
+            return True
+
+        target_pid = str(data.get("project_id") or "").strip()
+        meta_pid = str(meta.get("project_id") or "").strip()
+        if target_pid and meta_pid and target_pid != meta_pid:
+            return True
+
+        target_title = str(data.get("project_title") or "").strip()
+        if target_title and meta_pid and self._slugify(target_title) != meta_pid:
+            return True
+
+        target_hash = str(data.get("gdd_hash") or "").strip()
+        meta_hash = str(meta.get("gdd_hash") or "").strip()
+        if target_hash and meta_hash and target_hash != meta_hash:
+            return True
+
+        return False
+
+    def derive_aesthetic_target(self, content: str, meta: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Derives a lightweight, 100% GDD-driven `projects/aesthetic_target.json` at $0.00 cost
+        using `GDD.md` cues + the resolved genre archetype pack (`hud_safe_zones` & `assets_primitives`).
+        """
+        archetype_id = str(meta.get("archetype") or DEFAULT_ARCHETYPE_ID)
+        pack = load_archetype(archetype_id)
+        hud_zones = pack.get("hud_safe_zones") or {}
+        assets_prim = pack.get("assets_primitives") or {}
+
+        paradigm_match = re.search(
+            r"\*\*(?:Visual\s+Paradigm|Art\s+Direction|Visual\s+Style):?\*\*:?\s*(.+)$",
+            content,
+            re.MULTILINE | re.IGNORECASE,
+        )
+        if paradigm_match:
+            raw_paradigm = paradigm_match.group(1).strip(" *`\"'")
+            visual_paradigm = re.sub(r"[^A-Z0-9]+", "_", raw_paradigm.upper()).strip("_")[:64] or f"{archetype_id.upper()}_CANVAS_2D"
+        else:
+            visual_paradigm = f"{archetype_id.upper()}_CANVAS_2D"
+
+        palette = self._extract_palette_from_gdd(content)
+        lighting_mood = self._infer_lighting_mood(content, palette)
+        visual_direction = self._extract_visual_direction(content)
+
+        target: Dict[str, Any] = {
+            "project_title": meta["title"],
+            "project_id": meta["project_id"],
+            "gdd_hash": meta["gdd_hash"],
+            "archetype": archetype_id,
+            "genre": meta["genre"],
+            "visual_paradigm": visual_paradigm,
+            "lighting_mood": lighting_mood,
+            "hud_layout": hud_zones.get("layout_name") or "Adaptive Screen-Space HUD",
+            "playfield_viewport": hud_zones.get("playfield_viewport") or {
+                "x_min": 0,
+                "x_max": 800,
+                "y_min": 40,
+                "y_max": 588,
+            },
+            "approved_palette": palette,
+            "visual_direction": visual_direction,
+            "animation_standards": list(assets_prim.get("rendering_mandates") or [])[:4],
+            "ui_ux_laws": list(hud_zones.get("rules") or [])[:4],
+            "source": "gdd_derived",
+        }
+        return target
+
+    def sync_aesthetic_target(self, content: str, meta: Dict[str, Any], force: bool = False) -> bool:
+        """
+        Ensures `projects/aesthetic_target.json` matches the active GDD. Preserves an existing
+        custom target when it already matches the active project (unless `force=True`).
+        """
+        if not force and not self._is_aesthetic_target_stale(meta):
+            return False
+        target = self.derive_aesthetic_target(content, meta)
+        self.aesthetic_target_file.parent.mkdir(parents=True, exist_ok=True)
+        self.aesthetic_target_file.write_text(json.dumps(target, indent=2), encoding="utf-8")
+        logger.info(
+            f"[BlueprintPlanner] Derived GDD aesthetic target for '{meta['title']}' "
+            f"(paradigm={target['visual_paradigm']}, mood={target['lighting_mood']}, "
+            f"palette_colors={len(target['approved_palette'])})."
+        )
+        return True
+
     def check_inbox_and_bootstrap(self, force: bool = False) -> Dict[str, Any]:
         if not self.inbox_gdd.exists():
             return {"bootstrapped": False, "reason": "No GDD.md in projects/inbox/"}
@@ -242,6 +433,7 @@ class BlueprintPlanner:
                         logger.info(
                             f"[BlueprintPlanner] Backfilled archetype '{cur_meta['archetype']}' on active project '{new_meta['title']}'."
                         )
+                    self.sync_aesthetic_target(content, cur_meta, force=False)
                     logger.info(f"Project '{new_meta['title']}' is up to date (hash: {new_meta['gdd_hash']}, archetype: {cur_meta['archetype']}).")
                     return {"bootstrapped": False, "meta": cur_meta}
                 else:
@@ -254,6 +446,7 @@ class BlueprintPlanner:
             f"(archetype: {new_meta['archetype']})..."
         )
         self.scaffold_clean_client(new_meta["title"], new_meta["engine_type"])
+        self.sync_aesthetic_target(content, new_meta, force=force)
 
         milestones = self.parse_milestones_from_gdd(content)
         roadmap_state = StudioRoadmapState(

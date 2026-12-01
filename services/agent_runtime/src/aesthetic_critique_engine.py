@@ -72,10 +72,29 @@ class AestheticCritiqueEngine:
                 pass
         return ""
 
+    def _resolve_active_archetype(self, archetype: Optional[str] = None) -> str:
+        if archetype:
+            return str(archetype).strip()
+        try:
+            from services.agent_runtime.src.archetypes import resolve_workspace_archetype
+
+            return resolve_workspace_archetype(self.workspace_root)
+        except Exception:
+            if self.active_project_path.exists():
+                try:
+                    data = json.loads(self.active_project_path.read_text(encoding="utf-8"))
+                    if data.get("archetype"):
+                        return str(data["archetype"]).strip()
+                except Exception:
+                    pass
+            return "generic_canvas"
+
     def _load_aesthetic_target(self) -> Dict[str, Any]:
         if self.target_path.exists():
             try:
-                return json.loads(self.target_path.read_text(encoding="utf-8"))
+                data = json.loads(self.target_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
             except Exception:
                 pass
         return {
@@ -85,6 +104,28 @@ class AestheticCritiqueEngine:
                 "Maintain strong silhouette separation between playable entities, props, and background.",
             ],
         }
+
+    def _load_matching_aesthetic_target(self) -> Optional[Dict[str, Any]]:
+        """
+        Loads `projects/aesthetic_target.json` only when it matches the active project
+        (preventing a stale prior game's palette from leaking into a new project's prompts).
+        """
+        if not self.target_path.exists():
+            return None
+        try:
+            data = json.loads(self.target_path.read_text(encoding="utf-8"))
+        except Exception:
+            return None
+        if not isinstance(data, dict):
+            return None
+
+        active_pid = self._resolve_active_project_id()
+        target_pid = str(data.get("project_id") or "").strip()
+        if not target_pid and data.get("project_title"):
+            target_pid = re.sub(r"[^a-z0-9]+", "_", str(data["project_title"]).lower()).strip("_")
+        if active_pid and target_pid and target_pid != active_pid:
+            return None
+        return data
 
     @staticmethod
     def should_trigger_visual_critique(
@@ -119,11 +160,16 @@ class AestheticCritiqueEngine:
             f"Milestone {milestone_version} skipped (visual critique cadence: every 2nd minor milestone).",
         )
 
-    def evaluate_current_build(self) -> Dict[str, Any]:
+    def evaluate_current_build(self, archetype: Optional[str] = None) -> Dict[str, Any]:
         plugins = sorted(self.js_dir.glob("*.js")) if self.js_dir.exists() else []
         combined_code = "\n".join(p.read_text(encoding="utf-8") for p in plugins)
+        active_archetype = self._resolve_active_archetype(archetype)
+        is_platformer = active_archetype == "platformer"
 
-        poly_calls = len(re.findall(r"(?:drawChahiPolygon|drawAnatomicalLimb|drawBrutalistStructure|drawTrussViaduct|drawBiomechanicalStrider|lineTo\()", combined_code))
+        if is_platformer:
+            poly_calls = len(re.findall(r"(?:drawChahiPolygon|drawAnatomicalLimb|drawBrutalistStructure|drawTrussViaduct|drawBiomechanicalStrider|lineTo\()", combined_code))
+        else:
+            poly_calls = len(re.findall(r"(?:drawChahiPolygon|lineTo\(|arc\(|ellipse\(|quadraticCurveTo\(|bezierCurveTo\(|roundRect\()", combined_code))
         box_calls = len(re.findall(r"(?:fillRect|strokeRect)\(", combined_code))
         grad_calls = len(re.findall(r"(?:createLinearGradient|createRadialGradient)\(", combined_code))
         has_fg_parallax = "drawForegroundSilhouettePass" in combined_code
@@ -131,42 +177,62 @@ class AestheticCritiqueEngine:
 
         # Compute 0-100 Visual Fidelity Score
         poly_ratio = poly_calls / max(1, poly_calls + box_calls)
-        score = 45
-        if has_anatomical_rig:
-            score += 18
-        if has_fg_parallax:
-            score += 12
-        score += min(15, int(poly_ratio * 25))
-        score += min(10, grad_calls * 2)
+        if is_platformer:
+            score = 45
+            if has_anatomical_rig:
+                score += 18
+            if has_fg_parallax:
+                score += 12
+            score += min(15, int(poly_ratio * 25))
+            score += min(10, grad_calls * 2)
+        else:
+            score = 55
+            score += min(25, int(poly_ratio * 35))
+            score += min(20, grad_calls * 4)
         score = min(100, score)
 
         critiques: List[str] = []
         if box_calls > poly_calls:
+            if is_platformer:
+                critiques.append(
+                    f"Primitive Box Over-Reliance ({box_calls} rect calls vs {poly_calls} polygon ops): "
+                    "Replace hollow strokeRect/fillRect obstacles with `engine.Assets.drawChahiPolygon(ctx, pts, fill, rim, rimW)` "
+                    "or `engine.Assets.drawTrussViaduct(ctx, sx, y, w, h, triggered)`."
+                )
+            else:
+                critiques.append(
+                    f"Primitive Box Over-Reliance ({box_calls} rect calls vs {poly_calls} vector/polygon ops): "
+                    "Prefer sculpted Canvas 2D paths (`beginPath`/`lineTo`/`arc`/`roundRect`) or "
+                    "`engine.Assets.drawChahiPolygon(ctx, pts, fill, rim, rimW)` over flat rectangles."
+                )
+        if is_platformer and not has_fg_parallax:
             critiques.append(
-                f"Primitive Box Over-Reliance ({box_calls} rect calls vs {poly_calls} polygon ops): "
-                "Replace hollow strokeRect/fillRect obstacles with `engine.Assets.drawChahiPolygon` or `drawTrussViaduct`."
-            )
-        if not has_fg_parallax:
-            critiques.append(
-                "Missing Foreground Parallax Depth Plane (1.35x): Add `engine.Assets.drawForegroundSilhouettePass` "
-                "to frame the widescreen viewport with fast-scrolling foreground silhouettes."
+                "Missing Foreground Parallax Depth Plane: Add `engine.Assets.drawForegroundSilhouettePass(ctx, state.world.cameraX)` "
+                "(ALWAYS pass `ctx` as arg #1) to frame the widescreen viewport with foreground silhouettes."
             )
         if grad_calls < 3:
             critiques.append(
-                "Flat Lighting Gradients: Increase atmospheric perspective using multi-stop horizon haze and rim-lit edges."
+                "Flat Lighting Gradients: Increase atmospheric depth using multi-stop linear/radial gradients and crisp rim highlights."
             )
         if not critiques:
-            critiques.append(
-                "High Polygon & Skeletal Cohesion Achieved: Focus next sprint on environmental reflection shaders, "
-                "secondary particle physics, and seamless dimensional morph transitions."
-            )
+            if is_platformer:
+                critiques.append(
+                    "High Polygon & Skeletal Cohesion Achieved: Focus next sprint on environmental reflection shaders, "
+                    "secondary particle physics, and seamless dimensional morph transitions."
+                )
+            else:
+                critiques.append(
+                    "Strong Vector & Lighting Cohesion Achieved: Focus next sprint on tactile hover/selection feedback, "
+                    "ambient motion polish, and honoring the active GDD color palette."
+                )
 
         return {
+            "archetype": active_archetype,
             "fidelity_score": score,
             "polygon_ops": poly_calls,
             "primitive_rect_ops": box_calls,
             "gradient_shaders": grad_calls,
-            "has_5_plane_parallax": has_fg_parallax,
+            "has_5_plane_parallax": has_fg_parallax if is_platformer else None,
             "critiques": critiques,
         }
 
@@ -457,15 +523,57 @@ class AestheticCritiqueEngine:
             return None
         return data
 
-    def format_prompt_directive(self) -> str:
-        report = self.evaluate_current_build()
+    def format_prompt_directive(self, archetype: Optional[str] = None) -> str:
+        active_archetype = self._resolve_active_archetype(archetype)
+        is_platformer = active_archetype == "platformer"
+        report = self.evaluate_current_build(archetype=active_archetype)
         bullets = "\n".join(f"  * {c}" for c in report["critiques"])
+
+        target_lines: List[str] = []
+        target = self._load_matching_aesthetic_target()
+        if target:
+            paradigm = str(target.get("visual_paradigm") or "").strip()
+            mood = str(target.get("lighting_mood") or "").strip()
+            hud_layout = str(target.get("hud_layout") or target.get("aspect_ratio") or "").strip()
+            header_bits = [b for b in (paradigm, mood, hud_layout) if b]
+            if header_bits:
+                target_lines.append(f"- Active Aesthetic Target: {' | '.join(header_bits)}")
+            palette = target.get("approved_palette")
+            if isinstance(palette, dict) and palette:
+                swatch_str = ", ".join(f"{k}={v}" for k, v in list(palette.items())[:10])
+                target_lines.append(f"- Approved GDD Palette (HONOR FROM v0.1.0): {swatch_str}")
+            vis_dir = str(target.get("visual_direction") or "").strip()
+            if vis_dir:
+                target_lines.append(f"- GDD Visual Direction: {vis_dir[:260]}")
+            laws = target.get("ui_ux_laws")
+            if isinstance(laws, list) and laws:
+                target_lines.append(f"- Primary UI/UX Law: {str(laws[0])[:200]}")
+
+        target_block = ("\n" + "\n".join(target_lines)) if target_lines else ""
+
+        if is_platformer:
+            asset_line = (
+                "- Platformer Asset Helpers (ALWAYS pass `ctx` as arg #1): "
+                "`engine.Assets.drawChahiPolygon(ctx, pts, fill, rim, rimW)`, "
+                "`engine.Assets.drawBrutalistStructure(ctx, sx, y, w, h, hasAtrium, roofH, rim)`, "
+                "`engine.Assets.drawTrussViaduct(ctx, sx, y, w, h, triggered)`, "
+                "`engine.Assets.drawBiomechanicalStrider(ctx, sx, headY, phase, beamAngle)`, "
+                "`engine.Assets.drawArticulatedRunner(ctx, x, y, pose, phase, vx, vy, opts)`, and "
+                "`engine.Assets.drawForegroundSilhouettePass(ctx, state.world.cameraX)`."
+            )
+        else:
+            asset_line = (
+                "- Genre-Safe Rendering Craft: Honor the active GDD palette, lighting mood, and archetype layout "
+                "using crisp Canvas 2D vector paths and gradients (if using `engine.Assets.drawChahiPolygon(ctx, pts, fill, rim, rimW)`, "
+                "ALWAYS pass `ctx` as arg #1)."
+            )
+
         base = (
-            f"=== LIVE AESTHETIC & UI/UX CRITIQUE TELEMETRY (Fidelity Score: {report['fidelity_score']}/100) ===\n"
-            f"- Active Polygon/Spline Ops: {report['polygon_ops']} | Primitive Rect Ops: {report['primitive_rect_ops']} | Shader Gradients: {report['gradient_shaders']}\n"
+            f"=== LIVE AESTHETIC & UI/UX CRITIQUE TELEMETRY (Archetype: {active_archetype} | Fidelity Score: {report['fidelity_score']}/100) ===\n"
+            f"- Active Polygon/Spline Ops: {report['polygon_ops']} | Primitive Rect Ops: {report['primitive_rect_ops']} | Shader Gradients: {report['gradient_shaders']}"
+            f"{target_block}\n"
             f"- Mandatory Visual & UX Refinements for This Sprint:\n{bullets}\n"
-            "- ALWAYS leverage `engine.Assets.drawChahiPolygon`, `engine.Assets.drawBrutalistStructure`, "
-            "`engine.Assets.drawTrussViaduct`, `engine.Assets.drawBiomechanicalStrider`, and `engine.Assets.drawArticulatedRunner`!"
+            f"{asset_line}"
         )
 
         visual = self.load_latest_visual_critique(match_active_project=True)

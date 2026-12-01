@@ -105,6 +105,54 @@
   let _currentModName = '';
   let _inModalPass = false;
   let _modalOwnerThisFrame = 'BOOT_HOLD';
+  let _hookSaveDepth = 0;
+
+  function _recordStudioError(source, msg) {
+    const text = String(msg || 'Unknown error');
+    for (let i = 0; i < window.__STUDIO_ERRORS__.length; i++) {
+      const existing = window.__STUDIO_ERRORS__[i];
+      if (existing && existing.source === source && existing.msg === text) {
+        existing.count = (existing.count || 1) + 1;
+        return;
+      }
+    }
+    if (window.__STUDIO_ERRORS__.length < 10) {
+      window.__STUDIO_ERRORS__.push({ source: source, msg: text, count: 1 });
+    }
+  }
+
+  function _inspectRenderHookSignature(fn, sourceLabel) {
+    if (typeof fn !== 'function') return '';
+    let src = '';
+    try { src = Function.prototype.toString.call(fn); } catch (e) { return ''; }
+    src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').trim();
+    let rawParams = null;
+    const singleArrow = src.match(/^(?:async\s+)?([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=>/);
+    if (singleArrow) {
+      rawParams = singleArrow[1].trim();
+    } else {
+      const parenMatch = src.match(/^(?:async\s+)?(?:function(?:\s+[a-zA-Z_$][a-zA-Z0-9_$]*)?\s*)?(?:[a-zA-Z_$][a-zA-Z0-9_$]*\s*)?\(([^)]*)\)/);
+      if (parenMatch) rawParams = parenMatch[1].trim();
+    }
+    if (!rawParams) return '';
+    const params = rawParams.split(',').map(p => p.split('=')[0].trim().toLowerCase()).filter(Boolean);
+    if (params.length === 0 || params[0].startsWith('...')) return '';
+    const CTX_SET = { ctx: 1, context: 1, c: 1, g: 1, canvasctx: 1, ctx2d: 1, renderingcontext: 1, _ctx: 1 };
+    const STATE_SET = { state: 1, st: 1, s: 1, gamestate: 1, gs: 1, appstate: 1, _state: 1 };
+    const BAD_SINGLE = { state: 1, st: 1, gamestate: 1, gs: 1, appstate: 1, dt: 1, delta: 1, deltatime: 1, engine: 1, eng: 1 };
+    let hint = '';
+    if (params.length === 1 && BAD_SINGLE[params[0]]) {
+      hint = 'signature (' + params.join(', ') + ') binds arg #1 to ctx; expected (ctx, state, engine)';
+    } else if (params.length >= 2 && STATE_SET[params[0]] && CTX_SET[params[1]]) {
+      hint = 'swapped signature (' + params.join(', ') + '); expected (ctx, state, engine)';
+    } else if (params[0] === 'dt' || params[0] === 'delta' || params[0] === 'deltatime' || params[0] === 'engine' || params[0] === 'eng') {
+      hint = 'invalid signature (' + params.join(', ') + '); expected (ctx, state, engine)';
+    }
+    if (hint && window.__COMPAT_REPORT__ && window.__COMPAT_REPORT__.warnings) {
+      window.__COMPAT_REPORT__.warnings.push('[SIGNATURE] ' + sourceLabel + ': ' + hint);
+    }
+    return hint;
+  }
 
   const MODAL_KEYWORDS = [
     'SELECT ', 'CHOOSE ', 'CONTENDER', 'CONFIG', 'PROTOCOL', 'VERDICT', 'UPGRADE', 'DRAFT', 'REFUGE', 'SHELTER',
@@ -179,8 +227,15 @@
 
       if (prop === 'save' || prop === 'restore') {
         return function() {
-          target[prop]();
-          _modalCtx[prop]();
+          if (prop === 'save') {
+            _hookSaveDepth++;
+            target.save();
+            _modalCtx.save();
+          } else if (_hookSaveDepth > 0) {
+            _hookSaveDepth--;
+            target.restore();
+            _modalCtx.restore();
+          }
         };
       }
       const val = activeTarget[prop];
@@ -223,6 +278,7 @@
     hooks: {
       update: [],
       render: [],
+      postWorld: null,
       passes: {
         renderSky: [],
         renderParallax: [],
@@ -299,7 +355,7 @@
 
       // 1. Flat-Shaded Chahi Polygon with Multi-Edge Specular Rim Lighting
       drawChahiPolygon: function(ctx, pts, fillStyle, rimColor, rimWidth) {
-        if (!pts || pts.length < 3) return;
+        if (!ctx || typeof ctx.save !== 'function' || !pts || pts.length < 3) return;
         ctx.save();
         ctx.fillStyle = fillStyle || '#131c31';
         ctx.beginPath();
@@ -371,6 +427,7 @@
 
       // 3. 12-Joint Rotoscoped Runner v8.0 (Sculpted Anatomical Polygons + Filled Ribbon Cloak + Ground Shadow)
       drawArticulatedRunner: function(ctx, x, y, stateName, animPhase, vx, vy, opts) {
+        if (!ctx || typeof ctx.save !== 'function') return;
         opts = opts || {};
         const suitCol = opts.suitColor || '#f1f5f9';
         const backLimbCol = opts.shadowColor || '#475569';
@@ -525,6 +582,7 @@
 
       // 4. Intricate Chahi / Canabalt Brutalist Citadel Facade (Buttresses, Trusses, Rooftop Spires & Windows)
       drawBrutalistStructure: function(ctx, sx, y, w, h, hasAtrium, roofH, rimCol) {
+        if (!ctx || typeof ctx.save !== 'function') return;
         rimCol = rimCol || '#38bdf8';
         ctx.save();
 
@@ -602,6 +660,7 @@
 
       // 5. Cantilevered Steel-Truss Viaduct Span (Replaces hollow strokeRect boxes!)
       drawTrussViaduct: function(ctx, sx, y, w, h, triggered) {
+        if (!ctx || typeof ctx.save !== 'function') return;
         ctx.save();
         const topCol = triggered ? '#fb923c' : '#38bdf8';
         ctx.fillStyle = triggered ? '#1e1b2e' : '#0f172a';
@@ -624,6 +683,7 @@
 
       // 6. Articulated Biomechanical War-Strider (Replaces 2-line stick tripods!)
       drawBiomechanicalStrider: function(ctx, sx, headY, phase, beamAngle) {
+        if (!ctx || typeof ctx.save !== 'function') return;
         ctx.save();
         // Faceted Armored Carapace Head
         this.drawChahiPolygon(
@@ -680,8 +740,20 @@
 
       // 7. 5th Depth Plane: Fast-Scrolling (1.35x) Foreground Silhouette Girders & Cables
       drawForegroundSilhouettePass: function(ctx, cameraX) {
+        if (!ctx || typeof ctx.save !== 'function') {
+          if (typeof ctx === 'number' && cameraX === undefined) {
+            cameraX = ctx;
+            ctx = _smartCtx;
+            if (window.__COMPAT_REPORT__ && window.__COMPAT_REPORT__.warnings && window.__COMPAT_REPORT__.warnings.length < 32) {
+              window.__COMPAT_REPORT__.warnings.push('[ASSETS] drawForegroundSilhouettePass called without ctx; auto-bound _smartCtx.');
+            }
+          } else {
+            return;
+          }
+        }
+        const safeCam = Number.isFinite(cameraX) ? cameraX : 0;
         ctx.save();
-        const fgCam = cameraX * 1.38;
+        const fgCam = safeCam * 1.38;
         ctx.fillStyle = '#03060e';
         for (let i = 0; i < 4; i++) {
           const gx = ((i * 650 - fgCam) % 2600 + 2600) % 2600 - 300;
@@ -707,7 +779,7 @@
       const listeners = this.events[eventName] || [];
       for (let i = 0; i < listeners.length; i++) {
         try { listeners[i](payload, this.state); }
-        catch (e) { window.__STUDIO_ERRORS__.push({ source: 'event:' + eventName, msg: e.message }); }
+        catch (e) { _recordStudioError('event:' + eventName, (e && e.message) ? e.message : e); }
       }
     },
 
@@ -719,16 +791,33 @@
         this.hooks.update.push({ name: name, ref: moduleDef, fn: moduleDef.update.bind(moduleDef) });
       }
       if (typeof moduleDef.render === 'function') {
-        this.hooks.render.push({ name: name, ref: moduleDef, fn: moduleDef.render.bind(moduleDef) });
+        const renderHint = _inspectRenderHookSignature(moduleDef.render, name + '.render');
+        this.hooks.render.push({
+          name: name,
+          ref: moduleDef,
+          fn: moduleDef.render.bind(moduleDef),
+          sigHint: renderHint
+        });
+      }
+      if (name === 'Milestone_v0_1_0' && typeof moduleDef.renderPostWorldPass === 'function') {
+        const postHint = _inspectRenderHookSignature(moduleDef.renderPostWorldPass, name + '.renderPostWorldPass');
+        this.hooks.postWorld = {
+          name: name,
+          ref: moduleDef,
+          fn: moduleDef.renderPostWorldPass.bind(moduleDef),
+          sigHint: postHint
+        };
       }
       for (let i = 0; i < this.renderPassOrder.length; i++) {
         const passName = this.renderPassOrder[i];
         if (typeof moduleDef[passName] === 'function') {
+          const passHint = _inspectRenderHookSignature(moduleDef[passName], name + '.' + passName);
           this.hooks.passes[passName].push({
             name: name,
             pass: passName,
             ref: moduleDef,
-            fn: moduleDef[passName].bind(moduleDef)
+            fn: moduleDef[passName].bind(moduleDef),
+            sigHint: passHint
           });
           if (!window.__COMPAT_REPORT__.declarativePasses[passName]) {
             window.__COMPAT_REPORT__.declarativePasses[passName] = [];
@@ -738,7 +827,7 @@
       }
       if (typeof moduleDef.init === 'function') {
         try { moduleDef.init(this.state, this); }
-        catch (e) { window.__STUDIO_ERRORS__.push({ source: name + '.init', msg: e.message }); }
+        catch (e) { _recordStudioError(name + '.init', (e && e.message) ? e.message : e); }
       }
     }
   };
@@ -870,9 +959,7 @@
         if (_modalOwnerThisFrame && h.name !== _modalOwnerThisFrame && h.name !== 'Milestone_v0_1_0') continue;
         try { h.fn(dt, state, engine); }
         catch (e) {
-          if (window.__STUDIO_ERRORS__.length < 10) {
-            window.__STUDIO_ERRORS__.push({ source: h.name + '.update', msg: e.message });
-          }
+          _recordStudioError(h.name + '.update', (e && e.message) ? e.message : e);
         }
       }
 
@@ -893,6 +980,7 @@
       function _invokeRenderHook(h, sourceLabel, resetTransform) {
         _currentModName = h.name;
         _inModalPass = false;
+        _hookSaveDepth = 0;
         _baseCtx.save();
         _modalCtx.save();
         if (resetTransform) {
@@ -903,14 +991,22 @@
         _baseCtx.textBaseline = 'alphabetic';
         _baseCtx.globalAlpha = 1.0;
         _baseCtx.shadowBlur = 0;
-        try { h.fn(_smartCtx, state, engine); }
-        catch (e) {
-          if (window.__STUDIO_ERRORS__.length < 10) {
-            window.__STUDIO_ERRORS__.push({ source: sourceLabel, msg: e.message });
+        try {
+          h.fn(_smartCtx, state, engine);
+        } catch (e) {
+          const baseMsg = (e && e.message) ? String(e.message) : String(e);
+          const fullMsg = h.sigHint ? (baseMsg + ' [hint: ' + h.sigHint + ']') : baseMsg;
+          _recordStudioError(sourceLabel, fullMsg);
+        } finally {
+          while (_hookSaveDepth > 0) {
+            _hookSaveDepth--;
+            _modalCtx.restore();
+            _baseCtx.restore();
           }
+          _inModalPass = false;
+          _modalCtx.restore();
+          _baseCtx.restore();
         }
-        _modalCtx.restore();
-        _baseCtx.restore();
       }
 
       function _runDeclarativePass(passName, resetTransform) {
@@ -952,16 +1048,13 @@
         const m1 = engine.modules['Milestone_v0_1_0'];
         if (m1 && typeof m1.renderPostWorldPass === 'function') {
           _executedPasses.push('Milestone_v0_1_0:renderPostWorldPass');
-          _currentModName = 'Milestone_v0_1_0';
-          _inModalPass = false;
-          _baseCtx.save();
-          try { m1.renderPostWorldPass(_smartCtx, state, engine); }
-          catch (e) {
-            if (window.__STUDIO_ERRORS__.length < 10) {
-              window.__STUDIO_ERRORS__.push({ source: 'Milestone_v0_1_0.renderPostWorldPass', msg: e.message });
-            }
-          }
-          _baseCtx.restore();
+          const postHook = engine.hooks.postWorld || (engine.hooks.postWorld = {
+            name: 'Milestone_v0_1_0',
+            ref: m1,
+            fn: m1.renderPostWorldPass.bind(m1),
+            sigHint: _inspectRenderHookSignature(m1.renderPostWorldPass, 'Milestone_v0_1_0.renderPostWorldPass')
+          });
+          _invokeRenderHook(postHook, 'Milestone_v0_1_0.renderPostWorldPass', false);
         }
         const m6 = engine.modules['Milestone_v0_6_0'];
         if (m6 && typeof m6._drawTopTooltip === 'function' && !state.paused && !state.gameOver) {

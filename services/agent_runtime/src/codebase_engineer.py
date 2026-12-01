@@ -56,6 +56,7 @@ window.StudioEngine.registerModule("Milestone_vX_Y_Z", {
   // Studio v10.0 Declarative Multi-Pass Scene Graph Hooks (executed in strict deterministic order across all plugins):
   //   renderSky -> renderParallax -> renderWorldFloor -> renderEntities -> renderLighting -> renderForeground -> renderHUD -> renderModal
   // Target these explicit pass hooks instead of legacy `renderPostWorldPass` (do NOT define `renderPostWorldPass` in new milestones).
+  // STRICT PARAMETER ORDER: EVERY render* hook ALWAYS receives (ctx, state, engine) with Canvas 2D `ctx` as arg #1!
   renderSky: function(ctx, state, engine) { /* backdrop gradient / sky dome */ },
   renderParallax: function(ctx, state, engine) { /* distant & mid-ground parallax depth layers */ },
   renderWorldFloor: function(ctx, state, engine) { /* terrain, structures, boards, floors */ },
@@ -78,6 +79,7 @@ SHARED BLACKBOARD (`state` / `window.StudioEngine.state`):
 - Events: engine.on("EVENT_NAME", (payload, state) => {}) and engine.emit("EVENT_NAME", payload)
 
 UNIVERSAL STUDIO INVARIANTS (ALL GENRES):
+- STRICT RENDER-PASS PARAMETER ORDER (`(ctx, state, engine)`): Every Studio v10.0 declarative render pass (`renderSky`, `renderParallax`, `renderWorldFloor`, `renderEntities`, `renderLighting`, `renderForeground`, `renderHUD`, `renderModal`) and legacy `render` ALWAYS receives `(ctx, state, engine)` with Canvas 2D `ctx` as argument #1 and `state` as argument #2. NEVER swap `(state, ctx)`, pass `(state)` alone, or use `(dt, state)` on any `render*` hook (`init(state, engine)` and `update(dt, state, engine)` are the ONLY hooks where `ctx` is not argument #1). Likewise, every `engine.Assets.draw*` helper ALWAYS takes `ctx` as argument #1 (e.g., `engine.Assets.drawChahiPolygon(ctx, pts, ...)`, `engine.Assets.drawForegroundSilhouettePass(ctx, cameraX)`).
 - CONTEXT-AWARE SCREEN SHAKE & STEADY HUD LAW: Apply `cameraShake` translations ONLY inside `ctx.save()...ctx.restore()` around world-space playfield rendering. Always call `ctx.setTransform(1,0,0,1,0,0)` before drawing HUD overlays so UI text never shakes or clips past `x = 800`. Keep `ctx.save()` and `ctx.restore()` strictly balanced and set `ctx.textAlign = 'left'` inside `render()`.
 - SINGLE-OWNER CONTROL MUTATION LAW: Only Milestone `v0.1.0` may own primary movement/input state transitions, and only Milestone `v0.2.0` may bind `[SHIFT/E]` (`state.keys.action`) specials. Later milestones (`v0.3.0+`) MUST NOT add competing velocity impulses (`player.vx += ...`) or steal primary movement keys!
 - MENU SCENE ISOLATION & MODAL LOCKING: Always begin `update(dt, state)` and `render(ctx, state)` in `v0.3.0+` gameplay/hazard modules with `if (state.paused) return;` (unless that module owns the active modal). NEVER open a modal if `state.paused === true` is already locked by another milestone; always set `state.paused = true` while a modal is open and restore `state.paused = false` on dismissal.
