@@ -1,0 +1,76 @@
+{
+  "archetype_id": "generic_canvas",
+  "display_name": "Universal 2D HTML5 Canvas Game (Fallback)",
+  "version": "10.5",
+  "description": "Clean genre-agnostic 800x600 HTML5 2D Canvas contract derived directly from the active GDD when no specialized genre archetype pack matches.",
+  "detection": {
+    "priority": 999,
+    "is_fallback": true,
+    "explicit_aliases": [
+      "generic",
+      "default",
+      "universal",
+      "canvas_2d"
+    ],
+    "genre_keywords": [],
+    "body_keywords": [],
+    "negative_keywords": []
+  },
+  "physics_and_controls": {
+    "control_scheme": [
+      "`state.keys.left` / `state.keys.right` (`ArrowLeft`/`ArrowRight` or `A`/`D`): Primary horizontal steering / movement / menu navigation.",
+      "`state.keys.up` / `state.keys.down` (`ArrowUp`/`ArrowDown` or `W`/`S`): Primary vertical movement / acceleration / crouch.",
+      "`state.keys.jump` (`Space`): Primary action / confirm AND replay reset when a modal is open.",
+      "`state.keys.action` (`Shift` or `E`): Unified secondary/special ability (combine multiple active specials harmoniously rather than inventing obscure keys).",
+      "`state.keys.digit1`..`digit4` (`1`..`4`) & `state.pointer`: Modal selection and optional mouse interaction."
+    ],
+    "invariants": [
+      "Derive core physics, collision detection, and pacing curves directly from `projects/inbox/GDD.md` using clamped delta-time (`dt <= 0.05`).",
+      "Pace complexity progressively across early and late game states so the player masters core controls before elite hazards or endgame bosses appear.",
+      "Reuse shared microkernel state structures (`state.player`, `state.stats`, `state.inventory`, `state.world`) and never clobber arrays owned by earlier milestones."
+    ]
+  },
+  "hud_safe_zones": {
+    "layout_name": "Top Status Ribbon + Non-Overlapping Peripheral Docks",
+    "playfield_viewport": {
+      "x_min": 0,
+      "x_max": 800,
+      "y_min": 42,
+      "y_max": 540
+    },
+    "reserved_zones": [
+      {
+        "zone": "Top Status Ribbon",
+        "rect": "x: 0..800, y: 0..40",
+        "purpose": "Core telemetry derived from GDD (score, health/lives, progress/speed/stage)."
+      },
+      {
+        "zone": "Optional Peripheral Corners (v0.2.0-v0.5.0)",
+        "rect": "Non-overlapping corners below y=44 or above y=540 only if explicitly required by GDD",
+        "purpose": "Compact secondary status indicators without obscuring the central playfield."
+      }
+    ],
+    "rules": [
+      "Always call `ctx.setTransform(1,0,0,1,0,0)` before drawing HUD text so screen shake never jitters or clips telemetry past `x = 800`.",
+      "Prefer diegetic world-space feedback over extra UI panels; render v0.6.0+ features purely inside the 2D playfield."
+    ]
+  },
+  "assets_primitives": {
+    "recommended": [
+      "Optional `engine.Assets.drawChahiPolygon(ctx, points, fillHex, rimHex, rimWidth)` for flat-shaded vector silhouettes and stylized terrain.",
+      "Layered Canvas 2D vector paths, gradients (`createLinearGradient`/`createRadialGradient`), and particle bursts matching the GDD's palette."
+    ],
+    "rendering_mandates": [
+      "Avoid plain untextured rectangles or bare circles for protagonists and key entities; build expressive multi-part procedural Canvas shapes aligned with the GDD's visual direction.",
+      "Spatially de-collide floating score/status popups (`state.world.floatingTexts`) so feedback stays legible."
+    ]
+  },
+  "audio_dsp_profile": {
+    "synthesis_style": "Balanced Procedural Web Audio SFX & Filtered Movement Noise",
+    "max_gain": 0.06,
+    "guidelines": [
+      "Synthesize continuous movement/ambient textures with a Web Audio API white-noise buffer routed through a speed-modulated `BiquadFilterNode`.",
+      "Keep active combat/action oscillators warm (`< 650Hz`, gain `<= 0.06`) and use harmonic `sine`/`triangle` arpeggios for positive feedback chimes."
+    ]
+  }
+}

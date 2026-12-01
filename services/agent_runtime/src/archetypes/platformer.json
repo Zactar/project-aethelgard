@@ -1,0 +1,109 @@
+{
+  "archetype_id": "platformer",
+  "display_name": "Cinematic Action Platformer & Side-Scrolling Runner",
+  "version": "10.5",
+  "description": "High-momentum 2D side-scrolling platformer, cinematic runner, or Metroidvania with responsive jump feel, polygonal parallax, and widescreen framing.",
+  "detection": {
+    "priority": 10,
+    "explicit_aliases": [
+      "cinematic_platformer",
+      "side_scroller",
+      "runner",
+      "metroidvania"
+    ],
+    "genre_keywords": [
+      "platformer",
+      "metroidvania",
+      "side-scroller",
+      "side-scrolling",
+      "canabalt",
+      "prince of persia",
+      "another world",
+      "outrunner",
+      "parkour",
+      "cinematic runner"
+    ],
+    "body_keywords": [
+      "coyote time",
+      "jump buffer",
+      "ledge-mantle",
+      "ledge mantle",
+      "tuck-roll",
+      "rooftops",
+      "chasm",
+      "chasms",
+      "2.35:1",
+      "letterbox",
+      "drawArticulatedRunner",
+      "double-jump",
+      "parallax",
+      "gravity",
+      "wall-jump",
+      "viaduct"
+    ],
+    "negative_keywords": [
+      "turn-based",
+      "tactical duel",
+      "abstract strategy",
+      "space shooter",
+      "top-down"
+    ]
+  },
+  "physics_and_controls": {
+    "control_scheme": [
+      "`[SPACE]`, `[ArrowUp]`, `[KeyW]`, or `Mouse Click` (`state.keys.jump` / `state.pointer.clicked`): Primary Jump / Vault (also Menu Confirm / Instant Relaunch when modal is open).",
+      "`[ArrowDown]`, `[KeyS]`, or `[Shift]` (`state.keys.down` / `state.keys.action`): Acrobatic `ROLL` under low hazards or landing shock absorption.",
+      "`state.keys.left` / `state.keys.right` (`ArrowLeft`/`ArrowRight` or `A`/`D`): Horizontal steering / air control (or menu selection).",
+      "`state.keys.digit1`..`digit4` (`1`..`4`): Instant modal option selection."
+    ],
+    "invariants": [
+      "Implement `120ms` Coyote Time (`p.coyoteTimer = 0.12` when grounded) and `140ms` Jump Buffer (`p.jumpBuffer = 0.14` on press) plus Variable Jump Height (cutting upward `p.vy *= 0.55` when the jump input is released early) for effortless 60 FPS Canabalt / Prince of Persia controls.",
+      "Automatic Contextual Ledge-Grab (`LEDGE_MANTLE`): if the player contacts the upper 26px front edge of a building/platform while airborne, smoothly mantle onto the rooftop without dying and preserve forward momentum.",
+      "Preserve horizontal camera lookahead and keep `state.world.cameraY` smoothly damped inside `[-45, 45]` so the protagonist never leaves the active viewport."
+    ]
+  },
+  "hud_safe_zones": {
+    "layout_name": "2.35:1 Widescreen Cinematic Letterbox",
+    "playfield_viewport": {
+      "x_min": 0,
+      "x_max": 800,
+      "y_min": 48,
+      "y_max": 552
+    },
+    "reserved_zones": [
+      {
+        "zone": "Top Cinema Letterbox Bar",
+        "rect": "x: 0..800, y: 0..48",
+        "purpose": "Primary telemetry (`DISTANCE`, `VELOCITY`, `FLOW STREAK`, `SHATTER STREAK`) rendered cleanly on black letterbox framing."
+      },
+      {
+        "zone": "Bottom Cinema Letterbox Bar",
+        "rect": "x: 0..800, y: 552..600",
+        "purpose": "Minimal control prompts, biome/rift status, and subtle run indicators."
+      }
+    ],
+    "rules": [
+      "Keep 100% of telemetry (`DISTANCE`, `VELOCITY`, `FLOW STREAK`, control prompts) inside the top (`y: 0..48`) and bottom (`y: 552..600`) black cinema letterbox bars.",
+      "NEVER draw HUD boxes or floating text banners inside the active 2.35:1 viewport (`y: 48..552`); render all v0.2.0+ world cues diegetically."
+    ]
+  },
+  "assets_primitives": {
+    "recommended": [
+      "`engine.Assets.drawArticulatedRunner(ctx, screenX, screenY, poseState, animPhase, p.vx, p.vy, opts)` where `poseState` is `'RUN'`, `'LEAP'`, `'FALL'`, `'LEDGE_MANTLE'`, or `'ROLL'` (pass `{ isAfterimage: true }` for echo trails so Verlet cloth is not mutated).",
+      "`engine.Assets.drawChahiPolygon(ctx, points, fillHex, rimHex, rimWidth)` for flat-shaded multi-layer horizontal parallax (`cameraX * parallaxFactor`).",
+      "`engine.Assets.drawBrutalistStructure`, `engine.Assets.drawTrussViaduct`, `engine.Assets.drawBiomechanicalStrider`, and `engine.Assets.drawForegroundSilhouettePass` for architectural depth planes."
+    ],
+    "rendering_mandates": [
+      "ALWAYS render the protagonist using `engine.Assets.drawArticulatedRunner(...)` — NEVER draw the player as a plain rectangle or circle.",
+      "Compose multi-plane polygonal parallax backdrops (sky gradient, far monoliths, midground structures, active rooftop plane, and 1.35x foreground silhouettes) with crisp rim-light highlights."
+    ]
+  },
+  "audio_dsp_profile": {
+    "synthesis_style": "CS-80 Cinematic Synth & Speed-Modulated Wind Foley",
+    "max_gain": 0.06,
+    "guidelines": [
+      "Synthesize continuous wind/sprint ambience using a Web Audio API white-noise buffer routed through a `BiquadFilterNode` (bandpass/lowpass) modulated by `state.player.vx`.",
+      "Use lush detuned sawtooth/triangle CS-80 brass pads, rhythmic velocity-tied bass pulses, crystalline glass-shatter noise bursts, and harmonic `sine`/`triangle` arpeggios for positive feedback chimes (keep gain `<= 0.06`)."
+    ]
+  }
+}

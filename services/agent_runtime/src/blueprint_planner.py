@@ -26,6 +26,11 @@ from schemas.studio_contracts import (
     MilestoneStatus,
     DeliverableStatus
 )
+from services.agent_runtime.src.archetypes import (
+    DEFAULT_ARCHETYPE_ID,
+    infer_archetype,
+    list_archetypes,
+)
 
 logger = logging.getLogger("Studio.BlueprintPlanner")
 logger.propagate = False
@@ -72,12 +77,16 @@ class BlueprintPlanner:
             engine_type = e_match.group(1).strip().upper()
 
         project_id = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")
+        gdd_hash = self.compute_gdd_hash(content)
+        archetype = infer_archetype(content, genre=genre, title=title)
         return {
             "title": title,
             "genre": genre,
             "engine_type": engine_type,
+            "archetype": archetype,
             "project_id": project_id,
-            "gdd_hash": self.compute_gdd_hash(content), "hash": self.compute_gdd_hash(content)
+            "gdd_hash": gdd_hash,
+            "hash": gdd_hash
         }
 
     def _resolve_discipline(self, raw_disc: str) -> DisciplineType:
@@ -226,14 +235,24 @@ class BlueprintPlanner:
             try:
                 cur_meta = json.loads(self.active_project_file.read_text(encoding="utf-8"))
                 if cur_meta.get("gdd_hash") == new_meta["gdd_hash"] and cur_meta.get("project_id") == new_meta["project_id"]:
-                    logger.info(f"Project '{new_meta['title']}' is up to date (hash: {new_meta['gdd_hash']}).")
+                    known = set(list_archetypes())
+                    if not cur_meta.get("archetype") or cur_meta.get("archetype") not in known:
+                        cur_meta["archetype"] = new_meta["archetype"]
+                        self.active_project_file.write_text(json.dumps(cur_meta, indent=2), encoding="utf-8")
+                        logger.info(
+                            f"[BlueprintPlanner] Backfilled archetype '{cur_meta['archetype']}' on active project '{new_meta['title']}'."
+                        )
+                    logger.info(f"Project '{new_meta['title']}' is up to date (hash: {new_meta['gdd_hash']}, archetype: {cur_meta['archetype']}).")
                     return {"bootstrapped": False, "meta": cur_meta}
                 else:
                     self.archive_previous_project(cur_meta)
             except Exception:
                 pass
 
-        logger.info(f"[BlueprintPlanner] Bootstrapping NEW project space for: '{new_meta['title']}'...")
+        logger.info(
+            f"[BlueprintPlanner] Bootstrapping NEW project space for: '{new_meta['title']}' "
+            f"(archetype: {new_meta['archetype']})..."
+        )
         self.scaffold_clean_client(new_meta["title"], new_meta["engine_type"])
 
         milestones = self.parse_milestones_from_gdd(content)
@@ -253,9 +272,31 @@ class BlueprintPlanner:
     def get_active_project(self) -> Dict[str, Any]:
         if self.active_project_file.exists():
             try:
-                return json.loads(self.active_project_file.read_text(encoding="utf-8"))
+                meta = json.loads(self.active_project_file.read_text(encoding="utf-8"))
+                known = set(list_archetypes())
+                if not meta.get("archetype") or meta.get("archetype") not in known:
+                    if self.inbox_gdd.exists():
+                        gdd_text = self.inbox_gdd.read_text(encoding="utf-8")
+                        meta["archetype"] = infer_archetype(
+                            gdd_text,
+                            genre=str(meta.get("genre", "")),
+                            title=str(meta.get("title", "")),
+                        )
+                    else:
+                        meta["archetype"] = infer_archetype(
+                            genre=str(meta.get("genre", "")),
+                            title=str(meta.get("title", "")),
+                        )
+                return meta
             except Exception:
                 pass
         if self.inbox_gdd.exists():
             return self.extract_metadata(self.inbox_gdd.read_text(encoding="utf-8"))
-        return {"title": "None", "genre": "None", "engine_type": "CANVAS_2D", "project_id": "none", "gdd_hash": "none"}
+        return {
+            "title": "None",
+            "genre": "None",
+            "engine_type": "CANVAS_2D",
+            "archetype": DEFAULT_ARCHETYPE_ID,
+            "project_id": "none",
+            "gdd_hash": "none",
+        }

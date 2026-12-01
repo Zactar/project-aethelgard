@@ -1,0 +1,106 @@
+{
+  "archetype_id": "vector_arena",
+  "display_name": "Neon Vector Arena, Space Shooter & Wave Survival",
+  "version": "10.5",
+  "description": "High-speed 360-degree zero-G or twin-axis arcade arena shooter with inertial kinematics, escalating enemy waves, neon vector shatter VFX, and warm analog synth audio.",
+  "detection": {
+    "priority": 20,
+    "explicit_aliases": [
+      "arena",
+      "space_shooter",
+      "asteroids",
+      "shmup",
+      "bullet_hell",
+      "twin_stick"
+    ],
+    "genre_keywords": [
+      "vector arena",
+      "space shooter",
+      "arcade shooter",
+      "asteroids",
+      "bullet hell",
+      "bullet-hell",
+      "twin-stick",
+      "shmup",
+      "shoot-em-up",
+      "zero-g",
+      "hypervoid",
+      "wave survival"
+    ],
+    "body_keywords": [
+      "thruster",
+      "toroidal",
+      "warp-grid",
+      "starfield",
+      "ship kinematics",
+      "inertial drift",
+      "retro-brake",
+      "squadron",
+      "squadrons",
+      "laser",
+      "lasers",
+      "asteroid",
+      "asteroids",
+      "polygon shatter",
+      "wave 1"
+    ],
+    "negative_keywords": [
+      "platformer",
+      "turn-based",
+      "dungeon crawler"
+    ]
+  },
+  "physics_and_controls": {
+    "control_scheme": [
+      "`state.keys.left` / `state.keys.right` (`ArrowLeft`/`ArrowRight` or `A`/`D`): Ship angular rotation / steering (or menu card cycle).",
+      "`state.keys.up` (`ArrowUp` or `W`): Forward thrust / primary acceleration with smooth inertial drift.",
+      "`state.keys.down` (`ArrowDown` or `S`): Retro-brake / inertial dampener.",
+      "`state.keys.jump` (`Space`): Primary weapon fire (continuous while held, with subtle recoil kickback) AND menu confirm / replay reset when paused.",
+      "`state.keys.action` (`Shift` or `E`): Unified special ability / dash-parry / EMP pulse.",
+      "`state.keys.digit1`..`digit4` (`1`..`4`): Instant upgrade draft or ship selection in modals."
+    ],
+    "invariants": [
+      "ESCALATING WAVE SEQUENCING & BOSS PACING (MANDATORY): Wave 1 (`state.world.wave === 1`) spawns foundational core hazards only (`v0.1.0`); Waves 2-4 (`state.world.wave >= 2`) introduce environmental anomalies, hunter squadrons, and mid-run upgrade drafts; Boss encounters are strictly gated behind `state.world.wave >= 5` with a telegraphed warning.",
+      "Reuse shared microkernel array aliases (`state.world.lasers === state.world.bullets === state.world.projectiles` and `state.world.asteroids === state.world.rocks === state.world.obstacles === state.world.hazards`) and bidirectional `health <-> shields` sync.",
+      "Clamp maximum ship velocity (`player.maxSpeed`) and apply seamless toroidal screen-edge wrap-around or explicit arena wall bounce."
+    ]
+  },
+  "hud_safe_zones": {
+    "layout_name": "Compact Top Arcade Status Ribbon",
+    "playfield_viewport": {
+      "x_min": 0,
+      "x_max": 800,
+      "y_min": 36,
+      "y_max": 600
+    },
+    "reserved_zones": [
+      {
+        "zone": "Top Arcade Ribbon",
+        "rect": "x: 0..800, y: 0..36",
+        "purpose": "Single-line score, wave number, shield/hull pips, combo multiplier, and special charge."
+      }
+    ],
+    "rules": [
+      "Draw the top status ribbon inside `y: 0..36` after `ctx.setTransform(1,0,0,1,0,0)` so screen shake never jitters HUD text.",
+      "Keep the entire `y: 36..600` arena unobstructed; telegraph boss warnings, shield arcs, and weapon heat diegetically around the ship and hazards."
+    ]
+  },
+  "assets_primitives": {
+    "recommended": [
+      "Optional `engine.Assets.drawChahiPolygon(ctx, points, fillHex, rimHex, rimWidth)` for faceted neon vessels, crystalline asteroids, and multi-phase bosses.",
+      "Reactive neon perspective warp-grid, multi-layer parallax starfield, additive `shadowBlur` glows, and polygonal shatter shard physics."
+    ],
+    "rendering_mandates": [
+      "Render ships, enemies, and hazards as faceted geometric hulls with thruster plumes and bright neon edge highlights rather than plain circles.",
+      "Trigger crisp impact flashes, short hit-stop frames, and directional polygon debris bursts on every shatter."
+    ]
+  },
+  "audio_dsp_profile": {
+    "synthesis_style": "Warm Sub-650Hz Analog Synth Lasers & Filtered Thruster Noise",
+    "max_gain": 0.06,
+    "guidelines": [
+      "Keep laser and combat SFX warm and punchy by constraining oscillator frequencies below `650Hz` with low gain (`<= 0.06`) so continuous fire never sounds shrill.",
+      "Route a white-noise buffer through a speed/thrust-modulated lowpass `BiquadFilterNode` for zero-G thruster rumble and asteroid shatter bursts."
+    ]
+  }
+}
