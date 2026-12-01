@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261201-52C33A",
+  "title": "Interactive Moss Tobi-Ishi Stepping Stones: Hex terrain structures that grant ricochet leap velocity to passing students while dampening hearth soot propagation",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.9.0",
+  "milestone_target": "v0.9.0",
+  "milestone_tag": "v0.9.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Implement Tobi-Ishi moss stepping stone hex structures that grant ricochet leap velocity to traversing students while dampening hearth soot spread.",
+  "technical_specification": "Initialize `state.world.tobiIshiHexes` as an array of `{q, r, mossIntegrity: 100, ricochetActive: true}`. When a student enters a Tobi-Ishi hex, set `unit.leapVelocity = 1.8` and extend movement reach by +1 axial hex without AP cost if `mossIntegrity > 0`. On movement completion, deduct 20 `mossIntegrity`. During hearth soot propagation in `state.world.sootTiles`, if an adjacent tile matches a Tobi-Ishi hex, reduce soot spread probability by 75% (`p = Math.max(0, p - 0.75)`). If `mossIntegrity <= 0`, mark `ricochetActive = false` and spawn damp moss particle debris via `state.world.particles`.",
+  "acceptance_criteria": [
+    "Traversing a Tobi-Ishi hex grants +1 bonus axial leap without draining extra AP while mossIntegrity > 0.",
+    "Soot propagation from adjacent hearth hexes is throttled by 75% across stepping stones."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.hexGrid",
+      "state.player.selectedUnit",
+      "state.world.sootTiles"
+    ],
+    "outputs": [
+      "state.world.tobiIshiHexes",
+      "state.player.selectedUnit.leapVelocity"
+    ],
+    "events": [
+      "TOBI_ISHI_LEAP",
+      "SOOT_DAMPENED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Interactive Moss Tobi-Ishi Stepping Stones: Hex terrain structures that grant ricochet leap velocity to passing students while dampening hearth soot propagation\n\nSummary:\nImplement Tobi-Ishi moss stepping stone hex structures that grant ricochet leap velocity to traversing students while dampening hearth soot spread.\n\nSpecification:\nInitialize `state.world.tobiIshiHexes` as an array of `{q, r, mossIntegrity: 100, ricochetActive: true}`. When a student enters a Tobi-Ishi hex, set `unit.leapVelocity = 1.8` and extend movement reach by +1 axial hex without AP cost if `mossIntegrity > 0`. On movement completion, deduct 20 `mossIntegrity`. During hearth soot propagation in `state.world.sootTiles`, if an adjacent tile matches a Tobi-Ishi hex, reduce soot spread probability by 75% (`p = Math.max(0, p - 0.75)`). If `mossIntegrity <= 0`, mark `ricochetActive = false` and spawn damp moss particle debris via `state.world.particles`.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796108450.4731562,
+  "payload_diff": {
+    "title": "Interactive Moss Tobi-Ishi Stepping Stones: Hex terrain structures that grant ricochet leap velocity to passing students while dampening hearth soot propagation",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.9.0",
+    "milestone_tag": "v0.9.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Implement Tobi-Ishi moss stepping stone hex structures that grant ricochet leap velocity to traversing students while dampening hearth soot spread.",
+    "technical_specification": "Initialize `state.world.tobiIshiHexes` as an array of `{q, r, mossIntegrity: 100, ricochetActive: true}`. When a student enters a Tobi-Ishi hex, set `unit.leapVelocity = 1.8` and extend movement reach by +1 axial hex without AP cost if `mossIntegrity > 0`. On movement completion, deduct 20 `mossIntegrity`. During hearth soot propagation in `state.world.sootTiles`, if an adjacent tile matches a Tobi-Ishi hex, reduce soot spread probability by 75% (`p = Math.max(0, p - 0.75)`). If `mossIntegrity <= 0`, mark `ricochetActive = false` and spawn damp moss particle debris via `state.world.particles`.",
+    "acceptance_criteria": [
+      "Traversing a Tobi-Ishi hex grants +1 bonus axial leap without draining extra AP while mossIntegrity > 0.",
+      "Soot propagation from adjacent hearth hexes is throttled by 75% across stepping stones."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.hexGrid",
+        "state.player.selectedUnit",
+        "state.world.sootTiles"
+      ],
+      "outputs": [
+        "state.world.tobiIshiHexes",
+        "state.player.selectedUnit.leapVelocity"
+      ],
+      "events": [
+        "TOBI_ISHI_LEAP",
+        "SOOT_DAMPENED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

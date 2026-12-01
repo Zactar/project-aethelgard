@@ -1,0 +1,69 @@
+{
+  "rfc_id": "RFC-20261201-AD5794",
+  "title": "Chakin Vapor Cleansing Stride: An active tactical slide ability where schoolgirls snap damp linen cloth across hex lines to dispel rival mist and quench overheated tatami tiles",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.9.0",
+  "milestone_target": "v0.9.0",
+  "milestone_tag": "v0.9.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Introduce the Chakin Vapor Cleansing Stride active skill for student slide maneuvers that dispel rival chill mist and cool overheated tatami.",
+  "technical_specification": "Add action `'CHAKIN_STRIDE'` costing 1 AP. When triggered, the selected unit executes a directional linear slide up to 2 hexes along `state.pointer.hexTarget`. For each hex traversed in `path`: remove any entry in `state.world.rivalMists` matching `{q, r}`, convert `tatamiState: 'overheated'` to `'tempered'` in `state.world.hexGrid[q][r]`, and reduce judge impatience by 5% on perimeter alignment. Student state enters `unit.isSliding = true` with dynamic easing `t = min(1, t + dt * 4.5)` using `#faf4e4` linen ripple ripples, resetting to idle upon arrival.",
+  "acceptance_criteria": [
+    "Activating Chakin Stride slides the unit 2 hexes along targeted axis, consuming exactly 1 AP.",
+    "All rival mist instances and overheated tatami states along the path are cleared upon traversal."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.selectedUnit",
+      "state.pointer.hexTarget",
+      "state.world.rivalMists"
+    ],
+    "outputs": [
+      "state.world.rivalMists",
+      "state.world.hexGrid",
+      "state.player.selectedUnit.isSliding"
+    ],
+    "events": [
+      "CHAKIN_STRIDE_RESOLVED",
+      "TATAMI_QUENCHED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Chakin Vapor Cleansing Stride: An active tactical slide ability where schoolgirls snap damp linen cloth across hex lines to dispel rival mist and quench overheated tatami tiles\n\nSummary:\nIntroduce the Chakin Vapor Cleansing Stride active skill for student slide maneuvers that dispel rival chill mist and cool overheated tatami.\n\nSpecification:\nAdd action `'CHAKIN_STRIDE'` costing 1 AP. When triggered, the selected unit executes a directional linear slide up to 2 hexes along `state.pointer.hexTarget`. For each hex traversed in `path`: remove any entry in `state.world.rivalMists` matching `{q, r}`, convert `tatamiState: 'overheated'` to `'tempered'` in `state.world.hexGrid[q][r]`, and reduce judge impatience by 5% on perimeter alignment. Student state enters `unit.isSliding = true` with dynamic easing `t = min(1, t + dt * 4.5)` using `#faf4e4` linen ripple ripples, resetting to idle upon arrival.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796108450.4735477,
+  "payload_diff": {
+    "title": "Chakin Vapor Cleansing Stride: An active tactical slide ability where schoolgirls snap damp linen cloth across hex lines to dispel rival mist and quench overheated tatami tiles",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.9.0",
+    "milestone_tag": "v0.9.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Introduce the Chakin Vapor Cleansing Stride active skill for student slide maneuvers that dispel rival chill mist and cool overheated tatami.",
+    "technical_specification": "Add action `'CHAKIN_STRIDE'` costing 1 AP. When triggered, the selected unit executes a directional linear slide up to 2 hexes along `state.pointer.hexTarget`. For each hex traversed in `path`: remove any entry in `state.world.rivalMists` matching `{q, r}`, convert `tatamiState: 'overheated'` to `'tempered'` in `state.world.hexGrid[q][r]`, and reduce judge impatience by 5% on perimeter alignment. Student state enters `unit.isSliding = true` with dynamic easing `t = min(1, t + dt * 4.5)` using `#faf4e4` linen ripple ripples, resetting to idle upon arrival.",
+    "acceptance_criteria": [
+      "Activating Chakin Stride slides the unit 2 hexes along targeted axis, consuming exactly 1 AP.",
+      "All rival mist instances and overheated tatami states along the path are cleared upon traversal."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.selectedUnit",
+        "state.pointer.hexTarget",
+        "state.world.rivalMists"
+      ],
+      "outputs": [
+        "state.world.rivalMists",
+        "state.world.hexGrid",
+        "state.player.selectedUnit.isSliding"
+      ],
+      "events": [
+        "CHAKIN_STRIDE_RESOLVED",
+        "TATAMI_QUENCHED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

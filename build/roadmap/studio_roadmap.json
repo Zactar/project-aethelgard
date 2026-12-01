@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.9.0",
-  "last_updated": "2026-12-01T06:53:08.919407",
+  "active_version": "v0.10.0",
+  "last_updated": "2026-12-01T07:01:29.107669",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -278,29 +278,63 @@
       "version": "v0.9.0",
       "codename": "Operation Chawan Blossom",
       "theme": "Resonant Garden Stepping-Stones & Steaming Chakin Waves",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_9_0-01",
           "discipline": "Systems",
           "title": "Interactive Moss Tobi-Ishi Stepping Stones: Hex terrain structures that grant ricochet leap velocity to passing students while dampening hearth soot propagation",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-52C33A.json"
         },
         {
           "deliverable_id": "DELIV-V0_9_0-02",
           "discipline": "Gameplay",
           "title": "Chakin Vapor Cleansing Stride: An active tactical slide ability where schoolgirls snap damp linen cloth across hex lines to dispel rival mist and quench overheated tatami tiles",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-AD5794.json"
         },
         {
           "deliverable_id": "DELIV-V0_9_0-03",
           "discipline": "Client",
           "title": "Diegetic Aroma Bloom Ribbons: Shifting, swirling watercolor vapor trails in Canvas 2D showing judge flavor resonance directly over active teacups without text overlays",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-CF5FB0.json"
+        }
+      ],
+      "completed_at": "2026-12-01T07:01:24.810219"
+    },
+    {
+      "version": "v0.10.0",
+      "codename": "Operation Kagami-Biraki",
+      "theme": "Resonant Cedar Wells, Floating Wagashi Trays, and Thermal Sh\u014dji Drafts",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_10_0-01",
+          "discipline": "Systems",
+          "title": "Interactive Tsukubai Cedar Wells: Hex terrain nodes that store kinetic water tension when students tread adjacent hexes, erupting in radiant steam geysers that extinguish rival mist hazards and propel nearby chawan across the tatami.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_10_0-02",
+          "discipline": "Gameplay",
+          "title": "Floating Wagashi Offering Trays: Tactile physical confections that drift down water-channel hex lines, granting active dash-and-catch maneuvers for schoolgirls to intercept, garnish, and immediately slide into judge scoring sectors.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_10_0-03",
+          "discipline": "Client",
+          "title": "Thermal Sh\u014dji Drafts: Dynamic ambient breeze corridors visualized via billowy rice-paper panel flex and swirling cherry petal vortices that alter squad dash velocities and bend steam plumes across the hex board without UI overlays.",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null

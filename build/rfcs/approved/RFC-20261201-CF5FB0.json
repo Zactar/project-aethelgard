@@ -1,0 +1,63 @@
+{
+  "rfc_id": "RFC-20261201-CF5FB0",
+  "title": "Diegetic Aroma Bloom Ribbons: Shifting, swirling watercolor vapor trails in Canvas 2D showing judge flavor resonance directly over active teacups without text overlays",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.9.0",
+  "milestone_target": "v0.9.0",
+  "milestone_tag": "v0.9.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Render dynamic watercolor aroma bloom ribbons in Canvas 2D over active teacups indicating judge resonance without screen HUD clutter.",
+  "technical_specification": "Iterate `state.world.activeTeacups`. For each cup at world `(x, y)`, compute aroma spline using 4 Bezier control points oscillating with `sin(state.time * 2 + cup.steepOffset)`. Stroke ribbon paths with `ctx.quadraticCurveTo` using wabi-sabi palette (`#e07a3d` for roasted, `#528c4e` for matcha, `#f0a3b5` for sakura) modulated by `globalAlpha = 0.55 * resonanceRatio`. Fix top status ribbon to `y: 0..36` under `ctx.setTransform(1, 0, 0, 1, 0, 0)` with strict `maxWidth: 120` text clamping to prevent right-edge clipping at `x = 800`.",
+  "acceptance_criteria": [
+    "Aroma vapor ribbons render as fluid quadratic splines above active teacups colored by tea profile.",
+    "Top status ribbon telemetry strictly stays within y: 0..36 with zero text overlap or clipping at x = 800."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.activeTeacups",
+      "state.world.judges",
+      "state.time"
+    ],
+    "outputs": [
+      "state.world.particles"
+    ],
+    "events": [
+      "AROMA_BLOOM_RENDERED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Diegetic Aroma Bloom Ribbons: Shifting, swirling watercolor vapor trails in Canvas 2D showing judge flavor resonance directly over active teacups without text overlays\n\nSummary:\nRender dynamic watercolor aroma bloom ribbons in Canvas 2D over active teacups indicating judge resonance without screen HUD clutter.\n\nSpecification:\nIterate `state.world.activeTeacups`. For each cup at world `(x, y)`, compute aroma spline using 4 Bezier control points oscillating with `sin(state.time * 2 + cup.steepOffset)`. Stroke ribbon paths with `ctx.quadraticCurveTo` using wabi-sabi palette (`#e07a3d` for roasted, `#528c4e` for matcha, `#f0a3b5` for sakura) modulated by `globalAlpha = 0.55 * resonanceRatio`. Fix top status ribbon to `y: 0..36` under `ctx.setTransform(1, 0, 0, 1, 0, 0)` with strict `maxWidth: 120` text clamping to prevent right-edge clipping at `x = 800`.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796108450.47391,
+  "payload_diff": {
+    "title": "Diegetic Aroma Bloom Ribbons: Shifting, swirling watercolor vapor trails in Canvas 2D showing judge flavor resonance directly over active teacups without text overlays",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.9.0",
+    "milestone_tag": "v0.9.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Render dynamic watercolor aroma bloom ribbons in Canvas 2D over active teacups indicating judge resonance without screen HUD clutter.",
+    "technical_specification": "Iterate `state.world.activeTeacups`. For each cup at world `(x, y)`, compute aroma spline using 4 Bezier control points oscillating with `sin(state.time * 2 + cup.steepOffset)`. Stroke ribbon paths with `ctx.quadraticCurveTo` using wabi-sabi palette (`#e07a3d` for roasted, `#528c4e` for matcha, `#f0a3b5` for sakura) modulated by `globalAlpha = 0.55 * resonanceRatio`. Fix top status ribbon to `y: 0..36` under `ctx.setTransform(1, 0, 0, 1, 0, 0)` with strict `maxWidth: 120` text clamping to prevent right-edge clipping at `x = 800`.",
+    "acceptance_criteria": [
+      "Aroma vapor ribbons render as fluid quadratic splines above active teacups colored by tea profile.",
+      "Top status ribbon telemetry strictly stays within y: 0..36 with zero text overlap or clipping at x = 800."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.activeTeacups",
+        "state.world.judges",
+        "state.time"
+      ],
+      "outputs": [
+        "state.world.particles"
+      ],
+      "events": [
+        "AROMA_BLOOM_RENDERED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}
