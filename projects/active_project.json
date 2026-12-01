@@ -5,5 +5,6 @@
   "project_id": "outrunner_echoes_of_aethel",
   "gdd_hash": "d38e6f58470e",
   "hash": "d38e6f58470e",
-  "bootstrapped_at": "2026-11-12T19:19:31.183518"
+  "bootstrapped_at": "2026-11-12T19:19:31.183518",
+  "archetype": "platformer"
 }

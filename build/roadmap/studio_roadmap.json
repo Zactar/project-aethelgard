@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.6.0",
-  "last_updated": "2026-11-30T23:20:50.927981",
+  "active_version": "v0.7.0",
+  "last_updated": "2026-12-01T02:29:40.838340",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -176,29 +176,63 @@
       "version": "v0.6.0",
       "codename": "Operation ChronoStrider",
       "theme": "Temporal Echo Cascades & Kinetic Phase Mechanics",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_6_0-01",
           "discipline": "Systems",
           "title": "Temporal Ghost Decoy Loop: Diegetic runner afterimages created by high-momentum rolls that trip proximity mines, absorb orbital laser salvos, and activate weighted pressure monoliths in the world",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-E4A456.json"
         },
         {
           "deliverable_id": "DELIV-V0_6_0-02",
           "discipline": "Gameplay",
           "title": "Aethelian Phase-Shift Conduits: Shimmering polygon rift arcs traversable mid-leap that invert local gravity, redirect horizontal velocity into vertical wall-runs, and shatter crystalline obstacle gates",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-8E39D9.json"
         },
         {
           "deliverable_id": "DELIV-V0_6_0-03",
           "discipline": "Client",
           "title": "Polygonal Shockwave Refraction & Chromatic Disruption: Screen-space vector wake trails behind the skeletal rig, explosive glass shard cascades upon breach impacts, and reactive twilight sky-tint shifts driven by continuous velocity",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-955CE2.json"
+        }
+      ],
+      "completed_at": "2026-12-01T02:29:37.886720"
+    },
+    {
+      "version": "v0.7.0",
+      "codename": "Operation Obsidian Resonance",
+      "theme": "Gravitational Monolith Shifting & Diegetic Prismatic Hardlight Mechanics",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_7_0-01",
+          "discipline": "Systems",
+          "title": "Inversion Flux Monoliths: Dynamically rotating polygonal terrain pillars that alter local gravitational vector pull and launch trajectories based on approach velocity and impact angle.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_7_0-02",
+          "discipline": "Gameplay",
+          "title": "Chrono-Mantle Resonance Leap: Precision timing window during ledge mantles that channels kinetic energy into an explosive, forward-launching vault through reinforced structural bulkheads.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_7_0-03",
+          "discipline": "Client",
+          "title": "Atmospheric Prismatic Shockwaves & Polyhedral Debris: Diegetic velocity tell via dynamic skeletal silhouette refraction, rim-lit lens flare distortion, and shattering polygonal dust fields upon high-altitude rolls.",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null

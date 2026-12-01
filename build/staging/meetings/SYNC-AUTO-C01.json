@@ -1,27 +1,27 @@
 {
   "meeting_id": "SYNC-AUTO-C01",
-  "timestamp": "2026-11-12T20:08:28.348227",
-  "active_milestone": "v0.4.0",
-  "theme": "Dimensional Rift Gates (Citadel -> Alien Badlands -> Core) & Hardlight Swing-Tethers",
+  "timestamp": "2026-12-01T02:28:56.044668",
+  "active_milestone": "v0.6.0",
+  "theme": "Temporal Echo Cascades & Kinetic Phase Mechanics",
   "deliverables_in_scope": [
     {
-      "deliverable_id": "DELIV-V0_4_0-01",
-      "discipline": "Level",
-      "title": "Shimmering *Another World* vertical portal rifts at every `400m` milestone: leaping through a rift seamlessly morphs the polygonal architecture, sky palette, and terrain between the **Brutalist Citadel**, **Crimson Alien Badlands**, and **Obsidian Reactor Core**.",
+      "deliverable_id": "DELIV-V0_6_0-01",
+      "discipline": "Systems",
+      "title": "Temporal Ghost Decoy Loop: Diegetic runner afterimages created by high-momentum rolls that trip proximity mines, absorb orbital laser salvos, and activate weighted pressure monoliths in the world",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     },
     {
-      "deliverable_id": "DELIV-V0_4_0-02",
+      "deliverable_id": "DELIV-V0_6_0-02",
       "discipline": "Gameplay",
-      "title": "Overhead Hardlight Grapple Nodes: holding `[SPACE / CLICK]` while airborne near an overhead energy node latches a cyan hardlight beam, swinging the runner in a fast pendulum arc across mega-chasms.",
+      "title": "Aethelian Phase-Shift Conduits: Shimmering polygon rift arcs traversable mid-leap that invert local gravity, redirect horizontal velocity into vertical wall-runs, and shatter crystalline obstacle gates",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     },
     {
-      "deliverable_id": "DELIV-V0_4_0-03",
-      "discipline": "Aesthetics",
-      "title": "Dimensional flash shockwaves, planar floor reflections inside reactor sectors, and trailing cyan afterimages during pendulum swings.",
+      "deliverable_id": "DELIV-V0_6_0-03",
+      "discipline": "Client",
+      "title": "Polygonal Shockwave Refraction & Chromatic Disruption: Screen-space vector wake trails behind the skeletal rig, explosive glass shard cascades upon breach impacts, and reactive twilight sky-tint shifts driven by continuous velocity",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     }

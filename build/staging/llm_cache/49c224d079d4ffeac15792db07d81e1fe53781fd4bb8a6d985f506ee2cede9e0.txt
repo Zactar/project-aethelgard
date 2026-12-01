@@ -1,0 +1,18 @@
+{
+  "codename": "Operation Obsidian Resonance",
+  "theme": "Gravitational Monolith Shifting & Diegetic Prismatic Hardlight Mechanics",
+  "deliverables": [
+    {
+      "discipline": "Systems",
+      "title": "Inversion Flux Monoliths: Dynamically rotating polygonal terrain pillars that alter local gravitational vector pull and launch trajectories based on approach velocity and impact angle."
+    },
+    {
+      "discipline": "Gameplay",
+      "title": "Chrono-Mantle Resonance Leap: Precision timing window during ledge mantles that channels kinetic energy into an explosive, forward-launching vault through reinforced structural bulkheads."
+    },
+    {
+      "discipline": "Client",
+      "title": "Atmospheric Prismatic Shockwaves & Polyhedral Debris: Diegetic velocity tell via dynamic skeletal silhouette refraction, rim-lit lens flare distortion, and shattering polygonal dust fields upon high-altitude rolls."
+    }
+  ]
+}
