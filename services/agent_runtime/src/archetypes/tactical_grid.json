@@ -7,15 +7,21 @@
     "priority": 15,
     "explicit_aliases": [
       "grid",
+      "hex_grid",
       "lattice",
       "board",
+      "tactics",
       "abstract_strategy",
       "turn_based",
       "puzzle_grid"
     ],
     "genre_keywords": [
       "tactical",
+      "tactics",
       "tactical duel",
+      "tactical roguelite",
+      "hex-grid",
+      "hex grid",
       "abstract strategy",
       "spatial strategy",
       "turn-based",
@@ -41,6 +47,14 @@
       "sigil",
       "triad",
       "grid",
+      "hex",
+      "hexes",
+      "tile",
+      "tiles",
+      "units",
+      "squad",
+      "action points",
+      "turn order",
       "board",
       "turn state machine",
       "contender"
@@ -62,7 +76,7 @@
     "invariants": [
       "Drive gameplay via an explicit discrete turn/phase state machine (e.g. `PLAYER_TURN` -> `AI_THINKING` -> `ROUND_OVER`) rather than continuous gravity or velocity physics.",
       "Enforce immutable cell/sector occupancy rules, deterministic win/collinear/board-evaluation checks after every move, and clear visual + audio transitions between turns.",
-      "Keep board geometry mathematically centered on the 800x600 canvas (storing cell bounds cleanly on `state.world.lattice` or `state.world.grid` in `v0.1.0`) so all later milestones inspect the exact same coordinate mapping."
+      "Keep board geometry mathematically centered on the 800x600 canvas (storing cell/hex/unit structures cleanly on `state.world.lattice`, `state.world.grid`, or `state.world.hexes` / `state.world.units` in `v0.1.0`) so all later milestones inspect the exact same coordinate mapping."
     ]
   },
   "hud_safe_zones": {
@@ -96,8 +110,9 @@
       "Crisp Canvas 2D vector paths (`beginPath`, `arc`, `lineTo`), animated stroke-draw progress (`0..1`), magnetic hover reticles, and restrained `shadowBlur` energy beams."
     ],
     "rendering_mandates": [
-      "Render sigils, tokens, and board dividers with animated stroke transitions, subtle pulsing threat threads, and radial impact particles rather than static flat boxes.",
-      "Maintain high figure-ground contrast between the deep observatory/board backdrop, glowing dividers, translucent hover ghosts, and committed faction sigils."
+      "Render sigils, hexes, tiles, units, tokens, and board dividers with animated stroke transitions, subtle pulsing threat threads, and radial impact particles rather than static flat boxes.",
+      "In `v0.1.0`, include responsive hex/tile hover and selection highlights plus subtle continuous ambient board motion (e.g., gentle breathing unit idles, pulsing active-cursor rings, or drifting ambient particles) so the turn-based board stays visibly alive between discrete turns and satisfies headless frame-diff telemetry (`>= 0.0005`).",
+      "Maintain high figure-ground contrast between the deep observatory/board backdrop, glowing dividers, translucent hover ghosts, and committed faction sigils or units."
     ]
   },
   "audio_dsp_profile": {

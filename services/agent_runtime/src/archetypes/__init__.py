@@ -5,6 +5,7 @@ Strictly pure-Python, zero hardcoded workspace paths (`Path(__file__).resolve().
 auto-discovers all `*.json` genre archetype packs in this directory.
 """
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -171,6 +172,58 @@ def infer_archetype(gdd_content: str = "", genre: str = "", title: str = "") -> 
     return str(infer_archetype_details(gdd_content=gdd_content, genre=genre, title=title)["archetype_id"])
 
 
+def resolve_workspace_archetype(
+    workspace_root: Path,
+    gdd_content: Optional[str] = None,
+) -> str:
+    """
+    Pure, side-effect-free resolver for a workspace's active genre archetype ID:
+    1. Explicit `gdd_content` argument (used by tests or direct invocations).
+    2. Recorded `archetype` in `projects/active_project.json` when its `gdd_hash` matches
+       `projects/inbox/GDD.md` (or when no `GDD.md` is present).
+    3. Fallback inference directly from `projects/inbox/GDD.md` (handles pre-v10.5
+       `active_project.json` lacking an `archetype` key as well as hot-swapped GDDs).
+    4. Fallback to `generic_canvas` if neither yields a genre signal.
+    """
+    if gdd_content is not None:
+        return infer_archetype(gdd_content)
+
+    ws_root = Path(workspace_root)
+    known = set(list_archetypes())
+    active_file = ws_root / "projects" / "active_project.json"
+    gdd_path = ws_root / "projects" / "inbox" / "GDD.md"
+
+    active_meta: Dict[str, Any] = {}
+    if active_file.exists():
+        try:
+            active_meta = json.loads(active_file.read_text(encoding="utf-8"))
+        except Exception:
+            active_meta = {}
+
+    if gdd_path.exists():
+        gdd_text = gdd_path.read_text(encoding="utf-8")
+        gdd_hash = hashlib.sha256(gdd_text.strip().encode("utf-8")).hexdigest()[:12]
+        recorded = active_meta.get("archetype")
+        if recorded in known and active_meta.get("gdd_hash") == gdd_hash:
+            return str(recorded)
+        same_hash = active_meta.get("gdd_hash") == gdd_hash
+        return infer_archetype(
+            gdd_text,
+            genre=str(active_meta.get("genre", "")) if same_hash else "",
+            title=str(active_meta.get("title", "")) if same_hash else "",
+        )
+
+    recorded = active_meta.get("archetype")
+    if recorded in known:
+        return str(recorded)
+    if active_meta.get("genre") or active_meta.get("title"):
+        return infer_archetype(
+            genre=str(active_meta.get("genre", "")),
+            title=str(active_meta.get("title", "")),
+        )
+    return DEFAULT_ARCHETYPE_ID
+
+
 def format_archetype_contract(pack: Dict[str, Any]) -> str:
     """
     Renders a loaded archetype JSON pack into a concise, structured contract section
@@ -244,5 +297,6 @@ __all__ = [
     "load_archetype",
     "infer_archetype",
     "infer_archetype_details",
+    "resolve_workspace_archetype",
     "format_archetype_contract",
 ]
