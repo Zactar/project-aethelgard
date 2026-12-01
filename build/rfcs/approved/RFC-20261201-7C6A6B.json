@@ -1,0 +1,73 @@
+{
+  "rfc_id": "RFC-20261201-7C6A6B",
+  "title": "Geothermal Atmospheric Updrafts: Dynamic thermal air columns emitting incandescent polygonal embers that boost airborne jumps into high-altitude glider trajectories and cool down overcharged hardlight hazards.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.8.0",
+  "milestone_target": "v0.8.0",
+  "milestone_tag": "v0.8.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Simulate localized geothermal atmospheric columns that apply upward vertical forces, spawn buoyant Chahi ember vectors, and discharge player heat stats.",
+  "technical_specification": "Maintain `state.world.updrafts` array storing `{x, width, topY, bottomY, liftForce: 820, active: true}`. In `update(dt)`, when player bounding box overlaps `[x, x + width]` and `player.y` is within vertical bounds while airborne (`player.state === 'JUMP' || player.state === 'FALL'`), apply upward acceleration `player.vy -= liftForce * dt`, capping terminal ascent to -420 px/s, and transition state to `GLIDE`. Reduce `state.player.thermalOvercharge = Math.max(0, state.player.thermalOvercharge - 45 * dt)`. Emit polygonal ember entities into `state.world.embers` drifting upward at `vy = -180 - Math.random() * 80`.",
+  "acceptance_criteria": [
+    "Airborne runner intersecting updraft column gains vertical lift and switches kinematic state to GLIDE.",
+    "Thermal overcharge decreases linearly while inside the updraft without HUD modal popups."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.x",
+      "state.player.y",
+      "state.player.state",
+      "state.world.updrafts"
+    ],
+    "outputs": [
+      "state.player.vy",
+      "state.player.state",
+      "state.player.thermalOvercharge",
+      "state.world.embers"
+    ],
+    "events": [
+      "UPDRAFT_ENTER",
+      "UPDRAFT_EXIT"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Geothermal Atmospheric Updrafts: Dynamic thermal air columns emitting incandescent polygonal embers that boost airborne jumps into high-altitude glider trajectories and cool down overcharged hardlight hazards.\n\nSummary:\nSimulate localized geothermal atmospheric columns that apply upward vertical forces, spawn buoyant Chahi ember vectors, and discharge player heat stats.\n\nSpecification:\nMaintain `state.world.updrafts` array storing `{x, width, topY, bottomY, liftForce: 820, active: true}`. In `update(dt)`, when player bounding box overlaps `[x, x + width]` and `player.y` is within vertical bounds while airborne (`player.state === 'JUMP' || player.state === 'FALL'`), apply upward acceleration `player.vy -= liftForce * dt`, capping terminal ascent to -420 px/s, and transition state to `GLIDE`. Reduce `state.player.thermalOvercharge = Math.max(0, state.player.thermalOvercharge - 45 * dt)`. Emit polygonal ember entities into `state.world.embers` drifting upward at `vy = -180 - Math.random() * 80`.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796097842.5572908,
+  "payload_diff": {
+    "title": "Geothermal Atmospheric Updrafts: Dynamic thermal air columns emitting incandescent polygonal embers that boost airborne jumps into high-altitude glider trajectories and cool down overcharged hardlight hazards.",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.8.0",
+    "milestone_tag": "v0.8.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Simulate localized geothermal atmospheric columns that apply upward vertical forces, spawn buoyant Chahi ember vectors, and discharge player heat stats.",
+    "technical_specification": "Maintain `state.world.updrafts` array storing `{x, width, topY, bottomY, liftForce: 820, active: true}`. In `update(dt)`, when player bounding box overlaps `[x, x + width]` and `player.y` is within vertical bounds while airborne (`player.state === 'JUMP' || player.state === 'FALL'`), apply upward acceleration `player.vy -= liftForce * dt`, capping terminal ascent to -420 px/s, and transition state to `GLIDE`. Reduce `state.player.thermalOvercharge = Math.max(0, state.player.thermalOvercharge - 45 * dt)`. Emit polygonal ember entities into `state.world.embers` drifting upward at `vy = -180 - Math.random() * 80`.",
+    "acceptance_criteria": [
+      "Airborne runner intersecting updraft column gains vertical lift and switches kinematic state to GLIDE.",
+      "Thermal overcharge decreases linearly while inside the updraft without HUD modal popups."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.x",
+        "state.player.y",
+        "state.player.state",
+        "state.world.updrafts"
+      ],
+      "outputs": [
+        "state.player.vy",
+        "state.player.state",
+        "state.player.thermalOvercharge",
+        "state.world.embers"
+      ],
+      "events": [
+        "UPDRAFT_ENTER",
+        "UPDRAFT_EXIT"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "active_version": "v0.8.0",
+  "last_updated": "2026-12-01T04:04:28.505558",
+  "milestones": [
+    {
+      "version": "v0.1.0",
+      "codename": "Codename-v0.1.0",
+      "theme": "Rotoscoped Skeletal Runner, Coyote-Time Single-Button Flow & Chahi Parallax Polygons",
+      "status": "SHIPPED",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_1_0-01",
+          "discipline": "Gameplay",
+          "title": "Auto-accelerating kinematic platformer physics (`vx`, `vy`, gravity, variable jump cut, `0.12s` Coyote Time, `0.14s` Jump Buffer, automatic Ledge-Mantle on rooftop lips, and `[DOWN/SHIFT]` acrobatic Tuck-Roll) across procedural brutalist rooftops and chasms.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_1_0-02",
+          "discipline": "Aesthetics",
+          "title": "12-joint rotoscoped skeletal runner (`StudioEngine.Assets.drawArticulatedRunner`) with Verlet flowing scarf, 4 layers of flat-shaded *Another World* polygonal parallax backdrops (`drawChahiPolygon`), shattering glass atrium windows at building entry/exit edges, and flocks of geometric birds that scatter when startled.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_1_0-03",
+          "discipline": "UI_UX",
+          "title": "`2.35:1` Widescreen Cinematic Letterbox bars (`y: 0..48` and `y: 552..600`) housing clean telemetry (`DISTANCE`, `SPEED`, `SHATTER STREAK`) and a diegetic foot-spark indicator when Coyote Time / Vault is active.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": null
+        }
+      ],
+      "completed_at": null
+    },
+    {
+      "version": "v0.2.0",
+      "codename": "Codename-v0.2.0",
+      "theme": "Seismic Collapsing Viaducts, Security Laser Bulkheads & Cinematic Camera Director",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_2_0-01",
+          "discipline": "Level",
+          "title": "Procedural set-piece choreographer sequencing *Shattering Glass Atriums*, *Seismic Collapsing Bridges* (segments that fracture and drop with dust plumes under the runner's weight), and *Laser Security Bulkheads* (requiring a timed `[DOWN/SHIFT]` tuck-roll or precision hop).",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-603D69.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_2_0-02",
+          "discipline": "Aesthetics",
+          "title": "Dynamic Cinematic Camera Director: velocity-driven lookahead framing, subtle vertical elevation tracking, brief `0.45x` slow-motion dramatic impact frames when crashing through glass windows, and polygonal debris physics.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-48DDDA.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_2_0-03",
+          "discipline": "Systems",
+          "title": "Kinetic Flow & Adrenaline Multiplier: chaining glass shatters, ledge-mantles, and laser-rolls builds `flowStreak`, boosting top sprint speed and shifting the twilight sky gradient from deep indigo to electric crimson.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-AE4EBA.json"
+        }
+      ],
+      "completed_at": "2026-11-12T19:32:43.988557"
+    },
+    {
+      "version": "v0.3.0",
+      "codename": "Codename-v0.3.0",
+      "theme": "Vangelis/Chahi CS-80 Synth Score, Foley Acoustics & Orbital Spotlight Pursuers",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_3_0-01",
+          "discipline": "Client",
+          "title": "Centralized Web Audio API Cinematic Synthesizer: lush *Another World* / *Blade Runner* detuned sawtooth/triangle CS-80 brass pads, rhythmic pulse bass tied to sprint velocity, crystalline glass-shatter bursts, and concrete footstep foley.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-F97D48.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_3_0-02",
+          "discipline": "Gameplay",
+          "title": "Background Titan Striders & Orbital Searchlights: sweeping volumetric searchlight cones across the rooftops that lock onto the runner and fire telegraphed orbital lance beams to fracture rooftop segments ahead.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-630B08.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_3_0-03",
+          "discipline": "UI_UX",
+          "title": "Diegetic volumetric searchlight refraction and floor target lines that telegraph orbital strikes purely in world-space without any text overlays.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-EA8521.json"
+        }
+      ],
+      "completed_at": "2026-11-12T19:33:30.910623"
+    },
+    {
+      "version": "v0.4.0",
+      "codename": "Codename-v0.4.0",
+      "theme": "Dimensional Rift Gates (Citadel -> Alien Badlands -> Core) & Hardlight Swing-Tethers",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_4_0-01",
+          "discipline": "Level",
+          "title": "Shimmering *Another World* vertical portal rifts at every `400m` milestone: leaping through a rift seamlessly morphs the polygonal architecture, sky palette, and terrain between the **Brutalist Citadel**, **Crimson Alien Badlands**, and **Obsidian Reactor Core**.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-EF1F6C.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_4_0-02",
+          "discipline": "Gameplay",
+          "title": "Overhead Hardlight Grapple Nodes: holding `[SPACE / CLICK]` while airborne near an overhead energy node latches a cyan hardlight beam, swinging the runner in a fast pendulum arc across mega-chasms.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-9463FE.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_4_0-03",
+          "discipline": "Aesthetics",
+          "title": "Dimensional flash shockwaves, planar floor reflections inside reactor sectors, and trailing cyan afterimages during pendulum swings.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-DDC828.json"
+        }
+      ],
+      "completed_at": "2026-11-12T20:09:02.929574"
+    },
+    {
+      "version": "v0.5.0",
+      "codename": "Codename-v0.5.0",
+      "theme": "Containment Break Intro, Escape Pod Finale & Widescreen Telemetry Chronicle",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_5_0-01",
+          "discipline": "Narrative",
+          "title": "Seamless cinematic opening (`CONTAINMENT BREACH // PRESS [SPACE] TO RUN`) and widescreen post-run **Echoes Chronicle** inside the letterbox frame displaying Distance, Peak Velocity, Windows Shattered, and Top-5 Outrunner Records with instant `[SPACE]` seamless relaunch.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-E4730B.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_5_0-02",
+          "discipline": "UI_UX",
+          "title": "Widescreen Elevation & Velocity Sparkline Graph drawn inside the post-run Chronicle showing the trajectory of the run's leaps and speed peaks.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-8D74A1.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_5_0-03",
+          "discipline": "Aesthetics",
+          "title": "Dynamic rim-light color grading and slow-motion camera zoom on finale or chasm fall.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261112-FFC0D2.json"
+        }
+      ],
+      "completed_at": "2026-11-12T20:09:35.122441"
+    },
+    {
+      "version": "v0.6.0",
+      "codename": "Operation ChronoStrider",
+      "theme": "Temporal Echo Cascades & Kinetic Phase Mechanics",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_6_0-01",
+          "discipline": "Systems",
+          "title": "Temporal Ghost Decoy Loop: Diegetic runner afterimages created by high-momentum rolls that trip proximity mines, absorb orbital laser salvos, and activate weighted pressure monoliths in the world",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-E4A456.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_6_0-02",
+          "discipline": "Gameplay",
+          "title": "Aethelian Phase-Shift Conduits: Shimmering polygon rift arcs traversable mid-leap that invert local gravity, redirect horizontal velocity into vertical wall-runs, and shatter crystalline obstacle gates",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-8E39D9.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_6_0-03",
+          "discipline": "Client",
+          "title": "Polygonal Shockwave Refraction & Chromatic Disruption: Screen-space vector wake trails behind the skeletal rig, explosive glass shard cascades upon breach impacts, and reactive twilight sky-tint shifts driven by continuous velocity",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-955CE2.json"
+        }
+      ],
+      "completed_at": "2026-12-01T02:29:37.886720"
+    },
+    {
+      "version": "v0.7.0",
+      "codename": "Operation Obsidian Resonance",
+      "theme": "Gravitational Monolith Shifting & Diegetic Prismatic Hardlight Mechanics",
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_7_0-01",
+          "discipline": "Systems",
+          "title": "Inversion Flux Monoliths: Dynamically rotating polygonal terrain pillars that alter local gravitational vector pull and launch trajectories based on approach velocity and impact angle.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-7B7146.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_7_0-02",
+          "discipline": "Gameplay",
+          "title": "Chrono-Mantle Resonance Leap: Precision timing window during ledge mantles that channels kinetic energy into an explosive, forward-launching vault through reinforced structural bulkheads.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-7051E5.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_7_0-03",
+          "discipline": "Client",
+          "title": "Atmospheric Prismatic Shockwaves & Polyhedral Debris: Diegetic velocity tell via dynamic skeletal silhouette refraction, rim-lit lens flare distortion, and shattering polygonal dust fields upon high-altitude rolls.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-7B80C8.json"
+        }
+      ],
+      "completed_at": "2026-12-01T03:31:28.935418"
+    },
+    {
+      "version": "v0.8.0",
+      "codename": "Operation Resonant Ascent",
+      "theme": "Vertical Geothermal Vents & Shard-Rail Slideways",
+      "status": "VALIDATING",
+      "completion_percentage": 100.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_8_0-01",
+          "discipline": "Systems",
+          "title": "Geothermal Atmospheric Updrafts: Dynamic thermal air columns emitting incandescent polygonal embers that boost airborne jumps into high-altitude glider trajectories and cool down overcharged hardlight hazards.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-7C6A6B.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_8_0-02",
+          "discipline": "Gameplay",
+          "title": "Crystalline Shard-Rail Grinding: Slanted obsidian viaduct rails allowing players to perform high-speed contact slides upon roll-input, generating sparks that shatter nearby blast doors and chain into apex leaps.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-046257.json"
+        },
+        {
+          "deliverable_id": "DELIV-V0_8_0-03",
+          "discipline": "Client",
+          "title": "Prismatic Refraction Shockwaves: Vectorized full-screen planar displacement and chromatic polygon dispersion on explosive obstacle impacts, rendering physical concussive blasts directly across the alien skyline.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-CBC70E.json"
+        }
+      ],
+      "completed_at": null
+    }
+  ]
+}
