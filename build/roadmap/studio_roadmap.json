@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.3.0",
-  "last_updated": "2026-12-01T06:05:42.179327",
+  "active_version": "v0.4.0",
+  "last_updated": "2026-12-01T06:06:34.158412",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -74,29 +74,63 @@
       "version": "v0.3.0",
       "codename": "Operation Garden Breeze",
       "theme": "Spatial Harmony and Interactive Pavilion Terrain",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_3_0-01",
           "discipline": "Systems",
           "title": "Dynamic Sliding Shoji Screen hex borders that physically open and shut from student kinetic shoves, redirecting wind drafts and insulating sunken hearth steam",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-6D5DE7.json"
         },
         {
           "deliverable_id": "DELIV-V0_3_0-02",
           "discipline": "Gameplay",
           "title": "Interactive Moss Lantern and Water Basin (Tsukubai) field nodes that students can cleanse at to clear spatial spills or splash across adjacent hexes to cool scorched tatami",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-F71664.json"
         },
         {
           "deliverable_id": "DELIV-V0_3_0-03",
           "discipline": "Client",
           "title": "Diegetic physical tea foam patterns and rising aroma wisps rendered directly atop serving hexes to visualize brew potency and judge attraction without UI counters",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-ADE095.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:06:30.622791"
+    },
+    {
+      "version": "v0.4.0",
+      "codename": "Operation Sen no Rikyu",
+      "theme": "Wabi-Sabi Flow & Rival Disruptions",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_4_0-01",
+          "discipline": "Systems",
+          "title": "Interactive Garden Breeze hex pathways that dynamically whip cherry blossom petals across tatami lines, pushing untended wagashi platters and accelerating student slide movement along natural wind currents",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_4_0-02",
+          "discipline": "Gameplay",
+          "title": "Rival Spectator Intrusion hazards where rival scouts place bamboo screens to obstruct sightlines, requiring players to perform sweeping Chashaku whisks to topple screens and turn them into temporary tatami bridges",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_4_0-03",
+          "discipline": "Client",
+          "title": "Diegetic Steam-Aura brewing cues and glowing ceramic crackle particle effects on student tea bowls indicating steeping temperatures, completely replacing floating status labels with visual pottery glazes",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null

@@ -1,0 +1,65 @@
+{
+  "rfc_id": "RFC-20261201-ADE095",
+  "title": "Diegetic physical tea foam patterns and rising aroma wisps rendered directly atop serving hexes to visualize brew potency and judge attraction without UI counters",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.3.0",
+  "milestone_target": "v0.3.0",
+  "milestone_tag": "v0.3.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Render diegetic frothy tea foam geometry and rising particle steam wisps on serving hexes to visually communicate brew potency and judge attraction without numerical HUD boxes.",
+  "technical_specification": "Iterate `state.world.servingHexes` during the visual pass. For each serving hex with active matcha, draw a circular froth base using `#528c4e` rimmed with `#faf4e4`. Procedurally calculate froth swirl density as `N = Math.floor(brew.potency * 6)` using quadratic bezier arcs centered at `(hx, hy)`. Spawn rising aroma particles into `state.world.aromaWisps` with vertical velocity `vy = -0.4 - brew.potency * 0.2` and sine oscillation `x += Math.sin(time * 2 + seed) * 0.5`. Particle alpha fades over `lifespan: 1.2s` directly toward the nearest seated judge hex.",
+  "acceptance_criteria": [
+    "Froth swirl complexity visually scales smoothly with brew potency without text counters",
+    "Aroma wisps drift diegetically from serving hexes toward hungry judges",
+    "No floating rectangular HUD panels are spawned for brew potency evaluation"
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.servingHexes",
+      "state.world.judges",
+      "state.world.aromaWisps"
+    ],
+    "outputs": [
+      "state.world.aromaWisps"
+    ],
+    "events": [
+      "AROMA_ATTRACT_JUDGE"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Diegetic physical tea foam patterns and rising aroma wisps rendered directly atop serving hexes to visualize brew potency and judge attraction without UI counters\n\nSummary:\nRender diegetic frothy tea foam geometry and rising particle steam wisps on serving hexes to visually communicate brew potency and judge attraction without numerical HUD boxes.\n\nSpecification:\nIterate `state.world.servingHexes` during the visual pass. For each serving hex with active matcha, draw a circular froth base using `#528c4e` rimmed with `#faf4e4`. Procedurally calculate froth swirl density as `N = Math.floor(brew.potency * 6)` using quadratic bezier arcs centered at `(hx, hy)`. Spawn rising aroma particles into `state.world.aromaWisps` with vertical velocity `vy = -0.4 - brew.potency * 0.2` and sine oscillation `x += Math.sin(time * 2 + seed) * 0.5`. Particle alpha fades over `lifespan: 1.2s` directly toward the nearest seated judge hex.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105153.0734665,
+  "payload_diff": {
+    "title": "Diegetic physical tea foam patterns and rising aroma wisps rendered directly atop serving hexes to visualize brew potency and judge attraction without UI counters",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.3.0",
+    "milestone_tag": "v0.3.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Render diegetic frothy tea foam geometry and rising particle steam wisps on serving hexes to visually communicate brew potency and judge attraction without numerical HUD boxes.",
+    "technical_specification": "Iterate `state.world.servingHexes` during the visual pass. For each serving hex with active matcha, draw a circular froth base using `#528c4e` rimmed with `#faf4e4`. Procedurally calculate froth swirl density as `N = Math.floor(brew.potency * 6)` using quadratic bezier arcs centered at `(hx, hy)`. Spawn rising aroma particles into `state.world.aromaWisps` with vertical velocity `vy = -0.4 - brew.potency * 0.2` and sine oscillation `x += Math.sin(time * 2 + seed) * 0.5`. Particle alpha fades over `lifespan: 1.2s` directly toward the nearest seated judge hex.",
+    "acceptance_criteria": [
+      "Froth swirl complexity visually scales smoothly with brew potency without text counters",
+      "Aroma wisps drift diegetically from serving hexes toward hungry judges",
+      "No floating rectangular HUD panels are spawned for brew potency evaluation"
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.servingHexes",
+        "state.world.judges",
+        "state.world.aromaWisps"
+      ],
+      "outputs": [
+        "state.world.aromaWisps"
+      ],
+      "events": [
+        "AROMA_ATTRACT_JUDGE"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

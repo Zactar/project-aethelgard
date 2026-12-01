@@ -1,426 +1,301 @@
 // Cohesive Milestone Plugin: v0.3.0
-// web_client/js/milestone_v0_3_0.js
-// Milestone v0.3.0: Titan Striders, Volumetric Orbital Searchlights, Fracturing Rooftops & CS-80 Synth DSP
+// Cohesive Milestone Plugin: v0.3.0 - Chado Tactics: Shoji Dynamics, Foam Wisps & Sacred Tsukubai
 window.StudioEngine.registerModule("Milestone_v0_3_0", {
   init: function(state, engine) {
-    const w = state.world;
-    w.time = w.time || 0;
-    w.striders = w.striders || [];
-    w.hazards = w.hazards || {};
-    w.hazards.strikes = w.hazards.strikes || [];
-    w.debris = w.debris || [];
-    w.chargeParticles = w.chargeParticles || [];
+    state.world = state.world || {};
+    state.world.particles = state.world.particles || [];
+    state.world.floatingTexts = state.world.floatingTexts || [];
+    state.world.aromaWisps = state.world.aromaWisps || [];
+    state.world.shojiScreens = state.world.shojiScreens || {};
+    state.world.fieldNodes = state.world.fieldNodes || [];
+    state.world.servingHexes = state.world.servingHexes || [];
+    state.world.hearthHex = state.world.hearthHex || { q: 0, r: 0 };
 
-    // Synthesizer DSP Graph Setup
-    if (!state.audio) {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AC();
-        const master = ctx.createGain();
-        master.gain.setValueAtTime(0.28, ctx.currentTime);
-        master.connect(ctx.destination);
+    const shojiEdges = [
+      { q1: 0, r1: -1, q2: 0, r2: 0 }, { q1: 1, r1: -1, q2: 0, r2: 0 },
+      { q1: 1, r1: 0, q2: 0, r2: 0 },   { q1: 0, r1: 1, q2: 0, r2: 0 },
+      { q1: -1, r1: 1, q2: 0, r2: 0 },  { q1: -1, r1: 0, q2: 0, r2: 0 },
+      { q1: -2, r1: 0, q2: -1, r2: 0 }, { q1: 2, r1: -1, q2: 1, r2: -1 }
+    ];
+    shojiEdges.forEach(e => {
+      const key = `${Math.min(e.q1, e.q2)},${Math.min(e.r1, e.r2)}_${Math.max(e.q1, e.q2)},${Math.max(e.r1, e.r2)}`;
+      state.world.shojiScreens[key] = { ...e, isOpen: false, slideProgress: 0 };
+    });
 
-        const padGain = ctx.createGain();
-        padGain.gain.setValueAtTime(0.14, ctx.currentTime);
-        padGain.connect(master);
+    state.world.fieldNodes = [
+      { q: -1, r: -1, type: "tsukubai", charges: 3, cooldown: 0 },
+      { q: 1, r: 1, type: "moss_lantern", charges: 2, cooldown: 0 }
+    ];
 
-        const bassGain = ctx.createGain();
-        bassGain.gain.setValueAtTime(0.18, ctx.currentTime);
-        bassGain.connect(master);
+    state.world.servingHexes = [
+      { q: 0, r: -2, potency: 2.2, tea: "MATCHA", seed: 1.1 },
+      { q: 2, r: -1, potency: 1.4, tea: "GYOKURO", seed: 3.4 },
+      { q: -2, r: 2, potency: 1.8, tea: "SENCHA", seed: 5.7 }
+    ];
 
-        const sfxGain = ctx.createGain();
-        sfxGain.gain.setValueAtTime(0.35, ctx.currentTime);
-        sfxGain.connect(master);
-
-        // Detuned Sawtooth/Triangle CS-80 Brass Pad (detuned +/- 7 cents)
-        const oscA = ctx.createOscillator();
-        const oscB = ctx.createOscillator();
-        oscA.type = "sawtooth";
-        oscB.type = "triangle";
-        oscA.frequency.setValueAtTime(110, ctx.currentTime); // A2
-        oscB.frequency.setValueAtTime(164.81, ctx.currentTime); // E3
-        oscA.detune.setValueAtTime(-7, ctx.currentTime);
-        oscB.detune.setValueAtTime(+7, ctx.currentTime);
-
-        const padFilter = ctx.createBiquadFilter();
-        padFilter.type = "lowpass";
-        padFilter.frequency.setValueAtTime(480, ctx.currentTime);
-        oscA.connect(padFilter);
-        oscB.connect(padFilter);
-        padFilter.connect(padGain);
-
-        oscA.start();
-        oscB.start();
-
-        state.audio = {
-          ctx, master, padGain, bassGain, sfxGain, padFilter,
-          lastFootstepPhase: 0,
-          bassTimer: 0,
-          synthReady: true
-        };
-      } catch (e) {
-        state.audio = { synthReady: false };
-      }
+    if (Array.isArray(state.world.grid)) {
+      state.world.grid.forEach(h => {
+        h.condition = h.condition || (h.type === "HEARTH" ? "scorched" : "normal");
+        h.steamBonus = 0;
+      });
     }
 
-    // Audio Event Hooks (Warm punchy impacts & crystal bursts)
-    engine.on("HAZARD_GLASS_SHATTERED", () => this.playGlassShatter(state));
-    engine.on("WINDOW_SHATTER", () => this.playGlassShatter(state));
-    engine.on("ORBITAL_LANCE_FIRED", (ev) => this.playOrbitalImpact(state, ev));
+    this.prevKeyAction = false;
+    this.prevTurn = state.stats ? state.stats.turn : 1;
+    this.audioCtx = null;
   },
 
-  playGlassShatter: function(state) {
-    const a = state.audio;
-    if (!a || !a.synthReady || a.ctx.state === "suspended") return;
-    const now = a.ctx.currentTime;
-    const bufSize = Math.floor(a.ctx.sampleRate * 0.35);
-    const noiseBuf = a.ctx.createBuffer(1, bufSize, a.ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-    const noise = a.ctx.createBufferSource();
-    noise.buffer = noiseBuf;
-
-    const hp = a.ctx.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.setValueAtTime(11000, now);
-    hp.frequency.exponentialRampToValueAtTime(800, now + 0.35);
-
-    const g = a.ctx.createGain();
-    g.gain.setValueAtTime(0.06, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-
-    noise.connect(hp);
-    hp.connect(g);
-    g.connect(a.sfxGain);
-    noise.start();
-  },
-
-  playOrbitalImpact: function(state, ev) {
-    const a = state.audio;
-    if (!a || !a.synthReady || a.ctx.state === "suspended") return;
-    const now = a.ctx.currentTime;
-    // Dual pitch-swept impact boom: 140Hz down to 32Hz
-    [140, 96].forEach(startFreq => {
-      const osc = a.ctx.createOscillator();
-      const g = a.ctx.createGain();
+  playTone: function(f, dur, gVal) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!this.audioCtx && AC) this.audioCtx = new AC();
+      if (!this.audioCtx) return;
+      const osc = this.audioCtx.createOscillator(), g = this.audioCtx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(startFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(32, now + 1.2);
-      g.gain.setValueAtTime(0.25, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-      osc.connect(g);
-      g.connect(a.sfxGain);
-      osc.start();
-      osc.stop(now + 1.2);
-    });
+      osc.frequency.setValueAtTime(f, this.audioCtx.currentTime);
+      g.gain.setValueAtTime(Math.min(0.06, gVal || 0.04), this.audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, this.audioCtx.currentTime + dur);
+      osc.connect(g); g.connect(this.audioCtx.destination);
+      osc.start(); osc.stop(this.audioCtx.currentTime + dur);
+    } catch (_) {}
+  },
+
+  axialToPx: function(q, r, s) {
+    const sz = s.world.hexSize || 34, ox = s.world.originX || 400, oy = s.world.originY || 310;
+    return { x: sz * Math.sqrt(3) * (q + r / 2) + ox, y: sz * 1.5 * r + oy };
   },
 
   update: function(dt, state, engine) {
-    if (state.paused || state.gameOver) return;
-
-    // Resume suspended audio on first interaction
-    if (state.audio && state.audio.ctx && state.audio.ctx.state === "suspended") {
-      state.audio.ctx.resume();
-    }
-
-    const p = state.player;
+    if (state.paused) return;
     const w = state.world;
-    w.time = (w.time || 0) + dt;
+    const squad = state.player ? state.player.squad : [];
+    const activeStudent = squad ? squad.find(s => s.id === state.player.selectedStudentId) || squad[0] : null;
 
-    // 1. Maintain Titan Striders patrolling background sky
-    if (!w.striders.length || w.striders[w.striders.length - 1].x < p.x + 900) {
-      const sx = (w.striders.length ? w.striders[w.striders.length - 1].x : p.x) + 700 + Math.random() * 300;
-      (w.striders || (w.striders = [])).push({
-        x: sx,
-        y: 80 + Math.random() * 60,
-        scale: 0.85 + Math.random() * 0.4,
-        coneAngle: Math.PI * 0.45,
-        targetLockTimer: 0,
-        isLocked: false,
-        cooldown: 1.5 + Math.random() * 2
-      });
-    }
-
-    // 2. Titan Strider Searchlight Kinematics & Target Lock
-    w.striders.forEach(s => {
-      s.cooldown = Math.max(0, s.cooldown - dt);
-      const dx = p.x - s.x;
-      const dy = p.y - s.y;
-      const desiredAngle = Math.atan2(dy, dx);
-      s.coneAngle += (desiredAngle - s.coneAngle) * Math.min(1, dt * 1.8);
-
-      const angleDiff = Math.abs(Math.atan2(Math.sin(desiredAngle - s.coneAngle), Math.cos(desiredAngle - s.coneAngle)));
-      const inCone = angleDiff < 0.18 && Math.hypot(dx, dy) < 780;
-
-      if (inCone && s.cooldown <= 0 && !s.isLocked) {
-        s.targetLockTimer += dt;
-        if (s.targetLockTimer >= 0.9) {
-          s.isLocked = true;
-          s.targetLockTimer = 0;
-          s.cooldown = 4.2;
-          const xTarget = p.x + Math.max(0, p.vx) * 0.75;
-          (w.hazards.strikes || (w.hazards.strikes = [])).push({
-            x: xTarget,
-            timer: 1.4,
-            maxTimer: 1.4,
-            strider: s
+    // Shoji Shove & Tsukubai Cleanse/Splash on Action Key Edge
+    const keyAction = !!(state.keys && state.keys.action);
+    if (keyAction && !this.prevKeyAction && activeStudent && activeStudent.ap > 0) {
+      let acted = false;
+      // 1. Check adjacent Tsukubai / Lantern Field Node
+      const node = w.fieldNodes.find(fn => Math.max(Math.abs(fn.q - activeStudent.q), Math.abs(fn.r - activeStudent.r), Math.abs(-fn.q - fn.r + activeStudent.q + activeStudent.r)) <= 1);
+      if (node && node.charges > 0 && node.cooldown <= 0) {
+        node.charges--;
+        node.cooldown = 2;
+        activeStudent.ap--;
+        activeStudent.debuffs = (activeStudent.debuffs || []).filter(d => d !== "soiled_apron" && d !== "burnt_whisk");
+        acted = true;
+        engine.emit("TSUKUBAI_SPLASHED", { q: node.q, r: node.r });
+        this.playTone(392.0, 0.35, 0.05); // Sol note water splash
+        w.cameraShake = Math.max(w.cameraShake || 0, 3);
+        (w.floatingTexts || (w.floatingTexts = [])).push({ t: "Tsukubai Cleansed!", x: activeStudent.x, y: activeStudent.y - 24, c: "#faf4e4", l: 1.2 });
+        if (Array.isArray(w.grid)) {
+          w.grid.forEach(h => {
+            if (Math.max(Math.abs(h.q - node.q), Math.abs(h.r - node.r), Math.abs(-h.q - h.r + node.q + node.r)) <= 1) {
+              h.condition = "tempered";
+              h.emberHeat = 0;
+            }
           });
         }
-      } else if (!s.isLocked) {
-        s.targetLockTimer = Math.max(0, s.targetLockTimer - dt * 0.6);
       }
-    });
 
-    // Clean up far-behind striders
-    w.striders = w.striders.filter(s => s.x > w.cameraX - 500);
+      // 2. If no node interacted, Shove nearest Shoji Screen
+      if (!acted) {
+        for (const k in w.shojiScreens) {
+          const s = w.shojiScreens[k];
+          const dist1 = Math.max(Math.abs(s.q1 - activeStudent.q), Math.abs(s.r1 - activeStudent.r));
+          const dist2 = Math.max(Math.abs(s.q2 - activeStudent.q), Math.abs(s.r2 - activeStudent.r));
+          if (dist1 <= 1 || dist2 <= 1) {
+            s.isOpen = !s.isOpen;
+            activeStudent.ap--;
+            acted = true;
+            engine.emit("SHOJI_TOGGLED", { key: k, isOpen: s.isOpen });
+            this.playTone(s.isOpen ? 261.6 : 196.0, 0.25, 0.06); // Wooden slide resonance
+            (w.floatingTexts || (w.floatingTexts = [])).push({ t: s.isOpen ? "Shoji Opened" : "Shoji Shut", x: activeStudent.x, y: activeStudent.y - 24, c: "#d8ce9e", l: 1.0 });
+            break;
+          }
+        }
+      }
+    }
+    this.prevKeyAction = keyAction;
 
-    // 3. Update Orbital Lance Telegraphs, Surface Fracturing & radial blast
-    for (let i = w.hazards.strikes.length - 1; i >= 0; i--) {
-      const strike = w.hazards.strikes[i];
-      strike.timer -= dt;
+    // Shoji physical slide interpolation
+    for (const k in w.shojiScreens) {
+      const s = w.shojiScreens[k];
+      const target = s.isOpen ? 1 : 0;
+      s.slideProgress += (target - s.slideProgress) * Math.min(1, dt * 9);
+    }
 
-      // Spawn rising floor charge particles
-      if (Math.random() < 0.7) {
-        (w.chargeParticles || (w.chargeParticles = [])).push({
-          x: strike.x + (Math.random() - 0.5) * 44,
-          y: p.y + (Math.random() * 20 - 10),
-          vy: -60 - Math.random() * 60,
-          life: 0.5,
-          maxLife: 0.5
+    // Turn change resolve: Wind Draft Shoji Blocking & Hearth Insulation
+    if (state.stats && state.stats.turn !== this.prevTurn) {
+      this.prevTurn = state.stats.turn;
+      w.fieldNodes.forEach(fn => { if (fn.cooldown > 0) fn.cooldown--; });
+
+      // Hearth enclosing insulation check
+      let enclosed = true;
+      const hq = w.hearthHex.q, hr = w.hearthHex.r;
+      for (const k in w.shojiScreens) {
+        const s = w.shojiScreens[k];
+        if ((s.q1 === hq && s.r1 === hr) || (s.q2 === hq && s.r2 === hr)) {
+          if (s.isOpen) { enclosed = false; break; }
+        }
+      }
+      if (Array.isArray(w.grid)) {
+        w.grid.forEach(h => {
+          const adj = Math.max(Math.abs(h.q - hq), Math.abs(h.r - hr), Math.abs(-h.q - h.r + hq + hr)) <= 1;
+          if (adj) {
+            h.steamBonus = enclosed ? 2 : 0;
+            if (enclosed) h.emberHeat = (h.emberHeat || 0) * 1.35;
+          }
+        });
+      }
+      if (squad) {
+        squad.forEach(st => {
+          const adj = Math.max(Math.abs(st.q - hq), Math.abs(st.r - hr), Math.abs(-st.q - st.r + hq + hr)) <= 1;
+          st.steepBonus = (adj && enclosed) ? 2 : 0;
         });
       }
 
-      if (strike.timer <= 0) {
-        strike.strider.isLocked = false;
-        engine.emit("ORBITAL_LANCE_FIRED", { x: strike.x, y: p.y });
-        w.cameraShake = Math.max(w.cameraShake || 0, 18);
-        w.timeScale = 0.38;
-
-        // Radial blast impulse & damage check
-        const distToLance = Math.abs(p.x - strike.x);
-        if (distToLance < 68) {
-          const sign = p.x < strike.x ? -1 : 1;
-          p.vx += sign * 180;
-          p.vy = -340;
-          p.grounded = false;
-          if (distToLance < 28) {
-            p.health = Math.max(0, (p.health || 1) - 1);
-            if (p.health <= 0) state.gameOver = true;
-          }
-        }
-
-        // Rooftop Fracturing: split intersecting platforms in state.world.platforms
-        if (w.platforms && w.platforms.length) {
-          const newPlatforms = [];
-          w.platforms.forEach(plat => {
-            const beamW = 56;
-            const leftPlat = plat.x;
-            const rightPlat = plat.x + plat.w;
-            const beamLeft = strike.x - beamW * 0.5;
-            const beamRight = strike.x + beamW * 0.5;
-
-            // Platform intersects orbital lance cut
-            if (beamRight > leftPlat && beamLeft < rightPlat && plat.w > 80) {
-              // Left fragment
-              if (beamLeft - leftPlat > 36) {
-                newPlatforms.push({ x: leftPlat, y: plat.y, w: beamLeft - leftPlat, h: plat.h });
-              }
-              // Right fragment
-              if (rightPlat - beamRight > 36) {
-                newPlatforms.push({ x: beamRight, y: plat.y, w: rightPlat - beamRight, h: plat.h });
-              }
-              // Falling debris chunks
-              for (let k = 0; k < 6; k++) {
-                (w.debris || (w.debris = [])).push({
-                  x: beamLeft + Math.random() * beamW,
-                  y: plat.y + Math.random() * 14,
-                  vx: (Math.random() - 0.5) * 160 + (p.vx * 0.2),
-                  vy: -80 - Math.random() * 120,
-                  size: 6 + Math.random() * 12,
-                  rot: Math.random() * Math.PI,
-                  vRot: (Math.random() - 0.5) * 8,
-                  life: 1.6
-                });
-              }
-            } else {
-              newPlatforms.push(plat);
+      // Wind draft raycast interruption by shut Shoji screens
+      if (Array.isArray(w.draftLanes)) {
+        w.draftLanes.forEach(lane => {
+          for (const k in w.shojiScreens) {
+            const s = w.shojiScreens[k];
+            if (!s.isOpen && (s.r1 === lane.row || s.r2 === lane.row)) {
+              lane.strength = Math.max(0, lane.strength * 0.3); // Attenuate draft penetration
             }
-          });
-          w.platforms = newPlatforms;
-        }
-
-        w.hazards.strikes.splice(i, 1);
+          }
+        });
       }
     }
 
-    // 4. Update falling debris & charge particles
-    w.debris.forEach(d => {
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.vy += 980 * dt;
-      d.rot += d.vRot * dt;
-      d.life -= dt;
-    });
-    w.debris = w.debris.filter(d => d.life > 0 && d.y < 700);
-
-    w.chargeParticles.forEach(cp => {
-      cp.y += cp.vy * dt;
-      cp.life -= dt;
-    });
-    w.chargeParticles = w.chargeParticles.filter(cp => cp.life > 0);
-
-    // 5. Audio DSP Continuous Velocity Modulation & Footsteps
-    const a = state.audio;
-    if (a && a.synthReady && a.ctx.state !== "suspended") {
-      const speedNorm = Math.min(1, Math.max(0, (p.vx - p.minSpeed) / (p.maxSpeed - p.minSpeed)));
-      a.padFilter.frequency.setTargetAtTime(320 + speedNorm * 540, a.ctx.currentTime, 0.08);
-
-      // Footstep concrete foley bursts on stride cycle switch
-      const strideFreq = 8 + speedNorm * 6;
-      const currentPhase = Math.sin(w.time * strideFreq);
-      if (p.grounded && a.lastFootstepPhase <= 0 && currentPhase > 0) {
-        const osc = a.ctx.createOscillator();
-        const g = a.ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(64, a.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(26, a.ctx.currentTime + 0.05);
-        g.gain.setValueAtTime(0.045, a.ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, a.ctx.currentTime + 0.05);
-        osc.connect(g);
-        g.connect(a.bassGain);
-        osc.start();
-        osc.stop(a.ctx.currentTime + 0.06);
+    // Diegetic Aroma Wisp physics toward judges
+    const judges = Array.isArray(w.grid) ? w.grid.filter(h => h.type === "JUDGE") : [];
+    w.servingHexes.forEach(sh => {
+      if (Math.random() < 0.28) {
+        const pos = this.axialToPx(sh.q, sh.r, state);
+        let targetJ = judges[0] || { q: 0, r: -3 };
+        let minD = 999;
+        judges.forEach(j => {
+          const d = Math.hypot(j.q - sh.q, j.r - sh.r);
+          if (d < minD) { minD = d; targetJ = j; }
+        });
+        const jPos = this.axialToPx(targetJ.q, targetJ.r, state);
+        const ang = Math.atan2(jPos.y - pos.y, jPos.x - pos.x);
+        (w.aromaWisps || (w.aromaWisps = [])).push({
+          x: pos.x + (Math.random() - 0.5) * 10,
+          y: pos.y + (Math.random() - 0.5) * 6,
+          vx: Math.cos(ang) * 0.45,
+          vy: -0.4 - sh.potency * 0.2,
+          life: 1.2,
+          maxLife: 1.2,
+          seed: sh.seed + (w.time || 0)
+        });
       }
-      a.lastFootstepPhase = currentPhase;
+    });
+
+    for (let i = w.aromaWisps.length - 1; i >= 0; i--) {
+      const aw = w.aromaWisps[i];
+      aw.life -= dt;
+      aw.y += aw.vy;
+      aw.x += aw.vx + Math.sin((w.time || 0) * 2 + aw.seed) * 0.5;
+      if (aw.life <= 0) w.aromaWisps.splice(i, 1);
     }
   },
 
-  render: function(ctx, state, engine) {
-    if (state.paused) return;
+  renderWorldFloor: function(ctx, state, engine) {
     const w = state.world;
-    const p = state.player;
+    if (!w) return;
+    const sz = w.hexSize || 34;
 
-    ctx.save();
-    // Context-Aware Camera Translate (Strictly within letterbox playfield)
-    const camShakeX = w.cameraShake ? (Math.random() - 0.5) * w.cameraShake : 0;
-    const camShakeY = w.cameraShake ? (Math.random() - 0.5) * w.cameraShake : 0;
-    ctx.translate(-w.cameraX + camShakeX, -w.cameraY + camShakeY);
-
-    // 1. Draw Background Titan Striders (Dark fantasy brutalist silhouettes)
-    w.striders.forEach(s => {
+    // Field Nodes: Tsukubai (Stone Basin) & Moss Lanterns
+    w.fieldNodes.forEach(fn => {
+      const p = this.axialToPx(fn.q, fn.r, state);
       ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.scale(s.scale, s.scale);
+      ctx.translate(p.x, p.y);
+      if (fn.type === "tsukubai") {
+        ctx.fillStyle = "#8c7a56";
+        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#4a7c82";
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#1e1b18"; ctx.lineWidth = 2; ctx.stroke();
+        // Bamboo Ladle representation
+        ctx.strokeStyle = "#d8ce9e"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-10, -7); ctx.lineTo(8, 7); ctx.stroke();
+      } else {
+        ctx.fillStyle = "#528c4e";
+        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e07a3d"; ctx.shadowColor = "#e07a3d"; ctx.shadowBlur = 6;
+        ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    });
 
-      // Titan Body Silhouette (Another World vector monolith style)
-      ctx.fillStyle = "#0c0818";
-      ctx.beginPath();
-      ctx.moveTo(-24, 0);
-      ctx.lineTo(24, 0);
-      ctx.lineTo(36, -34);
-      ctx.lineTo(12, -72);
-      ctx.lineTo(-12, -72);
-      ctx.lineTo(-36, -34);
-      ctx.closePath();
-      ctx.fill();
-
-      // Slender brutalist tripodal legs
-      ctx.strokeStyle = "#100c22";
-      ctx.lineWidth = 4;
-      [-16, 0, 16].forEach((lx, idx) => {
-        const jointY = 80 + Math.sin(w.time * 2 + idx) * 8;
+    // Diegetic Serving Hex Matcha Froth & Beziers
+    w.servingHexes.forEach(sh => {
+      const p = this.axialToPx(sh.q, sh.r, state);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      // Chawan Bowl rim & Matcha base
+      ctx.fillStyle = "#1e1b18";
+      ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#528c4e";
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#faf4e4"; ctx.lineWidth = 1.4; ctx.stroke();
+      // Foam Swirl quadratic arcs
+      const N = Math.floor(sh.potency * 6);
+      ctx.strokeStyle = "#faf4e4";
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < N; i++) {
+        const ang = (i / N) * Math.PI * 2 + ((w.time || 0) * 0.6);
+        const r1 = 3 + (i % 3) * 2.5;
+        const cx = Math.cos(ang) * r1, cy = Math.sin(ang) * r1;
         ctx.beginPath();
-        ctx.moveTo(lx, -10);
-        ctx.lineTo(lx * 1.8, jointY);
-        ctx.lineTo(lx * 2.4, jointY + 160);
+        ctx.moveTo(cx, cy);
+        ctx.quadraticCurveTo(cx * 1.5, cy * 1.5 - 2, cx * 0.7, cy * 0.7);
         ctx.stroke();
-      });
+      }
+      ctx.restore();
+    });
 
-      // Searchlight Emitter Eye
-      const eyeGlow = s.isLocked ? "#ff3366" : "#4df2ff";
-      ctx.fillStyle = eyeGlow;
-      ctx.beginPath();
-      ctx.arc(0, -20, 6, 0, Math.PI * 2);
-      ctx.fill();
+    // Dynamic Sliding Shoji Screens between Hex Edges
+    for (const k in w.shojiScreens) {
+      const s = w.shojiScreens[k];
+      const p1 = this.axialToPx(s.q1, s.r1, state);
+      const p2 = this.axialToPx(s.q2, s.r2, state);
+      const mx = (p1.x + p2.x) * 0.5, my = (p1.y + p2.y) * 0.5;
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const angle = Math.atan2(dy, dx) + Math.PI / 2;
+      const length = sz * 0.9;
+      const offset = s.slideProgress * (length * 0.75);
 
-      // Volumetric Searchlight Cone (Additive Radial Gradient Projection)
       ctx.save();
-      ctx.rotate(s.coneAngle);
-      const coneLen = 780;
-      const coneSpread = Math.tan(0.18) * coneLen;
-      const grad = ctx.createRadialGradient(0, 0, 10, coneLen * 0.7, 0, coneLen);
-      const pulseAlpha = 0.28 + 0.12 * Math.sin(w.time * 8);
-      const beamColor = s.isLocked ? `rgba(255, 60, 90, ${pulseAlpha * 1.4})` : `rgba(50, 220, 255, ${pulseAlpha})`;
-
-      grad.addColorStop(0, beamColor);
-      grad.addColorStop(0.85, s.isLocked ? "rgba(255, 30, 80, 0.08)" : "rgba(30, 180, 240, 0.06)");
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(coneLen, -coneSpread);
-      ctx.lineTo(coneLen, coneSpread);
-      ctx.closePath();
-      ctx.fill();
+      ctx.translate(mx, my);
+      ctx.rotate(angle);
+      // Shoji Track
+      ctx.fillStyle = "#6e4e37";
+      ctx.fillRect(-length / 2, -2.5, length, 5);
+      // Sliding Lattice Panel
+      ctx.fillStyle = "#faf4e4";
+      ctx.fillRect(-length / 2 + offset, -2, length * (1 - s.slideProgress * 0.7), 4);
+      ctx.strokeStyle = "#8c7a56"; ctx.lineWidth = 1;
+      ctx.strokeRect(-length / 2 + offset, -2, length * (1 - s.slideProgress * 0.7), 4);
       ctx.restore();
+    }
+  },
 
-      ctx.restore();
-    });
-
-    // 2. Render Floor-Planar Warning Lasers & Charge Telemetry in World Space
-    w.hazards.strikes.forEach(strike => {
-      const progress = 1 - (strike.timer / strike.maxTimer);
-      const lineWidth = Math.max(3, progress * 48);
-      const floorY = p.y + 14;
-
-      // Converging Floor-Planar Warning Target Line
-      ctx.save();
-      const isCritical = strike.timer < 0.2;
-      ctx.strokeStyle = isCritical ? "#E0FFFF" : "rgba(77, 242, 255, 0.9)";
-      ctx.lineWidth = isCritical ? lineWidth * 1.3 : lineWidth;
-      ctx.shadowColor = isCritical ? "#ffffff" : "#00f0ff";
-      ctx.shadowBlur = 18;
-
+  renderForeground: function(ctx, state, engine) {
+    const w = state.world;
+    if (!w || !w.aromaWisps) return;
+    // Rising Aroma Wisps Diegetic Rendering
+    ctx.save();
+    w.aromaWisps.forEach(aw => {
+      const alpha = Math.max(0, aw.life / aw.maxLife);
+      ctx.strokeStyle = `rgba(250, 244, 228, ${alpha * 0.6})`;
+      ctx.lineWidth = 2.2 * alpha;
       ctx.beginPath();
-      ctx.moveTo(strike.x - 40, floorY);
-      ctx.lineTo(strike.x + 40, floorY);
+      ctx.moveTo(aw.x, aw.y);
+      ctx.quadraticCurveTo(aw.x + Math.sin(aw.y * 0.08) * 6, aw.y - 7, aw.x, aw.y - 14);
       ctx.stroke();
-
-      // Vertical Target Guide Beams
-      ctx.strokeStyle = `rgba(255, 60, 90, ${0.3 + progress * 0.7})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(strike.x, floorY - 320);
-      ctx.lineTo(strike.x, floorY);
-      ctx.stroke();
-      ctx.restore();
     });
-
-    // Rising Charge Motes
-    w.chargeParticles.forEach(cp => {
-      ctx.fillStyle = "#E0FFFF";
-      const rad = (cp.life / cp.maxLife) * 2.5;
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, rad, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Fractured Rooftop Falling Debris Chunks
-    w.debris.forEach(d => {
-      ctx.save();
-      ctx.translate(d.x, d.y);
-      ctx.rotate(d.rot);
-      ctx.fillStyle = "#1e1432";
-      ctx.strokeStyle = "#4df2ff";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.rect(-d.size * 0.5, -d.size * 0.5, d.size, d.size);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    });
-
     ctx.restore();
   }
 });

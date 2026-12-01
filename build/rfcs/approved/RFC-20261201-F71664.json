@@ -1,0 +1,73 @@
+{
+  "rfc_id": "RFC-20261201-F71664",
+  "title": "Interactive Moss Lantern and Water Basin (Tsukubai) field nodes that students can cleanse at to clear spatial spills or splash across adjacent hexes to cool scorched tatami",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.3.0",
+  "milestone_target": "v0.3.0",
+  "milestone_tag": "v0.3.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Introduce interactive Moss Lantern and Tsukubai water basin nodes allowing students to cleanse status debuffs or splash adjacent hexes to douse scorched tatami.",
+  "technical_specification": "Initialize `state.world.fieldNodes` containing `{ q: number, r: number, type: 'tsukubai' | 'moss_lantern', charges: number, cooldown: number }`. When an active student enters or targets an adjacent Tsukubai node, provide a contextual cleanse or splash action costing 1 AP. Cleanse removes `soiled_apron` and `burnt_whisk` debuffs from the student. Splash fires `TSUKUBAI_SPLASHED`, setting adjacent hex tile states from `scorched` to `tempered` (`state.world.hexes[idx].condition = 'tempered'`) and neutralizing lingering ember hazards for 2 rounds.",
+  "acceptance_criteria": [
+    "Students adjacent to a Tsukubai node can interact to cleanse negative state ailments",
+    "Splashing consumes 1 charge and transitions scorched hexes to tempered state within radius 1",
+    "Moss Lantern nodes illuminate adjacent hexes to prevent Judge impatience triggers in dim corners"
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.activeHex",
+      "state.world.fieldNodes",
+      "state.pointer"
+    ],
+    "outputs": [
+      "state.world.hexes",
+      "state.world.fieldNodes",
+      "state.player.roster"
+    ],
+    "events": [
+      "TSUKUBAI_SPLASHED",
+      "LANTERN_ILLUMINATED",
+      "STUDENT_CLEANSED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Interactive Moss Lantern and Water Basin (Tsukubai) field nodes that students can cleanse at to clear spatial spills or splash across adjacent hexes to cool scorched tatami\n\nSummary:\nIntroduce interactive Moss Lantern and Tsukubai water basin nodes allowing students to cleanse status debuffs or splash adjacent hexes to douse scorched tatami.\n\nSpecification:\nInitialize `state.world.fieldNodes` containing `{ q: number, r: number, type: 'tsukubai' | 'moss_lantern', charges: number, cooldown: number }`. When an active student enters or targets an adjacent Tsukubai node, provide a contextual cleanse or splash action costing 1 AP. Cleanse removes `soiled_apron` and `burnt_whisk` debuffs from the student. Splash fires `TSUKUBAI_SPLASHED`, setting adjacent hex tile states from `scorched` to `tempered` (`state.world.hexes[idx].condition = 'tempered'`) and neutralizing lingering ember hazards for 2 rounds.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105153.0730977,
+  "payload_diff": {
+    "title": "Interactive Moss Lantern and Water Basin (Tsukubai) field nodes that students can cleanse at to clear spatial spills or splash across adjacent hexes to cool scorched tatami",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.3.0",
+    "milestone_tag": "v0.3.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Introduce interactive Moss Lantern and Tsukubai water basin nodes allowing students to cleanse status debuffs or splash adjacent hexes to douse scorched tatami.",
+    "technical_specification": "Initialize `state.world.fieldNodes` containing `{ q: number, r: number, type: 'tsukubai' | 'moss_lantern', charges: number, cooldown: number }`. When an active student enters or targets an adjacent Tsukubai node, provide a contextual cleanse or splash action costing 1 AP. Cleanse removes `soiled_apron` and `burnt_whisk` debuffs from the student. Splash fires `TSUKUBAI_SPLASHED`, setting adjacent hex tile states from `scorched` to `tempered` (`state.world.hexes[idx].condition = 'tempered'`) and neutralizing lingering ember hazards for 2 rounds.",
+    "acceptance_criteria": [
+      "Students adjacent to a Tsukubai node can interact to cleanse negative state ailments",
+      "Splashing consumes 1 charge and transitions scorched hexes to tempered state within radius 1",
+      "Moss Lantern nodes illuminate adjacent hexes to prevent Judge impatience triggers in dim corners"
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.activeHex",
+        "state.world.fieldNodes",
+        "state.pointer"
+      ],
+      "outputs": [
+        "state.world.hexes",
+        "state.world.fieldNodes",
+        "state.player.roster"
+      ],
+      "events": [
+        "TSUKUBAI_SPLASHED",
+        "LANTERN_ILLUMINATED",
+        "STUDENT_CLEANSED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "rfc_id": "RFC-20261201-6D5DE7",
+  "title": "Dynamic Sliding Shoji Screen hex borders that physically open and shut from student kinetic shoves, redirecting wind drafts and insulating sunken hearth steam",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.3.0",
+  "milestone_target": "v0.3.0",
+  "milestone_tag": "v0.3.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Implement reactive Shoji screen hex edges that toggle between open and shut upon student shove actions to alter wind draft vector paths and trap hearth steam.",
+  "technical_specification": "Store edge states on `state.world.shojiScreens` as `Record<string, { q1: number, r1: number, q2: number, r2: number, isOpen: boolean, slideProgress: number }>`. When an adjacent student triggers a shove action (costs 1 AP), toggle `isOpen` and emit `SHOJI_TOGGLED`. In the turn resolve step, compute wind draft vectors across tatami hexes: if a ray intersects an edge with `isOpen === false`, terminate draft propagation. For hexes adjacent to the sunken hearth (`state.world.hearthHex`), multiply accumulated steam heat by 1.35 when all enclosing Shoji edges are shut, adding `+2` Steep bonus to students inside.",
+  "acceptance_criteria": [
+    "Shoji screens toggle open/shut state without corrupting hex adjacency graphs",
+    "Wind draft vectors stop completely at shut Shoji screen borders",
+    "Enclosed hearth hexes register the +35% insulating steam bonus on turn end"
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.pointer",
+      "state.player.selectedStudentId",
+      "state.world.shojiScreens"
+    ],
+    "outputs": [
+      "state.world.shojiScreens",
+      "state.world.draftHexes",
+      "state.world.hearthSteamLevel"
+    ],
+    "events": [
+      "SHOJI_TOGGLED",
+      "DRAFT_BLOCKED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Dynamic Sliding Shoji Screen hex borders that physically open and shut from student kinetic shoves, redirecting wind drafts and insulating sunken hearth steam\n\nSummary:\nImplement reactive Shoji screen hex edges that toggle between open and shut upon student shove actions to alter wind draft vector paths and trap hearth steam.\n\nSpecification:\nStore edge states on `state.world.shojiScreens` as `Record<string, { q1: number, r1: number, q2: number, r2: number, isOpen: boolean, slideProgress: number }>`. When an adjacent student triggers a shove action (costs 1 AP), toggle `isOpen` and emit `SHOJI_TOGGLED`. In the turn resolve step, compute wind draft vectors across tatami hexes: if a ray intersects an edge with `isOpen === false`, terminate draft propagation. For hexes adjacent to the sunken hearth (`state.world.hearthHex`), multiply accumulated steam heat by 1.35 when all enclosing Shoji edges are shut, adding `+2` Steep bonus to students inside.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105153.0724852,
+  "payload_diff": {
+    "title": "Dynamic Sliding Shoji Screen hex borders that physically open and shut from student kinetic shoves, redirecting wind drafts and insulating sunken hearth steam",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.3.0",
+    "milestone_tag": "v0.3.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Implement reactive Shoji screen hex edges that toggle between open and shut upon student shove actions to alter wind draft vector paths and trap hearth steam.",
+    "technical_specification": "Store edge states on `state.world.shojiScreens` as `Record<string, { q1: number, r1: number, q2: number, r2: number, isOpen: boolean, slideProgress: number }>`. When an adjacent student triggers a shove action (costs 1 AP), toggle `isOpen` and emit `SHOJI_TOGGLED`. In the turn resolve step, compute wind draft vectors across tatami hexes: if a ray intersects an edge with `isOpen === false`, terminate draft propagation. For hexes adjacent to the sunken hearth (`state.world.hearthHex`), multiply accumulated steam heat by 1.35 when all enclosing Shoji edges are shut, adding `+2` Steep bonus to students inside.",
+    "acceptance_criteria": [
+      "Shoji screens toggle open/shut state without corrupting hex adjacency graphs",
+      "Wind draft vectors stop completely at shut Shoji screen borders",
+      "Enclosed hearth hexes register the +35% insulating steam bonus on turn end"
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.pointer",
+        "state.player.selectedStudentId",
+        "state.world.shojiScreens"
+      ],
+      "outputs": [
+        "state.world.shojiScreens",
+        "state.world.draftHexes",
+        "state.world.hearthSteamLevel"
+      ],
+      "events": [
+        "SHOJI_TOGGLED",
+        "DRAFT_BLOCKED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}
