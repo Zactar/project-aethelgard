@@ -1,234 +1,316 @@
 // Cohesive Milestone Plugin: v0.4.0
+// Cohesive Milestone Plugin: v0.4.0 - Chado Tactics: Bamboo Intrusion, Ceramic Glaze Auras & Garden Breeze
 window.StudioEngine.registerModule("Milestone_v0_4_0", {
   init: function(state, engine) {
-    const p = state.player;
-    const w = state.world;
-    w.grappleNodes = w.grappleNodes || [];
-    w.shockwaves = w.shockwaves || [];
-    w.rifts = w.rifts || [];
-    w.activeBiome = w.activeBiome || 'CITADEL';
-    w.palette = w.palette || { sky1: '#0A1118', sky2: '#162838', accent: '#3A6073', light: '#00E5FF' };
-    w.lastRiftDist = w.lastRiftDist || 0;
-    p.isGrappling = false;
-    p.grappleAnchor = null;
-    p.grappleAngle = 0;
-    p.grappleAngularVel = 0;
-    p.grappleLength = 0;
-    p.afterimages = [];
-    this.biomes = ['CITADEL', 'BADLANDS', 'REACTOR'];
-    this.biomePalettes = {
-      CITADEL: { sky1: '#0A1118', sky2: '#1a2e3b', accent: '#3A6073', light: '#00E5FF' },
-      BADLANDS: { sky1: '#1A0808', sky2: '#381010', accent: '#A83232', light: '#FF5E36' },
-      REACTOR: { sky1: '#050811', sky2: '#0B162C', accent: '#005577', light: '#00E5FF' }
-    };
+    state.world = state.world || {};
+    state.world.particles = state.world.particles || [];
+    state.world.floatingTexts = state.world.floatingTexts || [];
+    state.world.bambooScreens = state.world.bambooScreens || [
+      { id: 101, q: 0, r: -1, hp: 1, toppled: false },
+      { id: 102, q: -1, r: 2, hp: 1, toppled: false },
+      { id: 103, q: 2, r: 0, hp: 1, toppled: false }
+    ];
+    state.world.breezeVectors = state.world.breezeVectors || [
+      { q: -2, r: 0, dq: 1, dr: 0, lifetime: 8, strength: 1.2 },
+      { q: -1, r: -1, dq: 1, dr: 0, lifetime: 8, strength: 1.2 },
+      { q: 0, r: -2, dq: 0, dr: 1, lifetime: 6, strength: 1.0 }
+    ];
+    state.world.wagashiPlatters = state.world.wagashiPlatters || [
+      { id: 1, q: -2, r: 0, type: "sakura_mochi", aroma: 3 }
+    ];
+    state.stats = state.stats || {};
+    state.stats.wa = state.stats.wa || 20;
 
-    engine.on("PORTAL_ENTER", (data) => {
-      (w.shockwaves || (w.shockwaves = [])).push({ x: data.x, y: data.y, radius: 10, maxRadius: 480, alpha: 1.0 });
-      w.cameraShake = Math.max(w.cameraShake || 0, 18);
-    });
+    if (state.player && Array.isArray(state.player.squad)) {
+      state.player.squad.forEach((stu, idx) => {
+        if (stu.steepHeat === undefined) {
+          stu.steepHeat = idx === 0 ? 0.85 : idx === 1 ? 0.55 : 0.25;
+        }
+        stu.prevQ = stu.q;
+        stu.prevR = stu.r;
+      });
+    }
+
+    this.prevKeyAction = false;
+    this.prevTurn = state.stats.turn || 1;
+    this.audioCtx = null;
+  },
+
+  axialToPixel: function(q, r, s) {
+    const sz = s.world.hexSize || 34;
+    const ox = s.world.originX || 400;
+    const oy = s.world.originY || 310;
+    return { x: sz * Math.sqrt(3) * (q + r / 2) + ox, y: sz * 1.5 * r + oy };
+  },
+
+  playHarmonic: function(f, dur, gVal) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!this.audioCtx && AC) this.audioCtx = new AC();
+      if (!this.audioCtx) return;
+      const osc = this.audioCtx.createOscillator(), g = this.audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, this.audioCtx.currentTime);
+      g.gain.setValueAtTime(Math.min(0.06, gVal || 0.04), this.audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, this.audioCtx.currentTime + dur);
+      osc.connect(g); g.connect(this.audioCtx.destination);
+      osc.start(); osc.stop(this.audioCtx.currentTime + dur);
+    } catch (_) {}
   },
 
   update: function(dt, state, engine) {
     if (state.paused) return;
-    const p = state.player;
     const w = state.world;
-    const curDist = w.distanceMeters || Math.floor((p.x - 160) / 10);
-    const isAirborne = !p.grounded;
-    const jumpHeld = !!(state.keys && (state.keys.jump || state.keys.up)) || (state.pointer && state.pointer.down) || p.JumpHeld;
+    w.time = (w.time || 0) + dt;
 
-    // 1. Dynamic Spawning of Grapple Nodes across chasms
-    if (w.platforms && w.platforms.length > 0) {
-      for (let i = 0; i < w.platforms.length - 1; i++) {
-        const p1 = w.platforms[i];
-        const p2 = w.platforms[i + 1];
-        const gap = p2.x - (p1.x + p1.w);
-        const nodeX = p1.x + p1.w + gap * 0.5;
-        if (gap > 130 && !w.grappleNodes.some(n => Math.abs(n.x - nodeX) < 60)) {
-          (w.grappleNodes || (w.grappleNodes = [])).push({ x: nodeX, y: Math.min(p1.y, p2.y) - 130, active: true });
+    // Turn upkeep: Garden Breeze movement for platters & decay
+    if (state.stats && state.stats.turn !== this.prevTurn) {
+      this.prevTurn = state.stats.turn;
+      w.breezeVectors.forEach(bv => {
+        (w.wagashiPlatters || []).forEach(platter => {
+          if (platter.q === bv.q && platter.r === bv.r) {
+            platter.q += bv.dq;
+            platter.r += bv.dr;
+            (w.floatingTexts || (w.floatingTexts = [])).push({ x: platter.q, y: platter.r, t: "🍃 Gust Slide", c: "#f0a3b5", l: 1.0 });
+          }
+        });
+        bv.lifetime = Math.max(0, bv.lifetime - 1);
+      });
+      w.breezeVectors = w.breezeVectors.filter(b => b.lifetime > 0);
+    }
+
+    // Squad breeze acceleration: Entering aligned breeze refunds 1 AP
+    const squad = (state.player && state.player.squad) || [];
+    squad.forEach(stu => {
+      if (stu.prevQ !== undefined && (stu.prevQ !== stu.q || stu.prevR !== stu.r)) {
+        const dq = stu.q - stu.prevQ, dr = stu.r - stu.prevR;
+        const bMatch = (w.breezeVectors || []).find(b => b.q === stu.q && b.r === stu.r && b.dq === dq && b.dr === dr);
+        if (bMatch && stu.ap < stu.maxAp) {
+          stu.ap = Math.min(stu.maxAp, stu.ap + 1);
+          (w.floatingTexts || (w.floatingTexts = [])).push({ x: stu.x, y: stu.y - 18, t: "🌸 Wind Glide +1 AP", c: "#528c4e", l: 0.9 });
+          this.playHarmonic(659.25, 0.28, 0.04);
+        }
+        stu.prevQ = stu.q;
+        stu.prevR = stu.r;
+      }
+    });
+
+    // Chashaku whisk topple on bamboo screens (SPACE / ENTER / Action key)
+    const actPressed = !!(state.keys && (state.keys.action || state.keys.jump));
+    if (actPressed && !this.prevKeyAction && squad.length > 0) {
+      const activeStu = squad[state.player.selectedStudentId || 0] || squad[0];
+      if (activeStu && activeStu.ap >= 1) {
+        const targetScreen = (w.bambooScreens || []).find(bs => {
+          if (bs.toppled) return false;
+          const dist = (Math.abs(activeStu.q - bs.q) + Math.abs(activeStu.q + activeStu.r - (bs.q + bs.r)) + Math.abs(activeStu.r - bs.r)) / 2;
+          return dist <= 1;
+        });
+
+        if (targetScreen) {
+          activeStu.ap -= 1;
+          targetScreen.toppled = true;
+          state.stats.wa = (state.stats.wa || 0) + 5;
+          w.cameraShake = Math.min(1.0, (w.cameraShake || 0) + 0.15);
+          const p = this.axialToPixel(targetScreen.q, targetScreen.r, state);
+          for (let i = 0; i < 12; i++) {
+            const ang = Math.random() * Math.PI * 2, spd = 40 + Math.random() * 80;
+            (w.particles || (w.particles = [])).push({
+              x: p.x, y: p.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 20,
+              c: i % 2 === 0 ? "#8c7a56" : "#c7bc8a", l: 0.75
+            });
+          }
+          (w.floatingTexts || (w.floatingTexts = [])).push({ x: p.x, y: p.y - 12, t: "🎋 Tatami Bridge (+5 Wa)", c: "#e07a3d", l: 1.1 });
+          this.playHarmonic(146.83, 0.35, 0.05); // Warm sub-bass thud
         }
       }
     }
-    w.grappleNodes = w.grappleNodes.filter(n => n.x > w.cameraX - 100);
+    this.prevKeyAction = actPressed;
 
-    // 2. Overhead Hardlight Grapple Mechanic
-    if (isAirborne && jumpHeld) {
-      if (!p.isGrappling) {
-        let nearest = null, minDist = 180;
-        for (let i = 0; i < w.grappleNodes.length; i++) {
-          const n = w.grappleNodes[i];
-          const dist = Math.hypot(p.x - n.x, p.y - n.y);
-          if (dist <= minDist) { minDist = dist; nearest = n; }
-        }
-        if (nearest) {
-          p.isGrappling = true;
-          p.grappleAnchor = nearest;
-          p.grappleLength = minDist;
-          p.grappleAngle = Math.atan2(p.x - nearest.x, p.y - nearest.y);
-          const tangentialSpeed = (p.vx * Math.cos(p.grappleAngle) - p.vy * Math.sin(p.grappleAngle));
-          p.grappleAngularVel = tangentialSpeed / Math.max(minDist, 40);
-        }
-      }
-    } else if (p.isGrappling && !jumpHeld) {
-      p.isGrappling = false;
-      const speed = p.grappleAngularVel * p.grappleLength;
-      p.vx = Math.max(speed * Math.cos(p.grappleAngle), p.minSpeed || 240);
-      p.vy = -speed * Math.sin(p.grappleAngle);
-      p.grappleAnchor = null;
-    }
-
-    if (p.isGrappling && p.grappleAnchor) {
-      const g = 1100;
-      const alpha = (-g / p.grappleLength) * Math.sin(p.grappleAngle);
-      p.grappleAngularVel += alpha * dt;
-      p.grappleAngularVel = Math.max(-6.5, Math.min(6.5, p.grappleAngularVel));
-      p.grappleAngle += p.grappleAngularVel * dt;
-      p.x = p.grappleAnchor.x + p.grappleLength * Math.sin(p.grappleAngle);
-      p.y = p.grappleAnchor.y + p.grappleLength * Math.cos(p.grappleAngle);
-      p.vx = p.grappleAngularVel * p.grappleLength * Math.cos(p.grappleAngle);
-      p.vy = -p.grappleAngularVel * p.grappleLength * Math.sin(p.grappleAngle);
-      p.pose = 'LEAP';
-    }
-
-    // 3. Trailing Afterimages
-    const speedMagnitude = Math.hypot(p.vx, p.vy);
-    if ((p.isGrappling || speedMagnitude > 480) && (state.tick % 2 === 0)) {
-      (p.afterimages || (p.afterimages = [])).push({ x: p.x, y: p.y, pose: p.pose, phase: p.animPhase || 0, alpha: 0.65 });
-    }
-    for (let i = p.afterimages.length - 1; i >= 0; i--) {
-      p.afterimages[i].alpha -= 0.08;
-      if (p.afterimages[i].alpha <= 0) p.afterimages.splice(i, 1);
-    }
-
-    // 4. Shimmering Vertical Portal Rifts (Every 400m)
-    if (curDist - w.lastRiftDist >= 400 && !w.rifts.some(r => r.x > p.x)) {
-      const nextBiomeIdx = (this.biomes.indexOf(w.activeBiome) + 1) % this.biomes.length;
-      (w.rifts || (w.rifts = [])).push({ x: p.x + 650, y: 160, h: 220, targetBiome: this.biomes[nextBiomeIdx], passed: false });
-      w.lastRiftDist = curDist;
-    }
-    for (let i = 0; i < w.rifts.length; i++) {
-      const rift = w.rifts[i];
-      if (!rift.passed && Math.abs(p.x - rift.x) < 28 && p.y >= rift.y - 20 && p.y <= rift.y + rift.h + 20) {
-        rift.passed = true;
-        w.activeBiome = rift.targetBiome;
-        w.palette = this.biomePalettes[w.activeBiome];
-        engine.emit("PORTAL_ENTER", { x: rift.x, y: p.y, biome: rift.targetBiome });
-      }
-    }
-    w.rifts = w.rifts.filter(r => r.x > w.cameraX - 120);
-
-    // 5. Dimensional Shockwaves
-    for (let i = w.shockwaves.length - 1; i >= 0; i--) {
-      const sw = w.shockwaves[i];
-      sw.radius += (sw.maxRadius - sw.radius) * 7.5 * dt;
-      sw.alpha -= 1.4 * dt;
-      if (sw.alpha <= 0 || sw.radius >= sw.maxRadius - 5) w.shockwaves.splice(i, 1);
+    // Ambient blossom petal drift along breeze vectors
+    if (Math.random() < 0.22 && (w.breezeVectors || []).length > 0) {
+      const bv = w.breezeVectors[Math.floor(Math.random() * w.breezeVectors.length)];
+      const bp = this.axialToPixel(bv.q, bv.r, state);
+      (w.particles || (w.particles = [])).push({
+        x: bp.x + (Math.random() - 0.5) * 24, y: bp.y + (Math.random() - 0.5) * 24,
+        vx: bv.dq * 45 + (Math.random() - 0.5) * 12, vy: bv.dr * 45 - 10 + Math.random() * 8,
+        c: "#f0a3b5", l: 0.95, alpha: 0.85
+      });
     }
   },
 
-  render: function(ctx, state, engine) {
-    const p = state.player;
+  renderWorldFloor: function(ctx, state, engine) {
     const w = state.world;
-    const camX = w.cameraX || 0;
-    const camY = w.cameraY || 0;
+    if (!w) return;
 
-    ctx.save();
-    ctx.translate(-camX, -camY);
-
-    // Grapple Nodes and Hardlight Energy Tether
-    for (let i = 0; i < w.grappleNodes.length; i++) {
-      const node = w.grappleNodes[i];
+    // Render Garden Breeze pathways on hex floor
+    (w.breezeVectors || []).forEach(bv => {
+      const p = this.axialToPixel(bv.q, bv.r, state);
       ctx.save();
+      ctx.translate(p.x, p.y);
+      const angle = Math.atan2(bv.dr * 1.5, bv.dq * Math.sqrt(3));
+      ctx.rotate(angle);
+      ctx.strokeStyle = "rgba(240, 163, 181, 0.45)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
-      ctx.arc(node.x, node.y, 8, 0, Math.PI * 2);
-      ctx.fillStyle = w.palette ? w.palette.light : "#00E5FF";
-      ctx.shadowColor = ctx.fillStyle;
-      ctx.shadowBlur = 12;
+      ctx.moveTo(-16, 0);
+      ctx.lineTo(16, 0);
+      ctx.stroke();
+      ctx.fillStyle = "#f0a3b5";
+      ctx.beginPath();
+      ctx.moveTo(18, 0);
+      ctx.lineTo(12, -4);
+      ctx.lineTo(12, 4);
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 2;
-      ctx.stroke();
       ctx.restore();
-    }
-    if (p.isGrappling && p.grappleAnchor) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(p.grappleAnchor.x, p.grappleAnchor.y);
-      ctx.lineTo(p.x, p.y - 14);
-      ctx.strokeStyle = w.palette ? w.palette.light : "#00E5FF";
-      ctx.lineWidth = 3;
-      ctx.shadowColor = ctx.strokeStyle;
-      ctx.shadowBlur = 14;
-      ctx.stroke();
-      ctx.restore();
-    }
+    });
 
-    // Portal Rifts
-    for (let i = 0; i < w.rifts.length; i++) {
-      const r = w.rifts[i];
-      ctx.save();
-      ctx.shadowColor = "#FFFFFF";
-      ctx.shadowBlur = 18;
-      const grad = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-      grad.addColorStop(0, "rgba(255,255,255,0)");
-      grad.addColorStop(0.5, r.targetBiome === 'BADLANDS' ? "#FF5E36" : (r.targetBiome === 'REACTOR' ? "#00E5FF" : "#89D8FF"));
-      grad.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(r.x - 7, r.y, 14, r.h);
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 2;
+    // Render Wagashi platters
+    (w.wagashiPlatters || []).forEach(wp => {
+      const p = this.axialToPixel(wp.q, wp.r, state);
+      ctx.fillStyle = "#8c7a56";
       ctx.beginPath();
-      ctx.moveTo(r.x, r.y);
-      ctx.lineTo(r.x, r.y + r.h);
-      ctx.stroke();
-      ctx.restore();
-    }
+      ctx.arc(p.x, p.y + 4, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#faf4e4";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + 2, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f0a3b5";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
 
-    // Trailing Cyan Afterimages
-    if (p.afterimages && p.afterimages.length > 0 && engine.Assets && engine.Assets.drawArticulatedRunner) {
+    // Render Bamboo Screens (Standing upright or toppled bridge)
+    (w.bambooScreens || []).forEach(bs => {
+      const p = this.axialToPixel(bs.q, bs.r, state);
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < p.afterimages.length; i++) {
-        const gh = p.afterimages[i];
-        ctx.globalAlpha = Math.max(0, gh.alpha);
-        engine.Assets.drawArticulatedRunner(ctx, gh.x, gh.y, gh.pose, gh.phase, p.vx, p.vy, { rimColor: w.palette ? w.palette.light : "#00E5FF" });
+      if (bs.toppled) {
+        // Flat woven bamboo bridge
+        ctx.fillStyle = "rgba(140, 122, 86, 0.85)";
+        ctx.strokeStyle = "#1e1b18";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.rect(p.x - 18, p.y - 10, 36, 20);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#c7bc8a";
+        for (let lx = -14; lx <= 14; lx += 6) {
+          ctx.beginPath();
+          ctx.moveTo(p.x + lx, p.y - 10);
+          ctx.lineTo(p.x + lx, p.y + 10);
+          ctx.stroke();
+        }
+      } else {
+        // Standing bamboo screen barrier
+        ctx.fillStyle = "#8c7a56";
+        ctx.strokeStyle = "#1e1b18";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.rect(p.x - 14, p.y - 24, 28, 26);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#528c4e";
+        ctx.lineWidth = 2;
+        for (let bx = -10; bx <= 10; bx += 5) {
+          ctx.beginPath();
+          ctx.moveTo(p.x + bx, p.y - 24);
+          ctx.lineTo(p.x + bx, p.y + 2);
+          ctx.stroke();
+        }
+        // Small warning glyph
+        ctx.fillStyle = "#c84b31";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 11, 2.5, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
-    }
+    });
+  },
 
-    // Reactor Sector Ground Reflections
-    if (w.activeBiome === 'REACTOR' && p.grounded && engine.Assets && engine.Assets.drawArticulatedRunner) {
+  renderEntities: function(ctx, state, engine) {
+    const squad = (state.player && state.player.squad) || [];
+    const t = (state.world && state.world.time) || 0;
+
+    squad.forEach((stu, idx) => {
+      const p = { x: stu.x, y: stu.y };
+      const heat = stu.steepHeat !== undefined ? stu.steepHeat : 0.6;
       ctx.save();
-      ctx.globalAlpha = 0.22;
-      ctx.transform(1, 0, 0.15, -1, 0, p.y * 2);
-      engine.Assets.drawArticulatedRunner(ctx, p.x, p.y, p.pose, p.animPhase, p.vx, p.vy, { rimColor: "#00E5FF" });
+
+      // Diegetic Glaze Rings: Frosty Grey (<0.3), Kintsugi Crackle (0.4-0.7), Rising Steam (>0.7)
+      if (heat < 0.3) {
+        ctx.strokeStyle = "#c7bc8a";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + 14, 11, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (heat > 0.7) {
+        // High steep: Upward sine-modulated steam splines using Asset helper or procedural arcs
+        const steamPts = [];
+        for (let sy = 0; sy <= 20; sy += 4) {
+          const sx = p.x + Math.sin(t * 3.5 + sy * 0.4 + idx) * 4.5;
+          steamPts.push({ x: sx, y: p.y - 12 - sy });
+        }
+        ctx.strokeStyle = "rgba(250, 244, 228, 0.75)";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        steamPts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+        ctx.stroke();
+
+        ctx.strokeStyle = "#e07a3d";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + 14, 11, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // Optimal steep: Golden Kintsugi crackle seams radiating along rim
+        ctx.strokeStyle = "#e07a3d";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + 14, 11, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#c84b31";
+        ctx.lineWidth = 1.3;
+        for (let k = 0; k < 3; k++) {
+          const ang = (k * Math.PI * 2) / 3 + t * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(p.x + Math.cos(ang) * 6, p.y + 14 + Math.sin(ang) * 6);
+          ctx.lineTo(p.x + Math.cos(ang + 0.3) * 11, p.y + 14 + Math.sin(ang + 0.3) * 11);
+          ctx.stroke();
+        }
+      }
+
+      // Concentric Hex Selection Ring if active
+      if (idx === (state.player.selectedStudentId || 0)) {
+        ctx.strokeStyle = "#528c4e";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let a = 0; a < 6; a++) {
+          const hAngle = (Math.PI / 3) * a;
+          const hx = p.x + 22 * Math.cos(hAngle);
+          const hy = p.y + 22 * Math.sin(hAngle);
+          if (a === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
       ctx.restore();
-    }
+    });
+  },
 
-    // Dimensional Shockwaves
-    for (let i = 0; i < w.shockwaves.length; i++) {
-      const sw = w.shockwaves[i];
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, sw.alpha)})`;
-      ctx.lineWidth = 6;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.restore();
-
-    // Top-Right Dock Sub-Ribbon (Reserved x: 580..788, y: 46..106)
-    ctx.save();
+  renderHUD: function(ctx, state, engine) {
+    // Single consolidated top status ribbon clamped strictly inside x: 0..792
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = w.palette ? w.palette.light : "#00E5FF";
-    ctx.font = "bold 11px monospace";
-    ctx.fillText("BIOME // " + (w.activeBiome || 'CITADEL'), 784, 60);
-    ctx.fillStyle = "rgba(255,255,255,0.7)";
-    ctx.font = "10px monospace";
-    const nextRiftIn = Math.max(0, 400 - ((w.distanceMeters || Math.floor((p.x - 160) / 10)) - (w.lastRiftDist || 0)));
-    ctx.fillText("NEXT RIFT: " + nextRiftIn + "m", 784, 76);
-    ctx.restore();
+    ctx.textAlign = "right";
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillStyle = "#faf4e4";
+    const wa = state.stats ? state.stats.wa || 20 : 20;
+    const screensLeft = ((state.world && state.world.bambooScreens) || []).filter(s => !s.toppled).length;
+    // Render status without overflowing right frame (anchored at x=788)
+    ctx.fillText(`Wa: ${Math.floor(wa)} | Screens: ${screensLeft} | [SPACE] Topple`, 788, 23);
   }
 });

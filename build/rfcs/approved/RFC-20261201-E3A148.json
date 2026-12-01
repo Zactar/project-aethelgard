@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261201-E3A148",
+  "title": "Diegetic Steam-Aura brewing cues and glowing ceramic crackle particle effects on student tea bowls indicating steeping temperatures, completely replacing floating status labels with visual pottery glazes",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.4.0",
+  "milestone_target": "v0.4.0",
+  "milestone_tag": "v0.4.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Replace floating temperature texts with diegetic steam whisps and kintsugi-styled ceramic glaze crackle shaders rendered directly on student tea bowl sprites.",
+  "technical_specification": "Each student in `state.player.squad` holds `steepHeat` (0.0 to 1.0). In hex render pass, anchor bowl at hex center `(hx, hy)`. If `steepHeat > 0.7`, spawn upward sine-modulated steam splines using `engine.Assets.drawChahiPolygon` with alpha `0.3 + 0.2 * sin(time * 3 + q)` using `#faf4e4`. If `steepHeat < 0.3` (lukewarm), render frosty grey glaze `#c7bc8a`. Between 0.4 and 0.7 (optimal steep), draw golden kintsugi crackle seams (`#e07a3d` / golden lacquer `#c84b31`) radiating from bowl rim using 3 procedural spline arcs with line width 1.2px. Clamp top ribbon HUD elements inside `x: 0..792` to avoid right-edge clipping.",
+  "acceptance_criteria": [
+    "Optimal steeping state is visually obvious via golden kintsugi crackle lines without text HUDs.",
+    "Overheated tea emits rising steam plumes; top ribbon telemetry never renders beyond x=800."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.squad[i].steepHeat",
+      "state.world.time",
+      "state.world.hexes"
+    ],
+    "outputs": [
+      "state.world.particles",
+      "state.player.squad[i].glazeState"
+    ],
+    "events": [
+      "STEEP_TEMPERATURE_CHANGED",
+      "KINTSUGI_AURA_ACTIVATED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Diegetic Steam-Aura brewing cues and glowing ceramic crackle particle effects on student tea bowls indicating steeping temperatures, completely replacing floating status labels with visual pottery glazes\n\nSummary:\nReplace floating temperature texts with diegetic steam whisps and kintsugi-styled ceramic glaze crackle shaders rendered directly on student tea bowl sprites.\n\nSpecification:\nEach student in `state.player.squad` holds `steepHeat` (0.0 to 1.0). In hex render pass, anchor bowl at hex center `(hx, hy)`. If `steepHeat > 0.7`, spawn upward sine-modulated steam splines using `engine.Assets.drawChahiPolygon` with alpha `0.3 + 0.2 * sin(time * 3 + q)` using `#faf4e4`. If `steepHeat < 0.3` (lukewarm), render frosty grey glaze `#c7bc8a`. Between 0.4 and 0.7 (optimal steep), draw golden kintsugi crackle seams (`#e07a3d` / golden lacquer `#c84b31`) radiating from bowl rim using 3 procedural spline arcs with line width 1.2px. Clamp top ribbon HUD elements inside `x: 0..792` to avoid right-edge clipping.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105771.4205985,
+  "payload_diff": {
+    "title": "Diegetic Steam-Aura brewing cues and glowing ceramic crackle particle effects on student tea bowls indicating steeping temperatures, completely replacing floating status labels with visual pottery glazes",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.4.0",
+    "milestone_tag": "v0.4.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Replace floating temperature texts with diegetic steam whisps and kintsugi-styled ceramic glaze crackle shaders rendered directly on student tea bowl sprites.",
+    "technical_specification": "Each student in `state.player.squad` holds `steepHeat` (0.0 to 1.0). In hex render pass, anchor bowl at hex center `(hx, hy)`. If `steepHeat > 0.7`, spawn upward sine-modulated steam splines using `engine.Assets.drawChahiPolygon` with alpha `0.3 + 0.2 * sin(time * 3 + q)` using `#faf4e4`. If `steepHeat < 0.3` (lukewarm), render frosty grey glaze `#c7bc8a`. Between 0.4 and 0.7 (optimal steep), draw golden kintsugi crackle seams (`#e07a3d` / golden lacquer `#c84b31`) radiating from bowl rim using 3 procedural spline arcs with line width 1.2px. Clamp top ribbon HUD elements inside `x: 0..792` to avoid right-edge clipping.",
+    "acceptance_criteria": [
+      "Optimal steeping state is visually obvious via golden kintsugi crackle lines without text HUDs.",
+      "Overheated tea emits rising steam plumes; top ribbon telemetry never renders beyond x=800."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.squad[i].steepHeat",
+        "state.world.time",
+        "state.world.hexes"
+      ],
+      "outputs": [
+        "state.world.particles",
+        "state.player.squad[i].glazeState"
+      ],
+      "events": [
+        "STEEP_TEMPERATURE_CHANGED",
+        "KINTSUGI_AURA_ACTIVATED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

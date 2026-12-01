@@ -1,0 +1,71 @@
+{
+  "rfc_id": "RFC-20261201-A1C85E",
+  "title": "Rival Spectator Intrusion hazards where rival scouts place bamboo screens to obstruct sightlines, requiring players to perform sweeping Chashaku whisks to topple screens and turn them into temporary tatami bridges",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.4.0",
+  "milestone_target": "v0.4.0",
+  "milestone_tag": "v0.4.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Introduce rival bamboo screens that block hex paths and judge sightlines, convertible into walkable low tatami bridges via sweeping Chashaku whisks.",
+  "technical_specification": "Store barriers in `state.world.bambooScreens = [{id, q, r, hp: 1, toppled: false}]`. Non-toppled screens block unit paths and raycast line-of-sight to perimeter VIP judges. A student within distance <= 1 targeting a screen with Chashaku action costs 1 AP, setting `screen.toppled = true`, changing screen hex property `isWalkable = true` while enabling traversable bridge flags across sunken or blocked gaps. Emit screen splinter particles (`color: '#8c7a56'`, count: 12) and trigger camera micro-shake (`state.world.trauma = Math.min(1.0, state.world.trauma + 0.15)`). Toppled screens refund 5 Wa to `state.stats.wa` for graceful re-purposing.",
+  "acceptance_criteria": [
+    "Bamboo screens prevent student movement and judge sightlines until struck by Chashaku.",
+    "Toppled screens become passable tatami bridge hexes and award 5 Wa."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.pointer.hexTarget",
+      "state.player.ap",
+      "state.world.bambooScreens"
+    ],
+    "outputs": [
+      "state.world.bambooScreens",
+      "state.world.hexes[idx].isWalkable",
+      "state.stats.wa",
+      "state.world.trauma"
+    ],
+    "events": [
+      "SCREEN_TOPPLED",
+      "BRIDGE_CREATED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Rival Spectator Intrusion hazards where rival scouts place bamboo screens to obstruct sightlines, requiring players to perform sweeping Chashaku whisks to topple screens and turn them into temporary tatami bridges\n\nSummary:\nIntroduce rival bamboo screens that block hex paths and judge sightlines, convertible into walkable low tatami bridges via sweeping Chashaku whisks.\n\nSpecification:\nStore barriers in `state.world.bambooScreens = [{id, q, r, hp: 1, toppled: false}]`. Non-toppled screens block unit paths and raycast line-of-sight to perimeter VIP judges. A student within distance <= 1 targeting a screen with Chashaku action costs 1 AP, setting `screen.toppled = true`, changing screen hex property `isWalkable = true` while enabling traversable bridge flags across sunken or blocked gaps. Emit screen splinter particles (`color: '#8c7a56'`, count: 12) and trigger camera micro-shake (`state.world.trauma = Math.min(1.0, state.world.trauma + 0.15)`). Toppled screens refund 5 Wa to `state.stats.wa` for graceful re-purposing.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105771.420216,
+  "payload_diff": {
+    "title": "Rival Spectator Intrusion hazards where rival scouts place bamboo screens to obstruct sightlines, requiring players to perform sweeping Chashaku whisks to topple screens and turn them into temporary tatami bridges",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.4.0",
+    "milestone_tag": "v0.4.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Introduce rival bamboo screens that block hex paths and judge sightlines, convertible into walkable low tatami bridges via sweeping Chashaku whisks.",
+    "technical_specification": "Store barriers in `state.world.bambooScreens = [{id, q, r, hp: 1, toppled: false}]`. Non-toppled screens block unit paths and raycast line-of-sight to perimeter VIP judges. A student within distance <= 1 targeting a screen with Chashaku action costs 1 AP, setting `screen.toppled = true`, changing screen hex property `isWalkable = true` while enabling traversable bridge flags across sunken or blocked gaps. Emit screen splinter particles (`color: '#8c7a56'`, count: 12) and trigger camera micro-shake (`state.world.trauma = Math.min(1.0, state.world.trauma + 0.15)`). Toppled screens refund 5 Wa to `state.stats.wa` for graceful re-purposing.",
+    "acceptance_criteria": [
+      "Bamboo screens prevent student movement and judge sightlines until struck by Chashaku.",
+      "Toppled screens become passable tatami bridge hexes and award 5 Wa."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.pointer.hexTarget",
+        "state.player.ap",
+        "state.world.bambooScreens"
+      ],
+      "outputs": [
+        "state.world.bambooScreens",
+        "state.world.hexes[idx].isWalkable",
+        "state.stats.wa",
+        "state.world.trauma"
+      ],
+      "events": [
+        "SCREEN_TOPPLED",
+        "BRIDGE_CREATED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

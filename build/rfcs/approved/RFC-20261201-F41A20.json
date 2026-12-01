@@ -1,0 +1,71 @@
+{
+  "rfc_id": "RFC-20261201-F41A20",
+  "title": "Interactive Garden Breeze hex pathways that dynamically whip cherry blossom petals across tatami lines, pushing untended wagashi platters and accelerating student slide movement along natural wind currents",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.4.0",
+  "milestone_target": "v0.4.0",
+  "milestone_tag": "v0.4.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Implement dynamic Garden Breeze hex vectors that displace unsecured wagashi platters and grant free +1 hex slide movement to students traversing along wind streamlines.",
+  "technical_specification": "Initialize `state.world.breezeVectors = [{q, r, dq, dr, lifetime, strength}]`. During turn upkeep, iterate wind hexes: if a hex contains an untended item (`state.world.items`), shift its coordinate to `(q + dq, r + dr)` if unoccupied; on student move into a breeze hex matching student direction `(deltaQ == dq && deltaR == dr)`, refund 1 AP up to max AP (`state.player.ap = Math.min(state.player.maxAp, state.player.ap + 1)`). Spawn 4-8 drifting petal particles (`state.world.particles.push({x, y, vx, vy, color: '#f0a3b5', alpha: 0.9, life: 45})`) using tatami hex projection `x = originX + size * sqrt(3) * (q + r/2)`. Breeze decay decrements `lifetime` each round, retiring at 0.",
+  "acceptance_criteria": [
+    "Unattended wagashi platters push one hex along breeze vector during round transition.",
+    "Students moving along breeze vector gain +1 AP refund, visually trailing sakura petals."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.hexes",
+      "state.world.items",
+      "state.player.activeUnit"
+    ],
+    "outputs": [
+      "state.world.breezeVectors",
+      "state.world.items",
+      "state.player.ap",
+      "state.world.particles"
+    ],
+    "events": [
+      "BREEZE_SHIFT",
+      "STUDENT_SLIDE_TRIGGERED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Interactive Garden Breeze hex pathways that dynamically whip cherry blossom petals across tatami lines, pushing untended wagashi platters and accelerating student slide movement along natural wind currents\n\nSummary:\nImplement dynamic Garden Breeze hex vectors that displace unsecured wagashi platters and grant free +1 hex slide movement to students traversing along wind streamlines.\n\nSpecification:\nInitialize `state.world.breezeVectors = [{q, r, dq, dr, lifetime, strength}]`. During turn upkeep, iterate wind hexes: if a hex contains an untended item (`state.world.items`), shift its coordinate to `(q + dq, r + dr)` if unoccupied; on student move into a breeze hex matching student direction `(deltaQ == dq && deltaR == dr)`, refund 1 AP up to max AP (`state.player.ap = Math.min(state.player.maxAp, state.player.ap + 1)`). Spawn 4-8 drifting petal particles (`state.world.particles.push({x, y, vx, vy, color: '#f0a3b5', alpha: 0.9, life: 45})`) using tatami hex projection `x = originX + size * sqrt(3) * (q + r/2)`. Breeze decay decrements `lifetime` each round, retiring at 0.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796105771.4178917,
+  "payload_diff": {
+    "title": "Interactive Garden Breeze hex pathways that dynamically whip cherry blossom petals across tatami lines, pushing untended wagashi platters and accelerating student slide movement along natural wind currents",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.4.0",
+    "milestone_tag": "v0.4.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Implement dynamic Garden Breeze hex vectors that displace unsecured wagashi platters and grant free +1 hex slide movement to students traversing along wind streamlines.",
+    "technical_specification": "Initialize `state.world.breezeVectors = [{q, r, dq, dr, lifetime, strength}]`. During turn upkeep, iterate wind hexes: if a hex contains an untended item (`state.world.items`), shift its coordinate to `(q + dq, r + dr)` if unoccupied; on student move into a breeze hex matching student direction `(deltaQ == dq && deltaR == dr)`, refund 1 AP up to max AP (`state.player.ap = Math.min(state.player.maxAp, state.player.ap + 1)`). Spawn 4-8 drifting petal particles (`state.world.particles.push({x, y, vx, vy, color: '#f0a3b5', alpha: 0.9, life: 45})`) using tatami hex projection `x = originX + size * sqrt(3) * (q + r/2)`. Breeze decay decrements `lifetime` each round, retiring at 0.",
+    "acceptance_criteria": [
+      "Unattended wagashi platters push one hex along breeze vector during round transition.",
+      "Students moving along breeze vector gain +1 AP refund, visually trailing sakura petals."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.hexes",
+        "state.world.items",
+        "state.player.activeUnit"
+      ],
+      "outputs": [
+        "state.world.breezeVectors",
+        "state.world.items",
+        "state.player.ap",
+        "state.world.particles"
+      ],
+      "events": [
+        "BREEZE_SHIFT",
+        "STUDENT_SLIDE_TRIGGERED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}
