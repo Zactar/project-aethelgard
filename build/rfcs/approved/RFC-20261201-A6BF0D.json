@@ -1,0 +1,65 @@
+{
+  "rfc_id": "RFC-20261201-A6BF0D",
+  "title": "Diegetic Whisking Churn & Steam Eddies: In-world spinning froth vortices rendered over boiling kettles and active chawan bowls, displaying froth density via blossoming jade foam crests and rising steam ribbons without external UI badges.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.8.0",
+  "milestone_target": "v0.8.0",
+  "milestone_tag": "v0.8.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Render procedural Canvas 2D jade foam vortices and buoyant steam ribbons directly over active chawans and kettles to diegetically signal froth quality and temperature.",
+  "technical_specification": "Read `state.world.brewingNodes = []` where each node holds `{ q, r, frothDensity: 0..1, kettleTemp: 0..1, phase: 0..2PI }`. In the game-board render pass, compute hex screen center `(cx, cy)`. If `frothDensity > 0`, render 3 concentric Archimedean spiral arcs using `ctx.stroke()` in `#528c4e` and `#faf4e4`, whose stroke thickness `w = 1.5 + 2.5 * frothDensity` and angular speed scale with whisk frequency. If `kettleTemp > 0`, draw 4 bezier curves with vertical sine wave displacement `dy = -t * 24` and alpha fade `1 - (y_offset / 48)` in `#faf4e4`. Top status ribbon remains clamped within `y: 0..36` and width <= 800 with zero overlapping text.",
+  "acceptance_criteria": [
+    "Froth density and kettle heat are visually evident via dynamic canvas spirals and bezier steam without text badges.",
+    "HUD ribbon remains strictly inside y: 0..36 with isolated identity transform and no string collisions or board clipping."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.brewingNodes",
+      "state.camera",
+      "state.world.hexMetrics"
+    ],
+    "outputs": [
+      "state.client.renderPassInfo"
+    ],
+    "events": [
+      "RENDER_CHADO_VORTEX",
+      "WHISK_PULSE"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Diegetic Whisking Churn & Steam Eddies: In-world spinning froth vortices rendered over boiling kettles and active chawan bowls, displaying froth density via blossoming jade foam crests and rising steam ribbons without external UI badges.\n\nSummary:\nRender procedural Canvas 2D jade foam vortices and buoyant steam ribbons directly over active chawans and kettles to diegetically signal froth quality and temperature.\n\nSpecification:\nRead `state.world.brewingNodes = []` where each node holds `{ q, r, frothDensity: 0..1, kettleTemp: 0..1, phase: 0..2PI }`. In the game-board render pass, compute hex screen center `(cx, cy)`. If `frothDensity > 0`, render 3 concentric Archimedean spiral arcs using `ctx.stroke()` in `#528c4e` and `#faf4e4`, whose stroke thickness `w = 1.5 + 2.5 * frothDensity` and angular speed scale with whisk frequency. If `kettleTemp > 0`, draw 4 bezier curves with vertical sine wave displacement `dy = -t * 24` and alpha fade `1 - (y_offset / 48)` in `#faf4e4`. Top status ribbon remains clamped within `y: 0..36` and width <= 800 with zero overlapping text.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107947.3877401,
+  "payload_diff": {
+    "title": "Diegetic Whisking Churn & Steam Eddies: In-world spinning froth vortices rendered over boiling kettles and active chawan bowls, displaying froth density via blossoming jade foam crests and rising steam ribbons without external UI badges.",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.8.0",
+    "milestone_tag": "v0.8.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Render procedural Canvas 2D jade foam vortices and buoyant steam ribbons directly over active chawans and kettles to diegetically signal froth quality and temperature.",
+    "technical_specification": "Read `state.world.brewingNodes = []` where each node holds `{ q, r, frothDensity: 0..1, kettleTemp: 0..1, phase: 0..2PI }`. In the game-board render pass, compute hex screen center `(cx, cy)`. If `frothDensity > 0`, render 3 concentric Archimedean spiral arcs using `ctx.stroke()` in `#528c4e` and `#faf4e4`, whose stroke thickness `w = 1.5 + 2.5 * frothDensity` and angular speed scale with whisk frequency. If `kettleTemp > 0`, draw 4 bezier curves with vertical sine wave displacement `dy = -t * 24` and alpha fade `1 - (y_offset / 48)` in `#faf4e4`. Top status ribbon remains clamped within `y: 0..36` and width <= 800 with zero overlapping text.",
+    "acceptance_criteria": [
+      "Froth density and kettle heat are visually evident via dynamic canvas spirals and bezier steam without text badges.",
+      "HUD ribbon remains strictly inside y: 0..36 with isolated identity transform and no string collisions or board clipping."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.brewingNodes",
+        "state.camera",
+        "state.world.hexMetrics"
+      ],
+      "outputs": [
+        "state.client.renderPassInfo"
+      ],
+      "events": [
+        "RENDER_CHADO_VORTEX",
+        "WHISK_PULSE"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

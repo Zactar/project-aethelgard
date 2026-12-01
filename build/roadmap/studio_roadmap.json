@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.8.0",
-  "last_updated": "2026-12-01T06:52:14.403616",
+  "active_version": "v0.9.0",
+  "last_updated": "2026-12-01T06:53:08.919407",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -244,29 +244,63 @@
       "version": "v0.8.0",
       "codename": "Operation Kintsugi Resonance",
       "theme": "Gold-Lacquered Faultlines, Kinetic Sh\u014dji Breeze, and Whisking Whirlpools",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_8_0-01",
           "discipline": "Systems",
           "title": "Interactive Kintsugi Faultlines: Sunken tatami fracture tiles that fill with glowing molten gold lacquer when stepped on repeatedly, creating a permanent luminous circuit that accelerates adjacent tea brewing and ricochets sliding utensils across the grid.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-0B6437.json"
         },
         {
           "deliverable_id": "DELIV-V0_8_0-02",
           "discipline": "Gameplay",
           "title": "Kinetic Sh\u014dji Windbreak Shifting: Tactile sliding paper partitions at board edges that squad members can physically tug inward or shove shut, redirecting disruptive garden gusts into whirlwind slipstreams that propel allies and sweep away rival steam plumes.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-43A9A7.json"
         },
         {
           "deliverable_id": "DELIV-V0_8_0-03",
           "discipline": "Client",
           "title": "Diegetic Whisking Churn & Steam Eddies: In-world spinning froth vortices rendered over boiling kettles and active chawan bowls, displaying froth density via blossoming jade foam crests and rising steam ribbons without external UI badges.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-A6BF0D.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:53:05.477089"
+    },
+    {
+      "version": "v0.9.0",
+      "codename": "Operation Chawan Blossom",
+      "theme": "Resonant Garden Stepping-Stones & Steaming Chakin Waves",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_9_0-01",
+          "discipline": "Systems",
+          "title": "Interactive Moss Tobi-Ishi Stepping Stones: Hex terrain structures that grant ricochet leap velocity to passing students while dampening hearth soot propagation",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_9_0-02",
+          "discipline": "Gameplay",
+          "title": "Chakin Vapor Cleansing Stride: An active tactical slide ability where schoolgirls snap damp linen cloth across hex lines to dispel rival mist and quench overheated tatami tiles",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_9_0-03",
+          "discipline": "Client",
+          "title": "Diegetic Aroma Bloom Ribbons: Shifting, swirling watercolor vapor trails in Canvas 2D showing judge flavor resonance directly over active teacups without text overlays",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null

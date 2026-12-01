@@ -1,0 +1,71 @@
+{
+  "rfc_id": "RFC-20261201-43A9A7",
+  "title": "Kinetic Sh\u014dji Windbreak Shifting: Tactile sliding paper partitions at board edges that squad members can physically tug inward or shove shut, redirecting disruptive garden gusts into whirlwind slipstreams that propel allies and sweep away rival steam plumes.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.8.0",
+  "milestone_target": "v0.8.0",
+  "milestone_tag": "v0.8.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Introduce tactile Sh\u014dji windbreak sliders on perimeter hexes that players slide inward or shut to divert garden drafts into directional slipstreams.",
+  "technical_specification": "Store edge windbreaks in `state.world.shojiScreens = []` containing `{ id, hexSide, offset: 0.0, targetOffset: 0.0, state: 'OPEN'|'CLOSED', slipstreamVector: {dq: 0, dr: 0} }`. Squad members adjacent to a screen spend 1 AP to trigger `ACTION_SLIDE_SHOJI`, toggling target offset between `0.0` (flush edge) and `1.0` (inward deflection). During wind phase resolution, if closed/deflected, incoming gust vector `W` is reflected into slipstream corridor `W_slip = { -W.dr, W.dq }`. Allies starting turn within slipstream corridors gain +1 MP; rival smoke/steam clouds inside corridor are translated 2 hexes per turn toward the exit.",
+  "acceptance_criteria": [
+    "Players can toggle Sh\u014dji partitions between flush and inward states using AP without desynchronizing turn flow.",
+    "Active deflected screens divert perimeter wind gusts into linear hex slipstreams that grant ally movement and displace steam hazards."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.selectedUnit",
+      "state.keys.action",
+      "state.world.windVectors"
+    ],
+    "outputs": [
+      "state.world.shojiScreens",
+      "state.world.activeSlipstreams",
+      "state.player.ap"
+    ],
+    "events": [
+      "ACTION_SLIDE_SHOJI",
+      "SHOJI_SHIFTED",
+      "SLIPSTREAM_APPLIED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Kinetic Sh\u014dji Windbreak Shifting: Tactile sliding paper partitions at board edges that squad members can physically tug inward or shove shut, redirecting disruptive garden gusts into whirlwind slipstreams that propel allies and sweep away rival steam plumes.\n\nSummary:\nIntroduce tactile Sh\u014dji windbreak sliders on perimeter hexes that players slide inward or shut to divert garden drafts into directional slipstreams.\n\nSpecification:\nStore edge windbreaks in `state.world.shojiScreens = []` containing `{ id, hexSide, offset: 0.0, targetOffset: 0.0, state: 'OPEN'|'CLOSED', slipstreamVector: {dq: 0, dr: 0} }`. Squad members adjacent to a screen spend 1 AP to trigger `ACTION_SLIDE_SHOJI`, toggling target offset between `0.0` (flush edge) and `1.0` (inward deflection). During wind phase resolution, if closed/deflected, incoming gust vector `W` is reflected into slipstream corridor `W_slip = { -W.dr, W.dq }`. Allies starting turn within slipstream corridors gain +1 MP; rival smoke/steam clouds inside corridor are translated 2 hexes per turn toward the exit.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107947.3874226,
+  "payload_diff": {
+    "title": "Kinetic Sh\u014dji Windbreak Shifting: Tactile sliding paper partitions at board edges that squad members can physically tug inward or shove shut, redirecting disruptive garden gusts into whirlwind slipstreams that propel allies and sweep away rival steam plumes.",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.8.0",
+    "milestone_tag": "v0.8.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Introduce tactile Sh\u014dji windbreak sliders on perimeter hexes that players slide inward or shut to divert garden drafts into directional slipstreams.",
+    "technical_specification": "Store edge windbreaks in `state.world.shojiScreens = []` containing `{ id, hexSide, offset: 0.0, targetOffset: 0.0, state: 'OPEN'|'CLOSED', slipstreamVector: {dq: 0, dr: 0} }`. Squad members adjacent to a screen spend 1 AP to trigger `ACTION_SLIDE_SHOJI`, toggling target offset between `0.0` (flush edge) and `1.0` (inward deflection). During wind phase resolution, if closed/deflected, incoming gust vector `W` is reflected into slipstream corridor `W_slip = { -W.dr, W.dq }`. Allies starting turn within slipstream corridors gain +1 MP; rival smoke/steam clouds inside corridor are translated 2 hexes per turn toward the exit.",
+    "acceptance_criteria": [
+      "Players can toggle Sh\u014dji partitions between flush and inward states using AP without desynchronizing turn flow.",
+      "Active deflected screens divert perimeter wind gusts into linear hex slipstreams that grant ally movement and displace steam hazards."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.selectedUnit",
+        "state.keys.action",
+        "state.world.windVectors"
+      ],
+      "outputs": [
+        "state.world.shojiScreens",
+        "state.world.activeSlipstreams",
+        "state.player.ap"
+      ],
+      "events": [
+        "ACTION_SLIDE_SHOJI",
+        "SHOJI_SHIFTED",
+        "SLIPSTREAM_APPLIED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

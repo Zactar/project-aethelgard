@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHADO TACTICS // THE NINE-CLASS TEA CLUB</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #05070f;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Inter', 'Segoe UI', 'Courier New', monospace;
+      user-select: none;
+    }
+    #viewport-container {
+      position: relative;
+      width: 800px;
+      height: 600px;
+      border: 2px solid #334155;
+      border-radius: 6px;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.95), 0 0 15px rgba(56, 189, 248, 0.15);
+      background: #090d16;
+      overflow: hidden;
+    }
+    canvas { display: block; width: 800px; height: 600px; }
+    #crt-overlay {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.08) 50%);
+      background-size: 100% 4px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport-container">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <div id="crt-overlay"></div>
+  </div>
+
+  <script>
+  // =========================================================================
+  // PROJECT AETHELGARD: UNIVERSAL MICROKERNEL v10.0
+  // - 2-Canvas Z-Layer Modal Compositor (_baseCanvas + _modalCanvas)
+  // - Declarative Multi-Pass Scene Graph API (renderSky..renderModal) + Legacy Compat
+  // - Studio v9.5 Runtime Error & Behavioral Telemetry Hooks (__STUDIO_TELEMETRY__)
+  // - Shared-Reference Array Aliasing (lasers/bullets, obstacles/asteroids)
+  // - Bidirectional Health/Shields/Wipeouts Sync & Velocity Clamping
+  // - Automatic Screen-Shake Damping & HUD Float Rounding
+  // =========================================================================
+  window.__STUDIO_ERRORS__ = [];
+  window.__COMPAT_REPORT__ = {
+    warnings: [],
+    activeOwnerModal: null,
+    modulesLoaded: [],
+    declarativePasses: {}
+  };
+  window.__STUDIO_TELEMETRY__ = {
+    frames: 0,
+    fps: 0,
+    avgDtMs: 16.67,
+    minDtMs: 0,
+    maxDtMs: 0,
+    dtSamples: [],
+    canvasWidth: 800,
+    canvasHeight: 600,
+    canvasMounted: true,
+    activeFrames: 0,
+    visibleFrames: 0,
+    activeVisibleFrames: 0,
+    lastFramePasses: [],
+    player: {
+      present: true,
+      x: 400, y: 300,
+      screenX: 400, screenY: 300,
+      width: 24, height: 24,
+      visible: true,
+      bbox: { left: 388, top: 288, right: 412, bottom: 312 }
+    }
+  };
+
+  window.onerror = function(msg, url, line, col) {
+    window.__STUDIO_ERRORS__.push({ source: url || 'global', msg: String(msg), line: line, col: col });
+    return false;
+  };
+  window.addEventListener('unhandledrejection', function(event) {
+    const reason = event && event.reason;
+    const msg = (reason && reason.message) ? String(reason.message) : String(reason);
+    window.__STUDIO_ERRORS__.push({ source: 'unhandledrejection', msg: msg });
+  });
+
+  const _baseCanvas = document.getElementById('gameCanvas');
+  const _baseCtx = _baseCanvas.getContext('2d');
+  const _modalCanvas = document.createElement('canvas');
+  _modalCanvas.width = 800;
+  _modalCanvas.height = 600;
+  const _modalCtx = _modalCanvas.getContext('2d');
+
+  let _currentModName = '';
+  let _inModalPass = false;
+  let _modalOwnerThisFrame = 'BOOT_HOLD';
+  let _hookSaveDepth = 0;
+
+  function _recordStudioError(source, msg) {
+    const text = String(msg || 'Unknown error');
+    for (let i = 0; i < window.__STUDIO_ERRORS__.length; i++) {
+      const existing = window.__STUDIO_ERRORS__[i];
+      if (existing && existing.source === source && existing.msg === text) {
+        existing.count = (existing.count || 1) + 1;
+        return;
+      }
+    }
+    if (window.__STUDIO_ERRORS__.length < 10) {
+      window.__STUDIO_ERRORS__.push({ source: source, msg: text, count: 1 });
+    }
+  }
+
+  function _inspectRenderHookSignature(fn, sourceLabel) {
+    if (typeof fn !== 'function') return '';
+    let src = '';
+    try { src = Function.prototype.toString.call(fn); } catch (e) { return ''; }
+    src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').trim();
+    let rawParams = null;
+    const singleArrow = src.match(/^(?:async\s+)?([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=>/);
+    if (singleArrow) {
+      rawParams = singleArrow[1].trim();
+    } else {
+      const parenMatch = src.match(/^(?:async\s+)?(?:function(?:\s+[a-zA-Z_$][a-zA-Z0-9_$]*)?\s*)?(?:[a-zA-Z_$][a-zA-Z0-9_$]*\s*)?\(([^)]*)\)/);
+      if (parenMatch) rawParams = parenMatch[1].trim();
+    }
+    if (!rawParams) return '';
+    const params = rawParams.split(',').map(p => p.split('=')[0].trim().toLowerCase()).filter(Boolean);
+    if (params.length === 0 || params[0].startsWith('...')) return '';
+    const CTX_SET = { ctx: 1, context: 1, c: 1, g: 1, canvasctx: 1, ctx2d: 1, renderingcontext: 1, _ctx: 1 };
+    const STATE_SET = { state: 1, st: 1, s: 1, gamestate: 1, gs: 1, appstate: 1, _state: 1 };
+    const BAD_SINGLE = { state: 1, st: 1, gamestate: 1, gs: 1, appstate: 1, dt: 1, delta: 1, deltatime: 1, engine: 1, eng: 1 };
+    let hint = '';
+    if (params.length === 1 && BAD_SINGLE[params[0]]) {
+      hint = 'signature (' + params.join(', ') + ') binds arg #1 to ctx; expected (ctx, state, engine)';
+    } else if (params.length >= 2 && STATE_SET[params[0]] && CTX_SET[params[1]]) {
+      hint = 'swapped signature (' + params.join(', ') + '); expected (ctx, state, engine)';
+    } else if (params[0] === 'dt' || params[0] === 'delta' || params[0] === 'deltatime' || params[0] === 'engine' || params[0] === 'eng') {
+      hint = 'invalid signature (' + params.join(', ') + '); expected (ctx, state, engine)';
+    }
+    if (hint && window.__COMPAT_REPORT__ && window.__COMPAT_REPORT__.warnings) {
+      window.__COMPAT_REPORT__.warnings.push('[SIGNATURE] ' + sourceLabel + ': ' + hint);
+    }
+    return hint;
+  }
+
+  const MODAL_KEYWORDS = [
+    'SELECT ', 'CHOOSE ', 'CONTENDER', 'CONFIG', 'PROTOCOL', 'VERDICT', 'UPGRADE', 'DRAFT', 'REFUGE', 'SHELTER',
+    'CHARACTER', 'CLASS', 'VESSEL', 'DELVER', 'CHRONICLE', 'EPITAPH', 'LEVEL UP', 'GAME OVER', 'OBITUARY', 'VICTORY', 'LEADERBOARD', 'TERMINATED'
+  ];
+
+  const _smartCtx = new Proxy(_baseCtx, {
+    get(target, prop) {
+      const activeTarget = _inModalPass === true ? _modalCtx : target;
+
+      if (prop === 'fillRect' || prop === 'strokeRect') {
+        return function(x, y, w, h) {
+          if (x >= 25 && y >= 25 && w >= 340 && w <= 750 && h >= 160 && h <= 540 && _currentModName !== 'Milestone_v0_1_0') {
+            if (_modalOwnerThisFrame && _modalOwnerThisFrame !== _currentModName) {
+              _inModalPass = 'SUPPRESSED';
+              return;
+            }
+            if (!_modalOwnerThisFrame) {
+              _modalOwnerThisFrame = _currentModName;
+              _inModalPass = true;
+              _modalCtx.globalAlpha = 1.0;
+              _modalCtx.shadowBlur = 0;
+              _modalCtx.font = target.font;
+              _modalCtx.textAlign = target.textAlign;
+              _modalCtx.textBaseline = target.textBaseline;
+              _modalCtx.fillStyle = 'rgba(6, 9, 18, 0.96)';
+              _modalCtx.fillRect(0, 36, 800, 564);
+            }
+            if (prop === 'fillRect' && typeof _modalCtx.fillStyle === 'string' && _modalCtx.fillStyle.startsWith('rgba')) {
+              _modalCtx.fillStyle = '#0f172a';
+            }
+            return _modalCtx[prop](x, y, w, h);
+          }
+          if (_inModalPass === 'SUPPRESSED') return;
+          // Studio v7.0 Core-Visibility Guard: Prevent v0.2.0+ plugins from painting an opaque full-screen box over v0.1.0's world!
+          if (!_inModalPass && _currentModName !== 'Milestone_v0_1_0' && w >= 720 && h >= 420 && y <= 60) {
+            return;
+          }
+          return activeTarget[prop](x, y, w, h);
+        };
+      }
+
+      if (prop === 'fillText' || prop === 'strokeText') {
+        return function(text, x, y, maxWidth) {
+          if (_inModalPass === 'SUPPRESSED') return;
+          if (typeof text === 'string') {
+            if (text.includes('.')) {
+              text = text.replace(/(\d+)\.(\d{2,})/g, (m, a, b) => a + (y < 40 ? '' : '.' + b.slice(0, 1)));
+            }
+            if (_currentModName !== 'Milestone_v0_1_0' && y > 44 && y < 180) {
+              const upper = text.toUpperCase();
+              for (let k = 0; k < MODAL_KEYWORDS.length; k++) {
+                if (upper.includes(MODAL_KEYWORDS[k])) {
+                  if (!_modalOwnerThisFrame) {
+                    _modalOwnerThisFrame = _currentModName;
+                    _inModalPass = true;
+                    _modalCtx.font = target.font;
+                    _modalCtx.textAlign = target.textAlign;
+                    _modalCtx.textBaseline = target.textBaseline;
+                    _modalCtx.fillStyle = 'rgba(6, 9, 18, 0.94)';
+                    _modalCtx.fillRect(0, 36, 800, 564);
+                  }
+                  break;
+                }
+              }
+            }
+          }
+          const dest = _inModalPass === true ? _modalCtx : target;
+          return maxWidth !== undefined ? dest[prop](text, x, y, maxWidth) : dest[prop](text, x, y);
+        };
+      }
+
+      if (prop === 'arc') {
+        return function(x, y, radius, startAngle, endAngle, counterclockwise) {
+          if (_inModalPass === 'SUPPRESSED') return;
+          if (!Number.isFinite(radius) || radius <= 0) return;
+          return counterclockwise !== undefined
+            ? activeTarget.arc(x, y, radius, startAngle, endAngle, counterclockwise)
+            : activeTarget.arc(x, y, radius, startAngle, endAngle);
+        };
+      }
+
+      if (prop === 'ellipse') {
+        return function(x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise) {
+          if (_inModalPass === 'SUPPRESSED') return;
+          if (!Number.isFinite(radiusX) || !Number.isFinite(radiusY) || radiusX <= 0 || radiusY <= 0) return;
+          return counterclockwise !== undefined
+            ? activeTarget.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
+            : activeTarget.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle);
+        };
+      }
+
+      if (prop === 'createRadialGradient') {
+        return function(x0, y0, r0, x1, y1, r1) {
+          const sx0 = Number.isFinite(x0) ? x0 : 0;
+          const sy0 = Number.isFinite(y0) ? y0 : 0;
+          const sr0 = Number.isFinite(r0) ? Math.max(0, r0) : 0;
+          const sx1 = Number.isFinite(x1) ? x1 : 0;
+          const sy1 = Number.isFinite(y1) ? y1 : 0;
+          const sr1 = Number.isFinite(r1) ? Math.max(0, r1) : 0;
+          return activeTarget.createRadialGradient(sx0, sy0, sr0, sx1, sy1, sr1);
+        };
+      }
+
+      if (prop === 'save' || prop === 'restore') {
+        return function() {
+          if (prop === 'save') {
+            _hookSaveDepth++;
+            target.save();
+            _modalCtx.save();
+          } else if (_hookSaveDepth > 0) {
+            _hookSaveDepth--;
+            target.restore();
+            _modalCtx.restore();
+          }
+        };
+      }
+      const val = activeTarget[prop];
+      return typeof val === 'function' ? val.bind(activeTarget) : val;
+    },
+    set(target, prop, value) {
+      target[prop] = value;
+      _modalCtx[prop] = value;
+      return true;
+    }
+  });
+
+  // Shared Array References (Eliminates cross-milestone array naming drift!)
+  const _sharedProjectiles = [];
+  const _sharedHazards = [];
+  const _sharedEntities = [];
+  const _sharedParticles = [];
+  const _sharedFloatingTexts = [];
+  const _sharedGates = [];
+  const _sharedLoot = [];
+  const _sharedRooms = [];
+  const _sharedProps = [];
+
+  const STUDIO_RENDER_PASS_ORDER = [
+    'renderSky',
+    'renderParallax',
+    'renderWorldFloor',
+    'renderEntities',
+    'renderLighting',
+    'renderForeground',
+    'renderHUD',
+    'renderModal'
+  ];
+
+  window.StudioEngine = {
+    canvas: _baseCanvas,
+    ctx: _smartCtx,
+    modules: {},
+    renderPassOrder: STUDIO_RENDER_PASS_ORDER.slice(),
+    hooks: {
+      update: [],
+      render: [],
+      postWorld: null,
+      passes: {
+        renderSky: [],
+        renderParallax: [],
+        renderWorldFloor: [],
+        renderEntities: [],
+        renderLighting: [],
+        renderForeground: [],
+        renderHUD: [],
+        renderModal: []
+      }
+    },
+    events: {},
+
+    state: {
+      running: true,
+      paused: true,
+      gameOver: false,
+      modal: null,
+      tick: 0,
+      dt: 0.016,
+      score: 0,
+      player: {
+        x: 400, y: 300, vx: 0, vy: 0, width: 24, height: 24,
+        angle: -Math.PI / 2, z: 0, vz: 0, isAirborne: false,
+        state: 'IDLE', health: 3, maxHealth: 3, shields: 3, maxShields: 3,
+        wipeouts: 0, invuln: 0, cooldown: 0, maxSpeed: 320
+      },
+      stats: {
+        level: 1, xp: 0, nextLevelXp: 100, unspentPoints: 0, combo: 1,
+        attributes: { VEL: 10, AGI: 10, BAL: 10, MOX: 10, LCK: 10 },
+        characterClass: null
+      },
+      inventory: {
+        items: [], relics: [], traits: [], currency: 0, pendingDraft: null
+      },
+      world: {
+        wave: 1, distance: 0, distanceMeters: 0, speed: 0,
+        cameraX: 0, cameraY: 0, cameraShake: 0, hitStop: 0, beatPulse: 0,
+        biome: 'DEFAULT',
+        lasers: _sharedProjectiles, bullets: _sharedProjectiles, projectiles: _sharedProjectiles,
+        asteroids: _sharedHazards, rocks: _sharedHazards, obstacles: _sharedHazards, hazards: _sharedHazards,
+        entities: _sharedEntities, enemies: _sharedEntities,
+        particles: _sharedParticles,
+        floatingTexts: _sharedFloatingTexts,
+        gates: _sharedGates, slalomGates: _sharedGates, doors: _sharedGates,
+        loot: _sharedLoot, items: _sharedLoot, drops: _sharedLoot,
+        rooms: _sharedRooms, tiles: _sharedRooms,
+        props: _sharedProps, shrines: _sharedProps, chests: _sharedProps, quests: []
+      },
+      keys: {
+        up: false, down: false, left: false, right: false,
+        jump: false, space: false, action: false, shift: false, map: false,
+        digit1: false, digit2: false, digit3: false, digit4: false
+      },
+      pointer: { x: 400, y: 300, clicked: false }
+    },
+
+    _spatialSlots: {},
+    claimSpatialSlot: function(roomKey, x, y, minRadius) {
+      const list = this._spatialSlots[roomKey] || (this._spatialSlots[roomKey] = []);
+      const r = minRadius || 48;
+      for (let i = 0; i < list.length; i++) {
+        if (Math.hypot(list[i].x - x, list[i].y - y) < list[i].r + r) return false;
+      }
+      list.push({ x: x, y: y, r: r });
+      return true;
+    },
+
+    // =======================================================================
+    // STUDIO v8.0 HIGH-FIDELITY PROCEDURAL ASSET & SKELETAL ANIMATION PIPELINE
+    // =======================================================================
+    Assets: {
+      scarfNodes: Array.from({ length: 8 }, () => ({ x: 180, y: 360 })),
+
+      // 1. Flat-Shaded Chahi Polygon with Multi-Edge Specular Rim Lighting
+      drawChahiPolygon: function(ctx, pts, fillStyle, rimColor, rimWidth) {
+        if (!ctx || typeof ctx.save !== 'function' || !pts || pts.length < 3) return;
+        ctx.save();
+        ctx.fillStyle = fillStyle || '#131c31';
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        if (rimColor) {
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = rimWidth || 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          ctx.lineTo(pts[1][0], pts[1][1]);
+          if (pts.length > 2) ctx.lineTo(pts[2][0], pts[2][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+      },
+
+      // 2. Sculpted Tapered Anatomical Polygon Limb (Replaces 1D stick-figure lines!)
+      drawAnatomicalLimb: function(ctx, ox, oy, a1, len1, a2, len2, wHip, wKnee, wAnkle, fillCol, rimCol, hasBoot) {
+        const jx = ox - Math.sin(a1) * len1;
+        const jy = oy + Math.cos(a1) * len1;
+        const ex = jx - Math.sin(a1 + a2) * len2;
+        const ey = jy + Math.cos(a1 + a2) * len2;
+
+        const drawTaperedSeg = (x0, y0, x1, y1, r0, r1, highlight) => {
+          const ang = Math.atan2(y1 - y0, x1 - x0);
+          const nx = -Math.sin(ang), ny = Math.cos(ang);
+          ctx.fillStyle = fillCol;
+          ctx.beginPath();
+          ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
+          ctx.lineTo(x1 + nx * r1, y1 + ny * r1);
+          ctx.lineTo(x1 - nx * r1, y1 - ny * r1);
+          ctx.lineTo(x0 - nx * r0, y0 - ny * r0);
+          ctx.closePath();
+          ctx.fill();
+          if (highlight && rimCol) {
+            ctx.strokeStyle = rimCol;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
+            ctx.lineTo(x1 + nx * r1, y1 + ny * r1);
+            ctx.stroke();
+          }
+        };
+
+        drawTaperedSeg(ox, oy, jx, jy, wHip, wKnee, true);
+        drawTaperedSeg(jx, jy, ex, ey, wKnee, wAnkle, true);
+
+        // Sculpted knee/elbow joint cap
+        ctx.fillStyle = fillCol;
+        ctx.beginPath(); ctx.arc(jx, jy, wKnee * 0.95, 0, Math.PI * 2); ctx.fill();
+
+        if (hasBoot) {
+          const footAng = a1 + a2 * 0.65;
+          const fx = ex + Math.cos(footAng * 0.3) * 6.8;
+          const fy = ey + 1.8;
+          ctx.fillStyle = fillCol;
+          ctx.beginPath();
+          ctx.moveTo(ex - 2, ey - 1.5);
+          ctx.lineTo(fx, fy - 0.5);
+          ctx.lineTo(fx - 1, fy + 2.2);
+          ctx.lineTo(ex - 2.5, ey + 2.0);
+          ctx.closePath();
+          ctx.fill();
+        }
+      },
+
+      // 3. 12-Joint Rotoscoped Runner v8.0 (Sculpted Anatomical Polygons + Filled Ribbon Cloak + Ground Shadow)
+      drawArticulatedRunner: function(ctx, x, y, stateName, animPhase, vx, vy, opts) {
+        if (!ctx || typeof ctx.save !== 'function') return;
+        opts = opts || {};
+        const suitCol = opts.suitColor || '#f1f5f9';
+        const backLimbCol = opts.shadowColor || '#475569';
+        const scarfCol = opts.scarfColor || '#f43f5e';
+        const rimCol = opts.rimColor || '#38bdf8';
+        const scale = opts.scale || 1.22;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Soft Ground Contact Shadow when near rooftop surface
+        if (Math.abs(vy || 0) < 60) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(0, 1.5, 11, 2.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Update & Render 8-Node Filled Polygonal Verlet Ribbon Scarf/Cloak (Studio v9.0 Local-Space Hardened)
+        const nodes = this.scarfNodes;
+        const skipClothUpdate = Boolean(opts.isAfterimage) || (ctx.globalAlpha < 0.85);
+        const maxSegLen = 5.5;
+        if (!this._localScarfInit) {
+          for (let i = 0; i < nodes.length; i++) {
+            nodes[i].x = 2 - i * 4.2;
+            nodes[i].y = -25;
+          }
+          this._localScarfInit = true;
+        }
+        nodes[0].x = 2;
+        nodes[0].y = -25;
+        if (!skipClothUpdate) {
+          const windX = -Math.min(5.2, Math.max(2.6, (vx || 280) * 0.014));
+          for (let i = 1; i < nodes.length; i++) {
+            const prev = nodes[i - 1], cur = nodes[i];
+            const wave = Math.sin(animPhase * 2.4 - i * 0.65) * (1.8 + i * 0.35);
+            cur.x += (prev.x + windX - cur.x) * 0.52;
+            cur.y += (prev.y + Math.max(-4, Math.min(4, (vy || 0) * 0.012)) + wave - cur.y) * 0.52;
+            const dx = cur.x - prev.x, dy = cur.y - prev.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            if (dist > maxSegLen) {
+              cur.x = prev.x + (dx / dist) * maxSegLen;
+              cur.y = prev.y + (dy / dist) * maxSegLen;
+            }
+          }
+        }
+        ctx.save();
+        ctx.fillStyle = scarfCol;
+        ctx.beginPath();
+        for (let i = 0; i < nodes.length; i++) {
+          const w = (1 - i / nodes.length) * 4.2;
+          if (i === 0) ctx.moveTo(nodes[i].x, nodes[i].y - w);
+          else ctx.lineTo(nodes[i].x, nodes[i].y - w);
+        }
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const w = (1 - i / nodes.length) * 4.2;
+          ctx.lineTo(nodes[i].x, nodes[i].y + w);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        let torsoLean = 0.30, hipY = -15.5;
+        let lThigh = 0, lKnee = 0, rThigh = 0, rKnee = 0;
+        let lShoulder = 0, lElbow = 0, rShoulder = 0, rElbow = 0;
+
+        if (stateName === 'ROLL' || stateName === 'SLIDE') {
+          ctx.translate(0, -8);
+          ctx.rotate(animPhase * 4.8);
+          ctx.translate(0, 8);
+          torsoLean = 0.92; hipY = -7;
+          lThigh = -1.25; lKnee = 1.95; rThigh = -1.05; rKnee = 1.85;
+          lShoulder = 0.95; lElbow = -1.55; rShoulder = 0.75; rElbow = -1.45;
+        } else if (stateName === 'LEDGE_MANTLE') {
+          torsoLean = 0.58; hipY = -11;
+          lThigh = -0.95; lKnee = 1.45; rThigh = 0.38; rKnee = 0.85;
+          lShoulder = -1.85; lElbow = -0.65; rShoulder = -1.55; rElbow = -0.85;
+        } else if (stateName === 'JUMP_RISE' || stateName === 'LEAP') {
+          torsoLean = 0.24; hipY = -17;
+          rThigh = -1.10; rKnee = 1.40;
+          lThigh = 0.58;  lKnee = 0.42;
+          rShoulder = -1.20; rElbow = -0.58;
+          lShoulder = 0.78;  lElbow = -0.68;
+        } else if (stateName === 'FALL') {
+          torsoLean = 0.14; hipY = -16;
+          rThigh = -0.48; rKnee = 0.78;
+          lThigh = 0.28;  lKnee = 0.98;
+          rShoulder = -1.48; rElbow = -0.38;
+          lShoulder = -1.12; lElbow = -0.48;
+        } else {
+          const s = animPhase;
+          torsoLean = 0.32 + Math.sin(s * 2) * 0.05;
+          hipY = -15.5 + Math.abs(Math.cos(s)) * 2.6;
+          rThigh = Math.sin(s) * 0.95 - 0.14;
+          rKnee  = Math.max(0.08, Math.sin(s - 0.85) * 1.38 + 0.44);
+          lThigh = Math.sin(s + Math.PI) * 0.95 - 0.14;
+          lKnee  = Math.max(0.08, Math.sin(s + Math.PI - 0.85) * 1.38 + 0.44);
+
+          rShoulder = Math.sin(s + Math.PI) * 0.82 + 0.12;
+          rElbow    = -0.88 - Math.max(0, Math.sin(s + Math.PI)) * 0.58;
+          lShoulder = Math.sin(s) * 0.82 + 0.12;
+          lElbow    = -0.88 - Math.max(0, Math.sin(s)) * 0.58;
+        }
+
+        const shX = Math.sin(torsoLean) * 14.5;
+        const shY = hipY - Math.cos(torsoLean) * 14.5;
+
+        // Back Arm & Back Leg (Shadowed anatomical polygons)
+        this.drawAnatomicalLimb(ctx, shX, shY, lShoulder, 8.8, lElbow, 8.2, 2.2, 1.7, 1.2, backLimbCol, null, false);
+        this.drawAnatomicalLimb(ctx, 0, hipY, lThigh, 9.8, lKnee, 9.8, 3.0, 2.2, 1.4, backLimbCol, null, true);
+
+        // Sculpted Anatomical Torso, Chest Plate & Pelvis
+        ctx.fillStyle = suitCol;
+        ctx.beginPath();
+        ctx.moveTo(-3.8, hipY + 1);
+        ctx.lineTo(3.8, hipY + 1);
+        ctx.lineTo(shX + 5.2, shY - 1);
+        ctx.lineTo(shX - 4.2, shY + 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crimson/Cyan Sash Belt & Rim-Lit Chest Edge
+        ctx.fillStyle = scarfCol;
+        ctx.fillRect(-3.8, hipY - 2.2, 7.6, 2.6);
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(3.8, hipY); ctx.lineTo(shX + 5.2, shY - 1); ctx.stroke();
+
+        // Sculpted Faceted Head, Swept Hair/Hood & Glowing Visor
+        const hx = shX + Math.sin(torsoLean * 0.7) * 5.8;
+        const hy = shY - 5.5;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(hx - 6.5, hy - 2.5);
+        ctx.lineTo(hx + 2.5, hy - 5.2);
+        ctx.lineTo(hx + 4.5, hy + 2.5);
+        ctx.lineTo(hx - 4.5, hy + 2.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = suitCol;
+        ctx.beginPath(); ctx.arc(hx + 0.5, hy - 0.5, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rimCol;
+        ctx.fillRect(hx + 1.2, hy - 2.0, 4.0, 2.2);
+
+        // Front Leg & Front Arm (Lit foreground anatomical polygons with rim highlights)
+        this.drawAnatomicalLimb(ctx, 0, hipY, rThigh, 9.8, rKnee, 9.8, 3.2, 2.3, 1.5, suitCol, rimCol, true);
+        this.drawAnatomicalLimb(ctx, shX, shY, rShoulder, 8.8, rElbow, 8.2, 2.4, 1.8, 1.3, suitCol, rimCol, false);
+
+        ctx.restore();
+      },
+
+      // 4. Intricate Chahi / Canabalt Brutalist Citadel Facade (Buttresses, Trusses, Rooftop Spires & Windows)
+      drawBrutalistStructure: function(ctx, sx, y, w, h, hasAtrium, roofH, rimCol) {
+        if (!ctx || typeof ctx.save !== 'function') return;
+        rimCol = rimCol || '#38bdf8';
+        ctx.save();
+
+        // Main Beveled Monolith Body with vertical depth gradient
+        const bGrad = ctx.createLinearGradient(sx, y, sx, y + h);
+        bGrad.addColorStop(0, '#162038');
+        bGrad.addColorStop(0.5, '#0f172a');
+        bGrad.addColorStop(1, '#070b16');
+        this.drawChahiPolygon(
+          ctx,
+          [[sx, y + h], [sx, y + 8], [sx + 8, y], [sx + w - 8, y], [sx + w, y + 8], [sx + w, y + h]],
+          bGrad, rimCol, 2.2
+        );
+
+        // Horizontal Structural Cornice Band & Diagonal Cross-Bracing Trusses
+        ctx.fillStyle = '#090e1c';
+        ctx.fillRect(sx + 4, y + 12, w - 8, 14);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.lineWidth = 1.2;
+        for (let tx = sx + 12; tx < sx + w - 36; tx += 36) {
+          ctx.beginPath();
+          ctx.moveTo(tx, y + 12); ctx.lineTo(tx + 36, y + 26);
+          ctx.moveTo(tx + 36, y + 12); ctx.lineTo(tx, y + 26);
+          ctx.stroke();
+        }
+
+        // Slanted Chahi Buttress Bays & Illuminated Industrial Slit Windows
+        const bayStep = 64;
+        for (let bx = sx + 22; bx < sx + w - 42; bx += bayStep) {
+          this.drawChahiPolygon(
+            ctx,
+            [[bx, y + h], [bx + 6, y + 34], [bx + 32, y + 34], [bx + 38, y + h]],
+            '#090d1a', 'rgba(148, 163, 184, 0.14)', 1
+          );
+          // Subtle glowing vertical telemetry slits inside bays
+          if (((Math.floor(bx) >> 3) % 3) === 0) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+            ctx.fillRect(bx + 17, y + 48, 4, 22);
+            ctx.fillRect(bx + 17, y + 82, 4, 14);
+          }
+        }
+
+        // Rooftop Antennas & Brutalist Ventilation Spires (on non-atrium roofs)
+        if (!hasAtrium && w > 300) {
+          const ax = sx + w * 0.28;
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ax, y); ctx.lineTo(ax, y - 42);
+          ctx.moveTo(ax + 12, y); ctx.lineTo(ax + 12, y - 26);
+          ctx.stroke();
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath(); ctx.arc(ax, y - 44, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Overhead Atrium Canopy with Diagonal Truss Girders
+        if (hasAtrium) {
+          const ceilY = y - (roofH || 86);
+          this.drawChahiPolygon(
+            ctx,
+            [[sx + 6, ceilY], [sx + 18, ceilY - 22], [sx + w - 18, ceilY - 22], [sx + w - 6, ceilY]],
+            '#0f172a', rimCol, 1.8
+          );
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.lineWidth = 1.2;
+          for (let gx = sx + 22; gx < sx + w - 40; gx += 32) {
+            ctx.beginPath();
+            ctx.moveTo(gx, ceilY - 20); ctx.lineTo(gx + 16, ceilY - 2);
+            ctx.lineTo(gx + 32, ceilY - 20);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      },
+
+      // 5. Cantilevered Steel-Truss Viaduct Span (Replaces hollow strokeRect boxes!)
+      drawTrussViaduct: function(ctx, sx, y, w, h, triggered) {
+        if (!ctx || typeof ctx.save !== 'function') return;
+        ctx.save();
+        const topCol = triggered ? '#fb923c' : '#38bdf8';
+        ctx.fillStyle = triggered ? '#1e1b2e' : '#0f172a';
+        ctx.fillRect(sx, y, w, 5);
+        ctx.strokeStyle = topCol;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + w, y); ctx.stroke();
+
+        // Diagonal Under-slung Steel Truss Triangle
+        ctx.strokeStyle = triggered ? '#f43f5e' : '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, y + 4);
+        ctx.lineTo(sx + w * 0.5, y + h + 8);
+        ctx.lineTo(sx + w, y + 4);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      },
+
+      // 6. Articulated Biomechanical War-Strider (Replaces 2-line stick tripods!)
+      drawBiomechanicalStrider: function(ctx, sx, headY, phase, beamAngle) {
+        if (!ctx || typeof ctx.save !== 'function') return;
+        ctx.save();
+        // Faceted Armored Carapace Head
+        this.drawChahiPolygon(
+          ctx,
+          [[sx - 22, headY + 4], [sx - 10, headY - 14], [sx + 14, headY - 10], [sx + 24, headY + 6], [sx, headY + 12]],
+          '#0b1120', 'rgba(56, 189, 248, 0.35)', 1.4
+        );
+
+        // 3 Multi-Jointed Articulated Biomechanical Legs with Knee Joints
+        const legOffsets = [-1, 0, 1];
+        for (let i = 0; i < 3; i++) {
+          const side = legOffsets[i];
+          const stride = Math.sin(phase * 1.5 + i * 2.1) * 14;
+          const kneeX = sx + side * 26 + stride * 0.5;
+          const kneeY = headY + 95;
+          const footX = sx + side * 42 + stride;
+          const footY = 485;
+
+          ctx.strokeStyle = i === 1 ? '#1e293b' : '#0f172a';
+          ctx.lineWidth = i === 1 ? 5 : 3.5;
+          ctx.beginPath();
+          ctx.moveTo(sx + side * 8, headY + 8);
+          ctx.lineTo(kneeX, kneeY);
+          ctx.lineTo(footX, footY);
+          ctx.stroke();
+
+          // Glowing hydraulic knee node
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.4)';
+          ctx.beginPath(); ctx.arc(kneeX, kneeY, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Glowing Cyclops Searchlight Eye
+        ctx.fillStyle = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#38bdf8';
+        ctx.beginPath(); ctx.arc(sx + 6, headY - 1, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Volumetric Searchlight Cone with Internal Scanline Ribs
+        const targetX = sx + Math.sin(beamAngle) * 250;
+        const coneGrad = ctx.createLinearGradient(sx + 6, headY, targetX, 520);
+        coneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.20)');
+        coneGrad.addColorStop(0.6, 'rgba(56, 189, 248, 0.07)');
+        coneGrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(sx + 6, headY);
+        ctx.lineTo(targetX - 58, 520);
+        ctx.lineTo(targetX + 58, 520);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      },
+
+      // 7. 5th Depth Plane: Fast-Scrolling (1.35x) Foreground Silhouette Girders & Cables
+      drawForegroundSilhouettePass: function(ctx, cameraX) {
+        if (!ctx || typeof ctx.save !== 'function') {
+          if (typeof ctx === 'number' && cameraX === undefined) {
+            cameraX = ctx;
+            ctx = _smartCtx;
+            if (window.__COMPAT_REPORT__ && window.__COMPAT_REPORT__.warnings && window.__COMPAT_REPORT__.warnings.length < 32) {
+              window.__COMPAT_REPORT__.warnings.push('[ASSETS] drawForegroundSilhouettePass called without ctx; auto-bound _smartCtx.');
+            }
+          } else {
+            return;
+          }
+        }
+        const safeCam = Number.isFinite(cameraX) ? cameraX : 0;
+        ctx.save();
+        const fgCam = safeCam * 1.38;
+        ctx.fillStyle = '#03060e';
+        for (let i = 0; i < 4; i++) {
+          const gx = ((i * 650 - fgCam) % 2600 + 2600) % 2600 - 300;
+          // Out-of-focus foreground industrial steel column & diagonal brace
+          ctx.fillRect(gx, 48, 18, 504);
+          ctx.beginPath();
+          ctx.moveTo(gx + 18, 120);
+          ctx.lineTo(gx + 95, 48);
+          ctx.lineTo(gx + 115, 48);
+          ctx.lineTo(gx + 18, 145);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    },
+
+    on: function(eventName, callback) {
+      if (!this.events[eventName]) this.events[eventName] = [];
+      this.events[eventName].push(callback);
+    },
+    emit: function(eventName, payload) {
+      const listeners = this.events[eventName] || [];
+      for (let i = 0; i < listeners.length; i++) {
+        try { listeners[i](payload, this.state); }
+        catch (e) { _recordStudioError('event:' + eventName, (e && e.message) ? e.message : e); }
+      }
+    },
+
+    registerModule: function(name, moduleDef) {
+      if (this.modules[name]) return;
+      this.modules[name] = moduleDef;
+      window.__COMPAT_REPORT__.modulesLoaded.push(name);
+      if (typeof moduleDef.update === 'function') {
+        this.hooks.update.push({ name: name, ref: moduleDef, fn: moduleDef.update.bind(moduleDef) });
+      }
+      if (typeof moduleDef.render === 'function') {
+        const renderHint = _inspectRenderHookSignature(moduleDef.render, name + '.render');
+        this.hooks.render.push({
+          name: name,
+          ref: moduleDef,
+          fn: moduleDef.render.bind(moduleDef),
+          sigHint: renderHint
+        });
+      }
+      if (name === 'Milestone_v0_1_0' && typeof moduleDef.renderPostWorldPass === 'function') {
+        const postHint = _inspectRenderHookSignature(moduleDef.renderPostWorldPass, name + '.renderPostWorldPass');
+        this.hooks.postWorld = {
+          name: name,
+          ref: moduleDef,
+          fn: moduleDef.renderPostWorldPass.bind(moduleDef),
+          sigHint: postHint
+        };
+      }
+      for (let i = 0; i < this.renderPassOrder.length; i++) {
+        const passName = this.renderPassOrder[i];
+        if (typeof moduleDef[passName] === 'function') {
+          const passHint = _inspectRenderHookSignature(moduleDef[passName], name + '.' + passName);
+          this.hooks.passes[passName].push({
+            name: name,
+            pass: passName,
+            ref: moduleDef,
+            fn: moduleDef[passName].bind(moduleDef),
+            sigHint: passHint
+          });
+          if (!window.__COMPAT_REPORT__.declarativePasses[passName]) {
+            window.__COMPAT_REPORT__.declarativePasses[passName] = [];
+          }
+          window.__COMPAT_REPORT__.declarativePasses[passName].push(name);
+        }
+      }
+      if (typeof moduleDef.init === 'function') {
+        try { moduleDef.init(this.state, this); }
+        catch (e) { _recordStudioError(name + '.init', (e && e.message) ? e.message : e); }
+      }
+    }
+  };
+
+  const _st = window.StudioEngine.state;
+  _st.level = _st.world;
+  _st.lasers = _sharedProjectiles;
+  _st.bullets = _sharedProjectiles;
+  _st.obstacles = _sharedHazards;
+  _st.asteroids = _sharedHazards;
+  _st.particles = _sharedParticles;
+  _st.floatingTexts = _sharedFloatingTexts;
+  window.__GAME_STATE__ = _st;
+
+  const KEY_MAP = {
+    ArrowUp: 'up', KeyW: 'up',
+    ArrowDown: 'down', KeyS: 'down',
+    ArrowLeft: 'left', KeyA: 'left',
+    ArrowRight: 'right', KeyD: 'right',
+    Space: 'jump', ShiftLeft: 'action', ShiftRight: 'action', KeyE: 'action',
+    KeyM: 'map', Digit1: 'digit1', Digit2: 'digit2', Digit3: 'digit3', Digit4: 'digit4'
+  };
+  window.addEventListener('keydown', e => {
+    const k = KEY_MAP[e.code];
+    if (k) {
+      _st.keys[k] = true;
+      if (k === 'jump') _st.keys.space = true;
+      if (k === 'action') _st.keys.shift = true;
+    }
+    window.StudioEngine.emit('KEYDOWN', { code: e.code, key: e.key });
+  });
+  window.addEventListener('keyup', e => {
+    const k = KEY_MAP[e.code];
+    if (k) {
+      _st.keys[k] = false;
+      if (k === 'jump') _st.keys.space = false;
+      if (k === 'action') _st.keys.shift = false;
+    }
+    window.StudioEngine.emit('KEYUP', { code: e.code, key: e.key });
+  });
+  _baseCanvas.addEventListener('mousemove', e => {
+    const rect = _baseCanvas.getBoundingClientRect();
+    _st.pointer.x = (e.clientX - rect.left) * (800 / (rect.width || 800));
+    _st.pointer.y = (e.clientY - rect.top) * (600 / (rect.height || 600));
+  });
+  _baseCanvas.addEventListener('mousedown', () => {
+    _st.pointer.clicked = true;
+    window.StudioEngine.emit('POINTER_DOWN', { x: _st.pointer.x, y: _st.pointer.y });
+  });
+  window.addEventListener('mouseup', () => { _st.pointer.clicked = false; });
+
+  (function runMicrokernel() {
+    let lastTime = performance.now();
+    function tick(now) {
+      const rawDtMs = now - lastTime;
+      const dt = Math.min(Math.max(rawDtMs, 0) / 1000, 0.05);
+      lastTime = now;
+      const engine = window.StudioEngine;
+      const state = engine.state;
+      state.dt = dt;
+      state.tick++;
+
+      if (typeof state.score === 'number') state.score = Math.floor(state.score);
+      if (state.stats && typeof state.stats.combo === 'number') {
+        state.stats.combo = Math.round(state.stats.combo * 10) / 10;
+      }
+
+      if (_modalOwnerThisFrame && _modalOwnerThisFrame !== 'BOOT_HOLD') {
+        state.paused = true;
+      } else if (_modalOwnerThisFrame === 'BOOT_HOLD') {
+        _modalOwnerThisFrame = null;
+      }
+
+      // Bidirectional Health <-> Shields Sync & Velocity Clamping
+      if (state.player) {
+        const p = state.player;
+        if (typeof engine._prevHealth !== 'number') engine._prevHealth = 3;
+        const curMin = Math.min(
+          typeof p.health === 'number' ? p.health : 3,
+          typeof p.shields === 'number' ? p.shields : 3
+        );
+        if (curMin < engine._prevHealth) {
+          p.health = Math.max(0, curMin);
+          p.shields = p.health;
+          p.invuln = Math.max(p.invuln || 0, 1.2);
+          engine._prevHealth = p.health;
+          engine.emit('PLAYER_DAMAGED', { health: p.health, shields: p.shields });
+        } else if (Math.max(p.health || 0, p.shields || 0) > engine._prevHealth) {
+          const restored = Math.max(p.health || 0, p.shields || 0);
+          p.health = restored;
+          p.shields = restored;
+          engine._prevHealth = restored;
+        }
+        if (!state.paused && !state.gameOver && typeof p.health === 'number' && p.health <= 0) {
+          if ((state.tick || 0) < 120) {
+            p.health = p.maxHealth || 5;
+            p.shields = p.health;
+            engine._prevHealth = p.health;
+          } else {
+            const m5 = engine.modules['Milestone_v0_5_0'];
+            if (m5 && typeof m5.triggerChronicle === 'function') m5.triggerChronicle(state, false);
+            else { p.health = p.maxHealth || 5; p.shields = p.health; engine._prevHealth = p.health; }
+          }
+        }
+        const spd = Math.hypot(p.vx || 0, p.vy || 0);
+        const maxSpd = p.maxSpeed || 320;
+        if (spd > maxSpd) {
+          p.vx = (p.vx / spd) * maxSpd;
+          p.vy = (p.vy / spd) * maxSpd;
+        }
+      }
+
+      // Studio v7.0 Camera Framing & Visibility Invariant Guard
+      if (state.world && typeof state.world.cameraY === 'number') {
+        if (isNaN(state.world.cameraY) || Math.abs(state.world.cameraY) > 55) {
+          state.world.cameraY = Math.max(-45, Math.min(45, (state.player.y - 360) * 0.25));
+        }
+      }
+      // Screen-Shake Damping
+      if (state.world && typeof state.world.cameraShake === 'number' && state.world.cameraShake > 0) {
+        state.world.cameraShake *= (state.keys && state.keys.jump) ? 0.85 : Math.pow(0.01, dt);
+        if (state.world.cameraShake < 0.25) state.world.cameraShake = 0;
+      }
+
+      // 1. Update Phase
+      for (let i = 0; i < engine.hooks.update.length; i++) {
+        const h = engine.hooks.update[i];
+        if (h.name === 'Milestone_v0_1_0' && (state.paused || _modalOwnerThisFrame)) continue;
+        if (_modalOwnerThisFrame && h.name !== _modalOwnerThisFrame && h.name !== 'Milestone_v0_1_0') continue;
+        try { h.fn(dt, state, engine); }
+        catch (e) {
+          _recordStudioError(h.name + '.update', (e && e.message) ? e.message : e);
+        }
+      }
+
+      // 2. Render Phase (Studio v10.0 Declarative Multi-Pass Scene Graph + 2-Canvas Z-Compositor)
+      _modalCtx.clearRect(0, 0, 800, 600);
+      _modalOwnerThisFrame = null;
+
+      const _executedPasses = [];
+      let _hasDeclarativePass = false;
+      for (let i = 0; i < engine.renderPassOrder.length; i++) {
+        if (engine.hooks.passes[engine.renderPassOrder[i]].length > 0) {
+          _hasDeclarativePass = true;
+          break;
+        }
+      }
+      const _hasAnyRenderHook = engine.hooks.render.length > 0 || _hasDeclarativePass;
+
+      function _invokeRenderHook(h, sourceLabel, resetTransform) {
+        _currentModName = h.name;
+        _inModalPass = false;
+        _hookSaveDepth = 0;
+        _baseCtx.save();
+        _modalCtx.save();
+        if (resetTransform) {
+          _baseCtx.setTransform(1, 0, 0, 1, 0, 0);
+          _modalCtx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+        _baseCtx.textAlign = 'left';
+        _baseCtx.textBaseline = 'alphabetic';
+        _baseCtx.globalAlpha = 1.0;
+        _baseCtx.shadowBlur = 0;
+        try {
+          h.fn(_smartCtx, state, engine);
+        } catch (e) {
+          const baseMsg = (e && e.message) ? String(e.message) : String(e);
+          const fullMsg = h.sigHint ? (baseMsg + ' [hint: ' + h.sigHint + ']') : baseMsg;
+          _recordStudioError(sourceLabel, fullMsg);
+        } finally {
+          while (_hookSaveDepth > 0) {
+            _hookSaveDepth--;
+            _modalCtx.restore();
+            _baseCtx.restore();
+          }
+          _inModalPass = false;
+          _modalCtx.restore();
+          _baseCtx.restore();
+        }
+      }
+
+      function _runDeclarativePass(passName, resetTransform) {
+        const list = engine.hooks.passes[passName];
+        if (!list || list.length === 0) return;
+        for (let i = 0; i < list.length; i++) {
+          const h = list[i];
+          _executedPasses.push(h.name + ':' + passName);
+          _invokeRenderHook(h, h.name + '.' + passName, resetTransform);
+        }
+      }
+
+      if (!_hasAnyRenderHook) {
+        _baseCtx.fillStyle = '#090d16';
+        _baseCtx.fillRect(0, 0, 800, 600);
+        _baseCtx.fillStyle = '#38bdf8';
+        _baseCtx.font = 'bold 20px monospace';
+        _baseCtx.textAlign = 'center';
+        _baseCtx.fillText('AETHELGARD UNIVERSAL MICROKERNEL v10.0 ONLINE', 400, 280);
+      } else {
+        // Pre-world declarative passes
+        _runDeclarativePass('renderSky', false);
+        _runDeclarativePass('renderParallax', false);
+        _runDeclarativePass('renderWorldFloor', false);
+
+        // Legacy render(ctx, state, engine) pass (100% backward compatible with v0.1.0..v0.5.0)
+        for (let i = 0; i < engine.hooks.render.length; i++) {
+          const h = engine.hooks.render[i];
+          _executedPasses.push(h.name + ':render');
+          _invokeRenderHook(h, h.name + '.render', false);
+        }
+
+        // World-space actor, lighting & foreground declarative passes
+        _runDeclarativePass('renderEntities', false);
+        _runDeclarativePass('renderLighting', false);
+        _runDeclarativePass('renderForeground', false);
+
+        // Legacy Studio v4.0 Scene-Graph Post-Pass (Articulated Actors, Silhouettes & Letterbox HUD)
+        const m1 = engine.modules['Milestone_v0_1_0'];
+        if (m1 && typeof m1.renderPostWorldPass === 'function') {
+          _executedPasses.push('Milestone_v0_1_0:renderPostWorldPass');
+          const postHook = engine.hooks.postWorld || (engine.hooks.postWorld = {
+            name: 'Milestone_v0_1_0',
+            ref: m1,
+            fn: m1.renderPostWorldPass.bind(m1),
+            sigHint: _inspectRenderHookSignature(m1.renderPostWorldPass, 'Milestone_v0_1_0.renderPostWorldPass')
+          });
+          _invokeRenderHook(postHook, 'Milestone_v0_1_0.renderPostWorldPass', false);
+        }
+        const m6 = engine.modules['Milestone_v0_6_0'];
+        if (m6 && typeof m6._drawTopTooltip === 'function' && !state.paused && !state.gameOver) {
+          _baseCtx.save();
+          try { m6._drawTopTooltip(_baseCtx, state); } catch (e) {}
+          _baseCtx.restore();
+        }
+
+        // Screen-space declarative HUD & Modal passes (guaranteed steady identity transform)
+        _runDeclarativePass('renderHUD', true);
+        _runDeclarativePass('renderModal', true);
+
+        if (_modalOwnerThisFrame) {
+          _baseCtx.drawImage(_modalCanvas, 0, 0);
+          window.__COMPAT_REPORT__.activeOwnerModal = _modalOwnerThisFrame;
+          state.paused = true;
+        } else {
+          window.__COMPAT_REPORT__.activeOwnerModal = null;
+          state.paused = false;
+        }
+      }
+
+      if (window.__STUDIO_ERRORS__.length > 0) {
+        const err = window.__STUDIO_ERRORS__[0];
+        _baseCtx.save();
+        _baseCtx.fillStyle = 'rgba(127, 29, 29, 0.95)';
+        _baseCtx.fillRect(20, 535, 760, 50);
+        _baseCtx.fillStyle = '#fecaca';
+        _baseCtx.font = 'bold 12px monospace';
+        _baseCtx.textAlign = 'left';
+        _baseCtx.fillText(`[PLUGIN FAULT ISOLATED] ${err.source}: ${err.msg}`, 32, 558);
+        _baseCtx.fillText(`Active Modules: ${Object.keys(engine.modules).length} | Faults Caught: ${window.__STUDIO_ERRORS__.length}`, 32, 575);
+        _baseCtx.restore();
+      }
+
+      // Studio v9.5 Behavioral & Frame-Timing Telemetry Update
+      const tel = window.__STUDIO_TELEMETRY__;
+      tel.frames++;
+      tel.canvasMounted = Boolean(_baseCanvas && document.body.contains(_baseCanvas));
+      tel.canvasWidth = _baseCanvas ? _baseCanvas.width : 0;
+      tel.canvasHeight = _baseCanvas ? _baseCanvas.height : 0;
+      tel.lastFramePasses = _executedPasses;
+
+      if (tel.frames > 1 && Number.isFinite(rawDtMs) && rawDtMs > 0) {
+        tel.dtSamples.push(rawDtMs);
+        if (tel.dtSamples.length > 120) tel.dtSamples.shift();
+        let sumDt = 0;
+        let minDt = tel.dtSamples[0];
+        let maxDt = tel.dtSamples[0];
+        for (let i = 0; i < tel.dtSamples.length; i++) {
+          const s = tel.dtSamples[i];
+          sumDt += s;
+          if (s < minDt) minDt = s;
+          if (s > maxDt) maxDt = s;
+        }
+        tel.avgDtMs = sumDt / tel.dtSamples.length;
+        tel.minDtMs = minDt;
+        tel.maxDtMs = maxDt;
+        tel.fps = tel.avgDtMs > 0 ? (1000 / tel.avgDtMs) : 0;
+      }
+
+      const p = state.player;
+      const w = state.world || {};
+      const playerPresent = Boolean(p && typeof p === 'object' && Number.isFinite(p.x) && Number.isFinite(p.y));
+      if (playerPresent) {
+        const camX = Number.isFinite(w.cameraX) ? w.cameraX : 0;
+        const camY = Number.isFinite(w.cameraY) ? w.cameraY : 0;
+        const pw = (typeof p.width === 'number' && p.width > 0) ? p.width : 24;
+        const ph = (typeof p.height === 'number' && p.height > 0) ? p.height : 24;
+        const sx = p.x - camX;
+        const sy = p.y - camY;
+        const left = sx - pw * 0.5;
+        const right = sx + pw * 0.5;
+        const top = sy - ph;
+        const bottom = sy + ph * 0.5;
+        const visible = Number.isFinite(sx) && Number.isFinite(sy) &&
+          right >= 0 && left <= tel.canvasWidth &&
+          bottom >= 0 && top <= tel.canvasHeight;
+        tel.player = {
+          present: true,
+          x: p.x, y: p.y,
+          screenX: sx, screenY: sy,
+          width: pw, height: ph,
+          visible: visible,
+          bbox: { left: left, top: top, right: right, bottom: bottom }
+        };
+        if (visible) tel.visibleFrames++;
+        if (!state.paused && !state.gameOver) {
+          tel.activeFrames++;
+          if (visible) tel.activeVisibleFrames++;
+        }
+      } else {
+        tel.player = {
+          present: false,
+          x: null, y: null,
+          screenX: null, screenY: null,
+          width: 0, height: 0,
+          visible: false,
+          bbox: null
+        };
+      }
+
+      state.pointer.clicked = false;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+  </script>
+  <!-- AUTONOMOUS AGENT MODULE PLUGINS -->
+  <script src="js/milestone_v0_1_0.js"></script>
+  <script src="js/milestone_v0_2_0.js"></script>
+  <script src="js/milestone_v0_3_0.js"></script>
+  <script src="js/milestone_v0_4_0.js"></script>
+  <script src="js/milestone_v0_5_0.js"></script>
+  <script src="js/milestone_v0_6_0.js"></script>
+  <script src="js/milestone_v0_7_0.js"></script>
+  <script src="js/milestone_v0_8_0.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+{
+  "rfc_id": "RFC-20261201-0B6437",
+  "title": "Interactive Kintsugi Faultlines: Sunken tatami fracture tiles that fill with glowing molten gold lacquer when stepped on repeatedly, creating a permanent luminous circuit that accelerates adjacent tea brewing and ricochets sliding utensils across the grid.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.8.0",
+  "milestone_target": "v0.8.0",
+  "milestone_tag": "v0.8.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Implement Kintsugi faultlines that accumulate stress charges on hex traversal, permanently solidifying into molten gold circuits that boost tea steep speed and ricochet utensils.",
+  "technical_specification": "Initialize `state.world.faultlines = {}` mapping `hexKey` (`q,r`) to `{ stepCount: 0, goldLevel: 0.0, active: false }`. On student move event `HEX_STEP`, increment `stepCount`. When `stepCount >= 3`, set `active = true` and lerp `goldLevel` to `1.0`. For active faultline hexes, apply a brewing velocity bonus `steepRate = 1.0 + 0.5 * goldLevel` to adjacent student brewing actions. In utensil slide resolution, whenever a sliding utensil trajectory encounters an active faultline, calculate specular reflection vector `d' = d - 2(d \u00b7 n)n` aligned to the hex border normal and broadcast `FAULTLINE_RICOCHET`.",
+  "acceptance_criteria": [
+    "Hexes record step counts and transition to active molten gold state at 3 steps without polling foreign modules.",
+    "Adjacent tea brewing operations receive +50% steep acceleration and sliding utensils ricochet along hex edge normals."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.hexes",
+      "state.player.activeSquad",
+      "state.world.slidingUtensils"
+    ],
+    "outputs": [
+      "state.world.faultlines",
+      "state.stats.steepRateBonus"
+    ],
+    "events": [
+      "HEX_STEP",
+      "FAULTLINE_ACTIVATED",
+      "FAULTLINE_RICOCHET"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Interactive Kintsugi Faultlines: Sunken tatami fracture tiles that fill with glowing molten gold lacquer when stepped on repeatedly, creating a permanent luminous circuit that accelerates adjacent tea brewing and ricochets sliding utensils across the grid.\n\nSummary:\nImplement Kintsugi faultlines that accumulate stress charges on hex traversal, permanently solidifying into molten gold circuits that boost tea steep speed and ricochet utensils.\n\nSpecification:\nInitialize `state.world.faultlines = {}` mapping `hexKey` (`q,r`) to `{ stepCount: 0, goldLevel: 0.0, active: false }`. On student move event `HEX_STEP`, increment `stepCount`. When `stepCount >= 3`, set `active = true` and lerp `goldLevel` to `1.0`. For active faultline hexes, apply a brewing velocity bonus `steepRate = 1.0 + 0.5 * goldLevel` to adjacent student brewing actions. In utensil slide resolution, whenever a sliding utensil trajectory encounters an active faultline, calculate specular reflection vector `d' = d - 2(d \u00b7 n)n` aligned to the hex border normal and broadcast `FAULTLINE_RICOCHET`.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107947.3870516,
+  "payload_diff": {
+    "title": "Interactive Kintsugi Faultlines: Sunken tatami fracture tiles that fill with glowing molten gold lacquer when stepped on repeatedly, creating a permanent luminous circuit that accelerates adjacent tea brewing and ricochets sliding utensils across the grid.",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.8.0",
+    "milestone_tag": "v0.8.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Implement Kintsugi faultlines that accumulate stress charges on hex traversal, permanently solidifying into molten gold circuits that boost tea steep speed and ricochet utensils.",
+    "technical_specification": "Initialize `state.world.faultlines = {}` mapping `hexKey` (`q,r`) to `{ stepCount: 0, goldLevel: 0.0, active: false }`. On student move event `HEX_STEP`, increment `stepCount`. When `stepCount >= 3`, set `active = true` and lerp `goldLevel` to `1.0`. For active faultline hexes, apply a brewing velocity bonus `steepRate = 1.0 + 0.5 * goldLevel` to adjacent student brewing actions. In utensil slide resolution, whenever a sliding utensil trajectory encounters an active faultline, calculate specular reflection vector `d' = d - 2(d \u00b7 n)n` aligned to the hex border normal and broadcast `FAULTLINE_RICOCHET`.",
+    "acceptance_criteria": [
+      "Hexes record step counts and transition to active molten gold state at 3 steps without polling foreign modules.",
+      "Adjacent tea brewing operations receive +50% steep acceleration and sliding utensils ricochet along hex edge normals."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.hexes",
+        "state.player.activeSquad",
+        "state.world.slidingUtensils"
+      ],
+      "outputs": [
+        "state.world.faultlines",
+        "state.stats.steepRateBonus"
+      ],
+      "events": [
+        "HEX_STEP",
+        "FAULTLINE_ACTIVATED",
+        "FAULTLINE_RICOCHET"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}
