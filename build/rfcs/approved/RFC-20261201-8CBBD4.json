@@ -1,0 +1,69 @@
+{
+  "rfc_id": "RFC-20261201-8CBBD4",
+  "title": "Sozu Water Fountain Hazard & Knockback: A kinetic bamboo seesaw fountain hex that rhythmically fills and clacks downward every two turns, projecting an arcing splash corridor that physically knocks back adjacent students or rival saboteurs and quenches nearby hearth embers into rolling aromatic steam.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Gameplay",
+  "target_milestone": "v0.7.0",
+  "milestone_target": "v0.7.0",
+  "milestone_tag": "v0.7.0",
+  "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "summary": "Kinetic Shishi-Odoshi bamboo fountain hazard that triggers knocking arc splashes, displacing units and transmuting embers to steam.",
+  "technical_specification": "Track `state.world.sozu = { q: 2, r: -2, fillLevel: 0, maxFill: 2, clackAngle: 0 }`. On `TURN_ENDED`, increment `fillLevel`. When `fillLevel >= maxFill`, set `clackAngle = 0.45`, trigger `SOZU_CLACK`, and reset `fillLevel = 0`. Compute 3-hex splash fan outward using axial vectors `(dq, dr)`. For any student/rival occupying target hexes, apply knockback `pos.q += dq; pos.r += dr`, clamped to grid bounds. If splash intersects `state.world.hearthEmbers`, set `ember.active = false` and spawn 16 steam particles in `state.world.particles` with buoyant velocity `vy = -1.2` and alpha decay `0.02/frame`.",
+  "acceptance_criteria": [
+    "Fountain triggers mechanical clack every 2 turns, pushing adjacent occupants back by exactly one hex.",
+    "Embers caught in splash area quench immediately, emitting upward drifting aromatic steam particles."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.stats.turnNumber",
+      "state.world.grid"
+    ],
+    "outputs": [
+      "state.world.sozu",
+      "state.player.squad[].q",
+      "state.player.squad[].r",
+      "state.world.particles"
+    ],
+    "events": [
+      "SOZU_CLACK",
+      "HAZARD_KNOCKBACK_RESOLVED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Gameplay] Sozu Water Fountain Hazard & Knockback: A kinetic bamboo seesaw fountain hex that rhythmically fills and clacks downward every two turns, projecting an arcing splash corridor that physically knocks back adjacent students or rival saboteurs and quenches nearby hearth embers into rolling aromatic steam.\n\nSummary:\nKinetic Shishi-Odoshi bamboo fountain hazard that triggers knocking arc splashes, displacing units and transmuting embers to steam.\n\nSpecification:\nTrack `state.world.sozu = { q: 2, r: -2, fillLevel: 0, maxFill: 2, clackAngle: 0 }`. On `TURN_ENDED`, increment `fillLevel`. When `fillLevel >= maxFill`, set `clackAngle = 0.45`, trigger `SOZU_CLACK`, and reset `fillLevel = 0`. Compute 3-hex splash fan outward using axial vectors `(dq, dr)`. For any student/rival occupying target hexes, apply knockback `pos.q += dq; pos.r += dr`, clamped to grid bounds. If splash intersects `state.world.hearthEmbers`, set `ember.active = false` and spawn 16 steam particles in `state.world.particles` with buoyant velocity `vy = -1.2` and alpha decay `0.02/frame`.",
+  "submitted_by": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+  "change_type": "ADJUST_MECHANICS",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107884.2072573,
+  "payload_diff": {
+    "title": "Sozu Water Fountain Hazard & Knockback: A kinetic bamboo seesaw fountain hex that rhythmically fills and clacks downward every two turns, projecting an arcing splash corridor that physically knocks back adjacent students or rival saboteurs and quenches nearby hearth embers into rolling aromatic steam.",
+    "discipline": "Gameplay",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.7.0",
+    "milestone_tag": "v0.7.0",
+    "author_role": "Lead Gameplay & Kinematics Specialist (State machines, physics integration, collision rules)",
+    "summary": "Kinetic Shishi-Odoshi bamboo fountain hazard that triggers knocking arc splashes, displacing units and transmuting embers to steam.",
+    "technical_specification": "Track `state.world.sozu = { q: 2, r: -2, fillLevel: 0, maxFill: 2, clackAngle: 0 }`. On `TURN_ENDED`, increment `fillLevel`. When `fillLevel >= maxFill`, set `clackAngle = 0.45`, trigger `SOZU_CLACK`, and reset `fillLevel = 0`. Compute 3-hex splash fan outward using axial vectors `(dq, dr)`. For any student/rival occupying target hexes, apply knockback `pos.q += dq; pos.r += dr`, clamped to grid bounds. If splash intersects `state.world.hearthEmbers`, set `ember.active = false` and spawn 16 steam particles in `state.world.particles` with buoyant velocity `vy = -1.2` and alpha decay `0.02/frame`.",
+    "acceptance_criteria": [
+      "Fountain triggers mechanical clack every 2 turns, pushing adjacent occupants back by exactly one hex.",
+      "Embers caught in splash area quench immediately, emitting upward drifting aromatic steam particles."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.stats.turnNumber",
+        "state.world.grid"
+      ],
+      "outputs": [
+        "state.world.sozu",
+        "state.player.squad[].q",
+        "state.player.squad[].r",
+        "state.world.particles"
+      ],
+      "events": [
+        "SOZU_CLACK",
+        "HAZARD_KNOCKBACK_RESOLVED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

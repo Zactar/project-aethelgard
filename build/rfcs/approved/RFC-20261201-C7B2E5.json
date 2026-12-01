@@ -1,0 +1,65 @@
+{
+  "rfc_id": "RFC-20261201-C7B2E5",
+  "title": "Incense Trail Scent Weaving & Dynamic Ribbon Flourishes: Diegetic smoke-ribbon trails drawn between consecutive student maneuver paths that swirl and coalesce into fragrant visual barriers, visually bending rival draft gusts and causing student uniform ribbons to flutter with real-time cloth physics.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Client",
+  "target_milestone": "v0.7.0",
+  "milestone_target": "v0.7.0",
+  "milestone_tag": "v0.7.0",
+  "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "summary": "Diegetic scented smoke ribbon trails linking consecutive movement steps to deflect rival drafts and animate uniform ribbon flutters.",
+  "technical_specification": "Append movement path points to `state.world.incenseTrails` array with structure `{ points: [{x,y}], lifetime: 120, scentType: student.ribbonColor }`. In render pass, draw Bezier spline connecting path hex centers using Canvas2D `quadraticCurveTo` and radial gradient fill `alpha = lifetime / 120`. When rival draft vectors `draft.vx, draft.vy` intersect trail line segments, scale draft velocity by `0.2` and deform smoke control points outward. Update `student.ribbonAngle = Math.sin(state.stats.tick * 0.1) * 0.35 + draft.vx * 0.1` to drive cloth flutter visuals without discrete HUD flags.",
+  "acceptance_criteria": [
+    "Movement paths render smooth fading multi-segment incense smoke splines matching student uniform palette.",
+    "Rival drafts passing through incense lines lose 80% velocity and deflect visibly around unit coordinates."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.player.squad[].moveHistory",
+      "state.world.rivalDrafts"
+    ],
+    "outputs": [
+      "state.world.incenseTrails",
+      "state.player.squad[].ribbonAngle"
+    ],
+    "events": [
+      "INCENSE_TRAIL_WEAVED",
+      "DRAFT_DEFLECTED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Client] Incense Trail Scent Weaving & Dynamic Ribbon Flourishes: Diegetic smoke-ribbon trails drawn between consecutive student maneuver paths that swirl and coalesce into fragrant visual barriers, visually bending rival draft gusts and causing student uniform ribbons to flutter with real-time cloth physics.\n\nSummary:\nDiegetic scented smoke ribbon trails linking consecutive movement steps to deflect rival drafts and animate uniform ribbon flutters.\n\nSpecification:\nAppend movement path points to `state.world.incenseTrails` array with structure `{ points: [{x,y}], lifetime: 120, scentType: student.ribbonColor }`. In render pass, draw Bezier spline connecting path hex centers using Canvas2D `quadraticCurveTo` and radial gradient fill `alpha = lifetime / 120`. When rival draft vectors `draft.vx, draft.vy` intersect trail line segments, scale draft velocity by `0.2` and deform smoke control points outward. Update `student.ribbonAngle = Math.sin(state.stats.tick * 0.1) * 0.35 + draft.vx * 0.1` to drive cloth flutter visuals without discrete HUD flags.",
+  "submitted_by": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+  "change_type": "UPDATE_UI_THEME",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107884.2075846,
+  "payload_diff": {
+    "title": "Incense Trail Scent Weaving & Dynamic Ribbon Flourishes: Diegetic smoke-ribbon trails drawn between consecutive student maneuver paths that swirl and coalesce into fragrant visual barriers, visually bending rival draft gusts and causing student uniform ribbons to flutter with real-time cloth physics.",
+    "discipline": "Client",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.7.0",
+    "milestone_tag": "v0.7.0",
+    "author_role": "Principal Client & UI Architect (Canvas 2D rendering, HUD overlays, visual feedback)",
+    "summary": "Diegetic scented smoke ribbon trails linking consecutive movement steps to deflect rival drafts and animate uniform ribbon flutters.",
+    "technical_specification": "Append movement path points to `state.world.incenseTrails` array with structure `{ points: [{x,y}], lifetime: 120, scentType: student.ribbonColor }`. In render pass, draw Bezier spline connecting path hex centers using Canvas2D `quadraticCurveTo` and radial gradient fill `alpha = lifetime / 120`. When rival draft vectors `draft.vx, draft.vy` intersect trail line segments, scale draft velocity by `0.2` and deform smoke control points outward. Update `student.ribbonAngle = Math.sin(state.stats.tick * 0.1) * 0.35 + draft.vx * 0.1` to drive cloth flutter visuals without discrete HUD flags.",
+    "acceptance_criteria": [
+      "Movement paths render smooth fading multi-segment incense smoke splines matching student uniform palette.",
+      "Rival drafts passing through incense lines lose 80% velocity and deflect visibly around unit coordinates."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.player.squad[].moveHistory",
+        "state.world.rivalDrafts"
+      ],
+      "outputs": [
+        "state.world.incenseTrails",
+        "state.player.squad[].ribbonAngle"
+      ],
+      "events": [
+        "INCENSE_TRAIL_WEAVED",
+        "DRAFT_DEFLECTED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

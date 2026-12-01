@@ -1,0 +1,67 @@
+{
+  "rfc_id": "RFC-20261201-2F8E15",
+  "title": "Interactive Tokonoma Scroll Alcove: An interactive wall structure that cycles four seasonal painted parchment states when struck by student abilities, projecting a color-shifting daylight aura across connected hex lanes that amplifies Steep or Poise through physical cherry petal or falling maple leaf vortexes instead of text tags.",
+  "target_subsystem": "web_client/index.html",
+  "discipline": "Systems",
+  "target_milestone": "v0.7.0",
+  "milestone_target": "v0.7.0",
+  "milestone_tag": "v0.7.0",
+  "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "summary": "Stateful Tokonoma alcove entity cycling four seasonal environmental auras that buff Steep and Poise along hex sightlines without text badges.",
+  "technical_specification": "Store `state.world.tokonoma = { season: 0, auraLanes: [], cycleTimer: 0 }` (0: Spring, 1: Summer, 2: Autumn, 3: Winter). On student ability activation hitting alcove tile `(q,r)`, increment `season = (season + 1) % 4`. Trace 3 linear hex corridors from alcove coordinates. For each connected student, apply seasonal modifier: Spring/Summer adds `+2 Steep`, Autumn/Winter adds `+2 Poise` directly in `student.tempStats`. Emit 8 swirling petal/leaf particle objects to `state.world.particles` per affected lane with sine-wave angular velocity `theta += 0.05` and hue shift `[340, 110, 25, 200][season]`.",
+  "acceptance_criteria": [
+    "Cycling Tokonoma updates `state.world.tokonoma.season` and recolors the projected lane glow cleanly.",
+    "Students positioned in projected corridors receive +2 Steep or +2 Poise without persistent rectangular HUD cards."
+  ],
+  "interface_contracts": {
+    "inputs": [
+      "state.world.grid",
+      "state.player.selectedAbilityHex"
+    ],
+    "outputs": [
+      "state.world.tokonoma.season",
+      "state.world.particles",
+      "state.player.squad[].tempStats"
+    ],
+    "events": [
+      "TOKONOMA_SEASON_CHANGED",
+      "AURA_LANES_PROJECTED"
+    ]
+  },
+  "pre_flight_passed": true,
+  "description": "[Systems] Interactive Tokonoma Scroll Alcove: An interactive wall structure that cycles four seasonal painted parchment states when struck by student abilities, projecting a color-shifting daylight aura across connected hex lanes that amplifies Steep or Poise through physical cherry petal or falling maple leaf vortexes instead of text tags.\n\nSummary:\nStateful Tokonoma alcove entity cycling four seasonal environmental auras that buff Steep and Poise along hex sightlines without text badges.\n\nSpecification:\nStore `state.world.tokonoma = { season: 0, auraLanes: [], cycleTimer: 0 }` (0: Spring, 1: Summer, 2: Autumn, 3: Winter). On student ability activation hitting alcove tile `(q,r)`, increment `season = (season + 1) % 4`. Trace 3 linear hex corridors from alcove coordinates. For each connected student, apply seasonal modifier: Spring/Summer adds `+2 Steep`, Autumn/Winter adds `+2 Poise` directly in `student.tempStats`. Emit 8 swirling petal/leaf particle objects to `state.world.particles` per affected lane with sine-wave angular velocity `theta += 0.05` and hue shift `[340, 110, 25, 200][season]`.",
+  "submitted_by": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+  "change_type": "NEW_ITEM",
+  "status": "PENDING_REVIEW",
+  "created_at": 1796107884.2068098,
+  "payload_diff": {
+    "title": "Interactive Tokonoma Scroll Alcove: An interactive wall structure that cycles four seasonal painted parchment states when struck by student abilities, projecting a color-shifting daylight aura across connected hex lanes that amplifies Steep or Poise through physical cherry petal or falling maple leaf vortexes instead of text tags.",
+    "discipline": "Systems",
+    "target_subsystem": "web_client/index.html",
+    "target_milestone": "v0.7.0",
+    "milestone_tag": "v0.7.0",
+    "author_role": "Principal Systems & Economy Architect (Data schemas, progression curves, state ledgers)",
+    "summary": "Stateful Tokonoma alcove entity cycling four seasonal environmental auras that buff Steep and Poise along hex sightlines without text badges.",
+    "technical_specification": "Store `state.world.tokonoma = { season: 0, auraLanes: [], cycleTimer: 0 }` (0: Spring, 1: Summer, 2: Autumn, 3: Winter). On student ability activation hitting alcove tile `(q,r)`, increment `season = (season + 1) % 4`. Trace 3 linear hex corridors from alcove coordinates. For each connected student, apply seasonal modifier: Spring/Summer adds `+2 Steep`, Autumn/Winter adds `+2 Poise` directly in `student.tempStats`. Emit 8 swirling petal/leaf particle objects to `state.world.particles` per affected lane with sine-wave angular velocity `theta += 0.05` and hue shift `[340, 110, 25, 200][season]`.",
+    "acceptance_criteria": [
+      "Cycling Tokonoma updates `state.world.tokonoma.season` and recolors the projected lane glow cleanly.",
+      "Students positioned in projected corridors receive +2 Steep or +2 Poise without persistent rectangular HUD cards."
+    ],
+    "interface_contracts": {
+      "inputs": [
+        "state.world.grid",
+        "state.player.selectedAbilityHex"
+      ],
+      "outputs": [
+        "state.world.tokonoma.season",
+        "state.world.particles",
+        "state.player.squad[].tempStats"
+      ],
+      "events": [
+        "TOKONOMA_SEASON_CHANGED",
+        "AURA_LANES_PROJECTED"
+      ]
+    },
+    "pre_flight_passed": true
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.7.0",
-  "last_updated": "2026-12-01T06:51:11.225078",
+  "active_version": "v0.8.0",
+  "last_updated": "2026-12-01T06:52:14.403616",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -210,29 +210,63 @@
       "version": "v0.7.0",
       "codename": "Operation Tokonoma Echoes",
       "theme": "Seasonal Scroll Resonance, Bamboo Water Clockwork & Incense Trails",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_7_0-01",
           "discipline": "Systems",
           "title": "Interactive Tokonoma Scroll Alcove: An interactive wall structure that cycles four seasonal painted parchment states when struck by student abilities, projecting a color-shifting daylight aura across connected hex lanes that amplifies Steep or Poise through physical cherry petal or falling maple leaf vortexes instead of text tags.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-2F8E15.json"
         },
         {
           "deliverable_id": "DELIV-V0_7_0-02",
           "discipline": "Gameplay",
           "title": "Sozu Water Fountain Hazard & Knockback: A kinetic bamboo seesaw fountain hex that rhythmically fills and clacks downward every two turns, projecting an arcing splash corridor that physically knocks back adjacent students or rival saboteurs and quenches nearby hearth embers into rolling aromatic steam.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-8CBBD4.json"
         },
         {
           "deliverable_id": "DELIV-V0_7_0-03",
           "discipline": "Client",
           "title": "Incense Trail Scent Weaving & Dynamic Ribbon Flourishes: Diegetic smoke-ribbon trails drawn between consecutive student maneuver paths that swirl and coalesce into fragrant visual barriers, visually bending rival draft gusts and causing student uniform ribbons to flutter with real-time cloth physics.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-C7B2E5.json"
+        }
+      ],
+      "completed_at": "2026-12-01T06:52:10.238293"
+    },
+    {
+      "version": "v0.8.0",
+      "codename": "Operation Kintsugi Resonance",
+      "theme": "Gold-Lacquered Faultlines, Kinetic Sh\u014dji Breeze, and Whisking Whirlpools",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_8_0-01",
+          "discipline": "Systems",
+          "title": "Interactive Kintsugi Faultlines: Sunken tatami fracture tiles that fill with glowing molten gold lacquer when stepped on repeatedly, creating a permanent luminous circuit that accelerates adjacent tea brewing and ricochets sliding utensils across the grid.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_8_0-02",
+          "discipline": "Gameplay",
+          "title": "Kinetic Sh\u014dji Windbreak Shifting: Tactile sliding paper partitions at board edges that squad members can physically tug inward or shove shut, redirecting disruptive garden gusts into whirlwind slipstreams that propel allies and sweep away rival steam plumes.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_8_0-03",
+          "discipline": "Client",
+          "title": "Diegetic Whisking Churn & Steam Eddies: In-world spinning froth vortices rendered over boiling kettles and active chawan bowls, displaying froth density via blossoming jade foam crests and rising steam ribbons without external UI badges.",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null
