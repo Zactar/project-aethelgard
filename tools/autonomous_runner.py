@@ -137,16 +137,21 @@ class AutonomousProductionOrchestrator:
         elif webapp_valid:
             logger.info(f"[Phase 5.5: Visual Critique v11.0] {critique_gate_reason}")
 
-        # Phase 6: Roadmap Audit & Release Packaging
+        # Phase 6: Roadmap Audit, Release Packaging & Atomic Full-Workspace Git Hygiene (Studio v11.5)
         audit_res = self.roadmap_engine.audit_active_milestone()
         burndown_pct = audit_res.get("completion_percentage", 0.0)
 
+        git_commit_result = None
         if burndown_pct >= 100.0 and webapp_valid and implemented_count > 0:
             logger.info(f"Milestone {active_ver} 100% verified by Chaos QA. Packaging release...")
             self.release_packager.package_release(active_ver)
             next_ms = self.roadmap_engine.evolve_to_next_milestone()
             if next_ms:
                 logger.info(f"[✓] Studio Horizon dynamically advanced to {next_ms.version}: '{next_ms.theme}'.")
+            git_commit_result = self.release_packager.commit_sprint_workspace(
+                version=active_ver,
+                next_version=next_ms.version if next_ms else None,
+            )
 
         ledger = self.codebase_engineer.gateway._load_ledger()
         cum_spend = ledger.get("total_spend_usd", 0.0)
@@ -160,6 +165,7 @@ class AutonomousProductionOrchestrator:
             "webapp_valid": webapp_valid,
             "burndown": audit_res,
             "visual_critique": visual_critique_result,
+            "git_commit": git_commit_result,
             "cumulative_spend_usd": cum_spend
         }
 
