@@ -5,6 +5,7 @@ if _ROOT not in _sys.path:
     _sys.path.insert(0, _ROOT)
 
 from services.agent_runtime.src.aesthetic_critique_engine import AestheticCritiqueEngine
+from services.agent_runtime.src.archetypes import resolve_workspace_archetype
 from services.agent_runtime.src.playtest_inspector import PlaytestInspector
 from services.agent_runtime.src.studio_self_healer import StudioSelfHealer
 import argparse
@@ -194,22 +195,31 @@ def verify_control_and_pacing_safeguards(plugin_files: List[Path]) -> Tuple[bool
     return True, f"Studio v5.0 Governance (Control, Deep Schema, Spatial Slots & Canvas Stack) Verified ({len(plugin_files)} modules; {status_note})"
 
 
-def verify_aesthetic_target_compliance(plugin_files: List[Path]) -> Tuple[bool, str]:
+def verify_aesthetic_target_compliance(
+    plugin_files: List[Path],
+    workspace_root: Optional[Path] = None,
+) -> Tuple[bool, str]:
     """
     Studio v8.0 Closed-Loop Aesthetic & Style Target Auditor:
     Computes live Visual Fidelity Score (0-100) and verifies skeletal/polygonal asset adoption.
     """
-    import json
-    target_path = (Path(__file__).resolve().parents[1] / "projects/aesthetic_target.json")
+    ws_root = Path(workspace_root) if workspace_root else WORKSPACE_ROOT
+    target_path = ws_root / "projects" / "aesthetic_target.json"
     if not target_path.exists():
         return True, "Aesthetic Target Audit skipped (no manifest)"
     manifest = json.loads(target_path.read_text(encoding="utf-8"))
     paradigm = manifest.get("visual_paradigm", "STANDARD")
-    rep = AestheticCritiqueEngine().evaluate_current_build()
+    rep = AestheticCritiqueEngine(workspace_root=ws_root).evaluate_current_build()
     return True, f"Aesthetic Critique v8.0 [{paradigm} | Fidelity: {rep['fidelity_score']}/100 | PolyOps: {rep['polygon_ops']}]"
 
-def run_headless_microkernel_audit(extra_plugin_path: Optional[str] = None) -> Tuple[bool, str]:
-    index_path = WORKSPACE_ROOT / "web_client" / "index.html"
+
+def run_headless_microkernel_audit(
+    extra_plugin_path: Optional[str] = None,
+    workspace_root: Optional[Path] = None,
+    archetype: Optional[str] = None,
+) -> Tuple[bool, str]:
+    ws_root = Path(workspace_root) if workspace_root else WORKSPACE_ROOT
+    index_path = ws_root / "web_client" / "index.html"
     if not index_path.exists():
         return False, "Missing web_client/index.html"
 
@@ -217,13 +227,21 @@ def run_headless_microkernel_audit(extra_plugin_path: Optional[str] = None) -> T
     if 'id="gameCanvas"' not in html or "requestAnimationFrame" not in html:
         return False, "Missing core canvas or requestAnimationFrame loop in index.html"
 
-    js_dir = WORKSPACE_ROOT / "web_client" / "js"
+    js_dir = ws_root / "web_client" / "js"
     plugin_files = [f for f in sorted(
         js_dir.glob("*.js"))] if js_dir.exists() else []
     if extra_plugin_path:
         ep = Path(extra_plugin_path)
-        if ep.exists() and ep not in plugin_files:
-            plugin_files.append(ep)
+        if ep.exists():
+            replaced = False
+            for idx, existing in enumerate(plugin_files):
+                if existing.name == ep.name:
+                    plugin_files[idx] = ep
+                    replaced = True
+                    break
+            if not replaced:
+                plugin_files.append(ep)
+                plugin_files.sort(key=lambda p: p.name)
 
     verified_names = []
     for pf in plugin_files:
@@ -239,11 +257,15 @@ def run_headless_microkernel_audit(extra_plugin_path: Optional[str] = None) -> T
     ctrl_ok, ctrl_msg = verify_control_and_pacing_safeguards(plugin_files)
     if not ctrl_ok:
         return False, ctrl_msg
-    aes_ok, aes_msg = verify_aesthetic_target_compliance(plugin_files)
-    cg_ok, cg_msg = StudioSelfHealer.verify_core_gameplay_invariants(plugin_files)
+    resolved_archetype = archetype or resolve_workspace_archetype(ws_root)
+    aes_ok, aes_msg = verify_aesthetic_target_compliance(plugin_files, workspace_root=ws_root)
+    cg_ok, cg_msg = StudioSelfHealer.verify_core_gameplay_invariants(
+        plugin_files,
+        archetype=resolved_archetype,
+    )
     if not cg_ok:
         return False, cg_msg
-    pi_ok, pi_msg = PlaytestInspector(WORKSPACE_ROOT).verify_playtest_invariants(plugin_files)
+    pi_ok, pi_msg = PlaytestInspector(ws_root).verify_playtest_invariants(plugin_files)
     if not pi_ok:
         return False, pi_msg
     return True, f"Verified {len(verified_names)} plugin(s) | {aes_msg} | {cg_msg} | {pi_msg} | {compat_msg} | {ctrl_msg}"

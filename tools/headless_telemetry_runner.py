@@ -34,6 +34,8 @@ if str(WORKSPACE_ROOT) not in sys.path:
 
 # Archetypes whose core game loop is board/grid-centric without a moving spatial player avatar.
 NON_SPATIAL_ARCHETYPES = frozenset({"tactical_grid"})
+DEFAULT_MIN_FRAME_DIFF = 0.005
+NON_SPATIAL_MIN_FRAME_DIFF = 0.0005
 
 # Deterministic 20-step input script (15 frames per step -> 300 frames total)
 DEFAULT_INPUT_SCRIPT: List[Tuple[str, Any]] = [
@@ -59,6 +61,30 @@ DEFAULT_INPUT_SCRIPT: List[Tuple[str, Any]] = [
     ("key", "Space"),
 ]
 
+# Deterministic 20-step multi-cell pointer + keyboard script for turn-based tactical grids
+TACTICAL_GRID_INPUT_SCRIPT: List[Tuple[str, Any]] = [
+    ("move", (320, 260)),
+    ("click", (320, 260)),
+    ("key", "KeyD"),
+    ("key", "Space"),
+    ("move", (400, 300)),
+    ("click", (400, 300)),
+    ("key", "KeyS"),
+    ("key", "Enter"),
+    ("move", (480, 320)),
+    ("click", (480, 320)),
+    ("key", "KeyA"),
+    ("key", "Space"),
+    ("move", (360, 360)),
+    ("click", (360, 360)),
+    ("key", "KeyW"),
+    ("key", "Digit1"),
+    ("move", (440, 240)),
+    ("click", (440, 240)),
+    ("key", "KeyD"),
+    ("key", "Space"),
+]
+
 
 def is_playwright_available() -> Tuple[bool, str]:
     """Checks whether the Python `playwright` package is importable (pure-Python check)."""
@@ -74,9 +100,11 @@ def is_playwright_available() -> Tuple[bool, str]:
 def resolve_workspace_archetype(workspace_root: Path = WORKSPACE_ROOT) -> str:
     """Resolves the active project archetype safely without raising on missing metadata."""
     try:
-        from services.agent_runtime.src.codebase_engineer import CodebaseEngineerAgent
+        from services.agent_runtime.src.archetypes import (
+            resolve_workspace_archetype as _resolve_archetype,
+        )
 
-        return CodebaseEngineerAgent(workspace_root=workspace_root).resolve_active_archetype()
+        return _resolve_archetype(workspace_root)
     except Exception:
         active_file = workspace_root / "projects" / "active_project.json"
         if active_file.exists():
@@ -175,7 +203,7 @@ def evaluate_telemetry_report(
     min_entropy: float = 0.5,
     min_contrast: float = 5.0,
     min_non_black_ratio: float = 0.01,
-    min_frame_diff: float = 0.005,
+    min_frame_diff: Optional[float] = None,
     min_visible_ratio: float = 0.5,
     max_avg_dt_ms: float = 250.0,
     max_spike_dt_ms: float = 2500.0,
@@ -183,10 +211,23 @@ def evaluate_telemetry_report(
 ) -> Tuple[bool, List[str], str]:
     """
     Deterministically validates a Studio v9.5 headless telemetry report.
-    Archetype-safe: only enforces `state.player` viewport bounding-box visibility
-    when a spatial player entity is present and the active archetype is spatial.
+    Archetype-safe:
+      - Enforces identical blank-framebuffer checks (entropy, contrast, non-black ratio) across all genres.
+      - Uses a gentler ambient/interaction motion floor (`NON_SPATIAL_MIN_FRAME_DIFF = 0.0005`) for
+        turn-based non-spatial grids while still rejecting frozen (`0.0`) renders.
+      - Enforces `state.player` viewport bounding-box visibility only for spatial archetypes.
     """
     failures: List[str] = []
+    archetype = str(report.get("archetype") or "generic_canvas")
+    effective_min_frame_diff = (
+        float(min_frame_diff)
+        if min_frame_diff is not None
+        else (
+            NON_SPATIAL_MIN_FRAME_DIFF
+            if archetype in NON_SPATIAL_ARCHETYPES
+            else DEFAULT_MIN_FRAME_DIFF
+        )
+    )
 
     studio_errors = report.get("studio_errors") or []
     page_errors = report.get("page_errors") or []
@@ -225,13 +266,12 @@ def evaluate_telemetry_report(
         failures.append(
             f"Black render detected: non_black_ratio={max_non_black:.4f} < {min_non_black_ratio:.4f}."
         )
-    if require_motion and max_diff < min_frame_diff:
+    if require_motion and max_diff < effective_min_frame_diff:
         failures.append(
-            f"Frozen render detected across frames: max_frame_diff_ratio={max_diff:.4f} < {min_frame_diff:.4f}."
+            f"Frozen render detected across frames: max_frame_diff_ratio={max_diff:.4f} < {effective_min_frame_diff:.4f}."
         )
 
     # Archetype-safe state.player bounding-box visibility check
-    archetype = str(report.get("archetype") or "generic_canvas")
     player_info = report.get("player") or {}
     player_present = bool(player_info.get("present", False))
     enforce_player_vis = bool(
@@ -469,17 +509,37 @@ def run_headless_telemetry_gauntlet(
                 cx = canvas_box["x"] + canvas_box["width"] * 0.5
                 cy = canvas_box["y"] + canvas_box["height"] * 0.5
 
-                steps = len(DEFAULT_INPUT_SCRIPT)
-                step_frames = max(1, math.ceil(target_frames / steps))
-                snapshot_steps = {2, max(3, steps // 2), steps}
+                def _canvas_point(pt: Any) -> Tuple[float, float]:
+                    if isinstance(pt, (tuple, list)) and len(pt) == 2:
+                        px = canvas_box["x"] + (float(pt[0]) / 800.0) * canvas_box["width"]
+                        py = canvas_box["y"] + (float(pt[1]) / 600.0) * canvas_box["height"]
+                        return px, py
+                    return cx, cy
 
-                for idx, (action, arg) in enumerate(DEFAULT_INPUT_SCRIPT, start=1):
+                input_script = (
+                    TACTICAL_GRID_INPUT_SCRIPT
+                    if resolved_archetype in NON_SPATIAL_ARCHETYPES
+                    else DEFAULT_INPUT_SCRIPT
+                )
+                steps = len(input_script)
+                step_frames = max(1, math.ceil(target_frames / steps))
+                snapshot_steps = (
+                    {1, max(2, steps // 3), max(3, (2 * steps) // 3), steps}
+                    if resolved_archetype in NON_SPATIAL_ARCHETYPES
+                    else {2, max(3, steps // 2), steps}
+                )
+
+                for idx, (action, arg) in enumerate(input_script, start=1):
                     if action == "key":
                         page.keyboard.down(arg)
                         page.wait_for_timeout(45)
                         page.keyboard.up(arg)
+                    elif action == "move":
+                        px, py = _canvas_point(arg)
+                        page.mouse.move(px, py)
                     elif action == "click":
-                        page.mouse.click(cx, cy)
+                        px, py = _canvas_point(arg)
+                        page.mouse.click(px, py)
 
                     next_frame = min(target_frames, idx * step_frames)
                     page.wait_for_function(

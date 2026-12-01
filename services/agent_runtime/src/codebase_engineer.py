@@ -31,6 +31,7 @@ from services.agent_runtime.src.archetypes import (
     infer_archetype,
     list_archetypes,
     load_archetype,
+    resolve_workspace_archetype,
 )
 from services.agent_runtime.src.blueprint_planner import BlueprintPlanner
 from services.agent_runtime.src.state_tree_compiler import compile_workspace_state_contract
@@ -125,7 +126,7 @@ class CodebaseEngineerAgent:
 
     def resolve_active_archetype(self, gdd_content: Optional[str] = None) -> str:
         """
-        Resolves the active genre archetype ID dynamically:
+        Resolves the active genre archetype ID dynamically via the shared Studio v10.5 resolver:
         1. Explicit `gdd_content` argument (used by tests or direct invocations).
         2. Recorded `archetype` in `projects/active_project.json` when its `gdd_hash` matches
            `projects/inbox/GDD.md` (or when no `GDD.md` is present).
@@ -133,42 +134,7 @@ class CodebaseEngineerAgent:
            `active_project.json` lacking an `archetype` key as well as hot-swapped GDDs).
         4. Fallback to `generic_canvas` if neither yields a genre signal.
         """
-        if gdd_content is not None:
-            return infer_archetype(gdd_content)
-
-        known = set(list_archetypes())
-        planner = BlueprintPlanner(workspace_root=self.workspace_root)
-        active_file = self.workspace_root / "projects" / "active_project.json"
-        gdd_path = self.workspace_root / "projects" / "inbox" / "GDD.md"
-
-        active_meta: Dict[str, Any] = {}
-        if active_file.exists():
-            try:
-                active_meta = json.loads(active_file.read_text(encoding="utf-8"))
-            except Exception:
-                active_meta = {}
-
-        if gdd_path.exists():
-            gdd_text = gdd_path.read_text(encoding="utf-8")
-            gdd_hash = planner.compute_gdd_hash(gdd_text)
-            recorded = active_meta.get("archetype")
-            if recorded in known and active_meta.get("gdd_hash") == gdd_hash:
-                return str(recorded)
-            return infer_archetype(
-                gdd_text,
-                genre=str(active_meta.get("genre", "")) if active_meta.get("gdd_hash") == gdd_hash else "",
-                title=str(active_meta.get("title", "")) if active_meta.get("gdd_hash") == gdd_hash else "",
-            )
-
-        recorded = active_meta.get("archetype")
-        if recorded in known:
-            return str(recorded)
-        if active_meta.get("genre") or active_meta.get("title"):
-            return infer_archetype(
-                genre=str(active_meta.get("genre", "")),
-                title=str(active_meta.get("title", "")),
-            )
-        return DEFAULT_ARCHETYPE_ID
+        return resolve_workspace_archetype(self.workspace_root, gdd_content=gdd_content)
 
     def get_microkernel_contract(
         self,
@@ -296,23 +262,32 @@ class CodebaseEngineerAgent:
             )
         return healed_code, all_repairs
 
-    def _verify_full_stack_in_sandbox(self, candidate_file: Path, candidate_code: str) -> Tuple[bool, str]:
+    def _verify_full_stack_in_sandbox(
+        self,
+        candidate_file: Path,
+        candidate_code: str,
+        archetype: Optional[str] = None,
+    ) -> Tuple[bool, str]:
         """
-        Executes the actual web_client/index.html microkernel + all prior plugins + candidate_code
-        and asserts 0 uncaught exceptions AND 0 isolated faults in window.__STUDIO_ERRORS__.
+        Executes the microkernel static & Core Gameplay QA audit against `self.workspace_root`
+        with `candidate_code` staged under its real plugin filename (e.g. `milestone_v0_1_0.js`),
+        preserving v0.1.0 vs v0.2.0+ semantics and active Studio v10.5 archetype awareness.
         """
         from tools.validate_webapp import run_headless_microkernel_audit
-        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as cand_tf:
-            cand_tf.write(candidate_code)
-            cand_path = cand_tf.name
-        try:
-            passed, msg = run_headless_microkernel_audit(extra_plugin_path=cand_path)
+
+        resolved_archetype = archetype or self.resolve_active_archetype()
+        candidate_name = Path(candidate_file).name or "milestone_candidate.js"
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            cand_path = Path(tmp_dir) / candidate_name
+            cand_path.write_text(candidate_code, encoding="utf-8")
+            passed, msg = run_headless_microkernel_audit(
+                extra_plugin_path=str(cand_path),
+                workspace_root=self.workspace_root,
+                archetype=resolved_archetype,
+            )
             if not passed:
                 logger.warning(f"[SandboxGuard] Candidate failed real-microkernel audit:\n{msg}")
             return passed, msg
-        finally:
-            if os.path.exists(cand_path):
-                os.unlink(cand_path)
 
     def _synthesize_cohesive_milestone_plugin(self, milestone_ver: str, rfcs: List[Dict[str, Any]]) -> bool:
         js_dir = self.workspace_root / "web_client" / "js"
@@ -362,7 +337,9 @@ Write the complete JavaScript code for `web_client/js/{plugin_filename}` using `
             return False
 
         js_code, _ = self._apply_post_synthesis_healers(plugin_filename, js_code)
-        passed, err_trace = self._verify_full_stack_in_sandbox(plugin_path, js_code)
+        passed, err_trace = self._verify_full_stack_in_sandbox(
+            plugin_path, js_code, archetype=active_archetype
+        )
         if not passed:
             logger.info(f"[Self-Healer] Attempting 1-pass autonomous repair for {plugin_filename}...")
             repair_prompt = (
@@ -373,7 +350,9 @@ Write the complete JavaScript code for `web_client/js/{plugin_filename}` using `
             )
             js_code = self._sanitize_code(self.gateway.complete(system_prompt, repair_prompt, temperature=0.1))
             js_code, _ = self._apply_post_synthesis_healers(plugin_filename, js_code)
-            passed, err_trace = self._verify_full_stack_in_sandbox(plugin_path, js_code)
+            passed, err_trace = self._verify_full_stack_in_sandbox(
+                plugin_path, js_code, archetype=active_archetype
+            )
             if not passed:
                 logger.error(f"[CodebaseEngineer] Self-healing failed for {plugin_filename}. Aborting commit.")
                 return False
