@@ -1,0 +1,114 @@
+{
+  "archetype_id": "dungeon_25d",
+  "display_name": "Top-Down / 2.5D Dungeon Crawler & Action Roguelike RPG",
+  "version": "10.5",
+  "description": "Atmospheric top-down or 2.5D dark-fantasy dungeon crawler / roguelike with 8-way wall-sliding combat, interconnected rooms, fog-of-war, loot tooltips, and RPG character customization.",
+  "detection": {
+    "priority": 25,
+    "explicit_aliases": [
+      "dungeon",
+      "roguelike",
+      "roguelite",
+      "rpg",
+      "top_down_rpg",
+      "isometric_rpg"
+    ],
+    "genre_keywords": [
+      "dungeon",
+      "dungeon crawler",
+      "roguelike",
+      "roguelite",
+      "action rpg",
+      "osr",
+      "top-down",
+      "2.5d",
+      "isometric",
+      "black chalice",
+      "souls-zelda",
+      "underworld"
+    ],
+    "body_keywords": [
+      "fog-of-war",
+      "fog of war",
+      "torchlight",
+      "shrines",
+      "shrine",
+      "brazier",
+      "braziers",
+      "melee",
+      "cleave",
+      "stamina",
+      "poise",
+      "character creation",
+      "dark-fantasy",
+      "archways",
+      "bone piles",
+      "sludge",
+      "loot",
+      "relics"
+    ],
+    "negative_keywords": [
+      "platformer",
+      "side-scroller",
+      "space shooter"
+    ]
+  },
+  "physics_and_controls": {
+    "control_scheme": [
+      "`WASD` / `Arrow Keys` (`state.keys.up`, `down`, `left`, `right`): 8-way normalized movement with smooth wall collision sliding.",
+      "`SPACE` (`state.keys.jump`): Primary directional melee cleave / attack (stamina-governed with hit-stop and poise knockback) AND modal confirm.",
+      "`SHIFT` / `E` (`state.keys.action`): Invulnerability-frame (i-frame) dodge-roll or shrine/chest interaction.",
+      "`M` (`state.keys.map`): Toggle dungeon room minimap overlay; `1`..`4` (`state.keys.digit1`..`digit4`): Quick-select class, pact, or relic draft.",
+      "Interactive RPG Character Creation modals support `[R]` live stat dice re-rolling, point allocation, background pacts, and weapon loadout toggles."
+    ],
+    "invariants": [
+      "Keep interconnected room coordinates, wall colliders, and doorway transitions synchronized via `state.world.rooms`, `state.world.gates`, and `state.world.props` (using `engine.claimSpatialSlot` to prevent overlapping shrines, chests, and spawns).",
+      "Enforce stamina costs, brief hit-stop frames, knockback impulses, and i-frame dodge windows during melee encounters.",
+      "When building RPG Character Creation modals, include interactive customization (`[R]` stat dice re-rolling, point allocation, background pacts, and weapon loadout toggles) rather than a static selector."
+    ]
+  },
+  "hud_safe_zones": {
+    "layout_name": "Top Status Ribbon + Non-Overlapping Corner Tactical Docks",
+    "playfield_viewport": {
+      "x_min": 0,
+      "x_max": 800,
+      "y_min": 38,
+      "y_max": 534
+    },
+    "reserved_zones": [
+      {
+        "zone": "Top Status Ribbon",
+        "rect": "x: 0..800, y: 0..36",
+        "purpose": "Health, stamina/mana, depth/room index, gold/currency, and active floor."
+      },
+      {
+        "zone": "Corner Tactical Docks (v0.2.0-v0.5.0)",
+        "rect": "Top-Left x: 12..250 y: 42..82 | Bottom-Left x: 12..320 y: 540..588 | Bottom-Right x: 540..788 y: 540..588",
+        "purpose": "Class/XP bar, equipped weapon/relic slots, and compact minimap/audio indicator."
+      }
+    ],
+    "rules": [
+      "NEVER draw world entities over item/lore tooltips — defer all tooltips to `state.world.activeTooltip` rendered in the final Z-pass!",
+      "Spatially de-collide floating combat texts and throttle periodic ground DoT popups (`>= 0.7s` cooldown) so damage numbers never stack into an illegible smudge.",
+      "All v0.6.0+ features must render diegetically inside dungeon rooms (props, shrines, bosses, lighting, ground telegraphs) rather than adding new HUD boxes."
+    ]
+  },
+  "assets_primitives": {
+    "recommended": [
+      "Optional `engine.Assets.drawChahiPolygon(ctx, points, fillHex, rimHex, rimWidth)` for bevelled dungeon flagstones, pillars, sarcophagi, and jagged enemy silhouettes.",
+      "Radial torchlight/brazier fog-of-war gradients (`createRadialGradient`) and flickering warm ember particles."
+    ],
+    "rendering_mandates": [
+      "NEVER render characters, monsters, or shrines as plain circles or rectangles! Draw every entity as a multi-part articulated dark-fantasy silhouette with procedural animation (`Math.sin(t * 8)` stride bob, breathing torso scale, held weapon/shield orientation, and glowing eyes/runes).",
+      "Layer floor tiles, ground shadows, props, articulated entities, torchlight vignette, and finally `state.world.activeTooltip` in strict back-to-front Z-order."
+    ]
+  },
+  "audio_dsp_profile": {
+    "synthesis_style": "Dark Ambient Drone, Steel Clashes & Low-Pass Resonant Chimes",
+    "max_gain": 0.06,
+    "guidelines": [
+      "Use low-frequency filtered ambient drones (`BiquadFilterNode` lowpass `< 300Hz`) for subterranean dungeon atmosphere.",
+      "Synthesize metallic melee strikes with short filtered noise + detuned triangle bursts (`< 650Hz`), and use warm harmonic `sine`/`triangle` arpeggios for shrine blessings and relic discoveries (keep gain `<= 0.06`)."
+    ]
+  }
+}

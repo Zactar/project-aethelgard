@@ -24,6 +24,14 @@ _WORKSPACE_ROOT = Path(__file__).resolve().parents[3]
 if str(_WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(_WORKSPACE_ROOT))
 
+from services.agent_runtime.src.archetypes import (
+    DEFAULT_ARCHETYPE_ID,
+    format_archetype_contract,
+    infer_archetype,
+    list_archetypes,
+    load_archetype,
+)
+from services.agent_runtime.src.blueprint_planner import BlueprintPlanner
 from services.agent_runtime.src.studio_retrospective_memory import StudioRetrospectiveMemory
 from services.agent_runtime.src.llm_gateway import LLMGateway
 
@@ -36,47 +44,7 @@ if not logger.handlers:
     logger.setLevel(logging.INFO)
 
 
-MICROKERNEL_CONTRACT = """
-- AESTHETICS, GRAPHICS & ARTICULATED ANIMATION MANDATE: NEVER render characters, monsters, or shrines as plain circles or rectangles! Every entity must be drawn as a multi-part articulated dark-fantasy silhouette with procedural animation (`Math.sin(t * 8)` stride bob, breathing torso scale, held weapon/shield orientation, and glowing eyes/runes).
-- UI/UX ERGONOMICS & Z-ORDER MANDATE: NEVER draw world entities over item/lore tooltips—defer all tooltips to `state.world.activeTooltip` rendered in the final Z-pass! De-collide floating combat texts spatially and throttle periodic ground DoT popups (`>= 0.7s` cooldown) so text never stacks into an illegible smudge.
-- CONTEXT-AWARE SCREEN SHAKE & STEADY HUD LAW: Apply cameraShake translations ONLY inside `ctx.save()...ctx.restore()` around world-space playfield rendering. Always call `ctx.setTransform(1,0,0,1,0,0)` before drawing the top status ribbon (`y: 0..36`) so UI text never shakes or clips past `x = 800`.
-- INTERACTIVE CHARACTER CUSTOMIZATION LAW: When building RPG Character Creation modals, include interactive customization (live `[R]` stat dice re-rolling, point allocation, background pacts, and weapon loadout toggles) rather than a static selector.
-- ESCALATING WAVE SEQUENCING & BOSS PACING LAW (MANDATORY):
-  Never spawn endgame bosses (`v0.5.0`) or all elite enemy types (`v0.4.0`) immediately on Wave 1!
-  - Wave 1 (`state.world.wave === 1`): Foundational core hazards only (`v0.1.0`) so the player masters controls.
-  - Wave 2–4 (`state.world.wave >= 2`): Gradually introduce environmental anomalies, hunter squadrons, and mid-run upgrade drafts.
-  - Wave 5+ (`state.world.wave >= 5`): Gate boss encounters strictly behind `state.world.wave >= 5` with a warning telegraph!
-- SINGLE-OWNER CONTROL MUTATION LAW:
-  Only Milestone `v0.1.0` may apply continuous movement/rotation physics (`keys.up`, `keys.left`, `keys.right`, `keys.down`), and only Milestone `v0.2.0` may bind `[SHIFT/E]` (`keys.action`) specials. Later milestones (`v0.3.0+`) MUST NOT add competing velocity impulses (`player.vx += ...`) to movement or fire keys!
-
-- CANONICAL STUDIO KEYBOARD & CONTROL SCHEME STANDARD (MANDATORY):
-  Never invent obscure keys or conflicting key bindings across milestones! Every module MUST adhere to this unified control map on `state.keys`:
-  1. `state.keys.left` / `state.keys.right` (`ArrowLeft`/`ArrowRight` or `A`/`D`): Steering / Angular Rotation / Menu Card Cycle.
-  2. `state.keys.up` (`ArrowUp` or `W`): Forward Thrust / Primary Acceleration.
-  3. `state.keys.down` (`ArrowDown` or `S`): Retro-Brake / Inertial Dampener / Crouch.
-  4. `state.keys.jump` (`Space`): Primary Weapon Fire (continuous while held) AND Menu Confirm / Replay Reset when a modal is open.
-  5. `state.keys.action` (`Shift` or `E`): Unified Special Ability / Dash-Parry Trigger. If multiple milestones add active abilities, trigger them together harmoniously on `state.keys.action` rather than binding new keys!
-  6. `state.keys.digit1`..`digit4` (`1`..`4`): Instant Card / Upgrade / Pilot Selection in modals.
-  7. MENU SCENE ISOLATION: Always begin `update(dt, state)` and `render(ctx, state)` in combat/hazard/boss modules (`v0.3.0+`) with `if (state.paused) return;` (unless that module is currently rendering the active modal) so enemies, bosses, and projectiles NEVER move or draw over Character Select, Upgrade Draft, or Game Over screens!
-
-- HUD NUMBER FORMATTING & WARM SFX DSP: Always format HUD scores as integers (`Math.floor(state.score)`) and multipliers to at most 1 decimal place (`combo.toFixed(1)`). Keep laser/combat SFX warm and punchy by keeping oscillator frequencies below `650Hz` with low gain (`<= 0.06`) so SFX never sound shrill.
-UNIVERSAL GAME DESIGN, KINETIC JUICE & AUDIO DSP CHARTER:
-- DIEGETIC WORLD MECHANICS OVER UI TEXT: Never add static text/number boxes to represent new features. Every feature must manifest visually and interactively inside the 2D playfield (animated sprites, terrain hazards, collectibles, boss attacks, weather particles, or active player abilities).
-- COORDINATE SPACE CONSISTENCY: Inspect loaded modules before spawning entities. Match the base module's coordinate system (e.g., if the player stays near a fixed screen Y while world objects scroll upward, spawn new world objects in that exact scrolling screen-space).
-- KINETIC GAME FEEL ("JUICE"): Use smooth velocity damping, particle bursts on collisions/pickups, floating score/status popups (`state.world.floatingTexts`), and brief `state.world.cameraShake` impulses on heavy impacts.
-- STUDIO v6.0 CINEMATIC PLATFORMER, SKELETAL RIG & CANABALT PHYSICS CONTRACT:
-  1. Standardized Skeletal & Polygon Asset Pipeline (`window.StudioEngine.Assets`):
-     - ALWAYS render the protagonist using `engine.Assets.drawArticulatedRunner(ctx, screenX, screenY, poseState, animPhase, p.vx, p.vy, opts)` where `poseState` is `'RUN'`, `'LEAP'`, `'FALL'`, `'LEDGE_MANTLE'`, or `'ROLL'`. NEVER draw the player as a plain rectangle or circle!
-     - Render background mountains, brutalist monoliths, and foreground silhouettes using `engine.Assets.drawChahiPolygon(ctx, points, fillHex, rimHex, rimWidth)` with multi-layer horizontal parallax (`cameraX * parallaxFactor`).
-  2. Buttery-Smooth Single-Button Canabalt + Prince of Persia Controls:
-     - `[SPACE]`, `[ArrowUp]`, `[KeyW]`, or `Mouse Click` (`state.keys.jump` / `state.pointer.clicked`) triggers Jump/Vault.
-     - Implement `120ms` Coyote Time (`p.coyoteTimer = 0.12` when grounded) and `140ms` Jump Buffer (`p.jumpBuffer = 0.14` on press) plus Variable Jump Height (cutting upward `p.vy *= 0.55` when the jump button is released early) so controls feel effortless and frame-perfect!
-     - Automatic Contextual Ledge-Grab (`LEDGE_MANTLE`): if the player contacts the upper 26px front edge of a building/platform while airborne, smoothly mantle onto the rooftop without dying!
-     - `[ArrowDown]`, `[KeyS]`, or `[Shift]` (`state.keys.down` / `state.keys.action`) triggers an acrobatic `ROLL` under low laser barriers.
-  3. 2.35:1 Widescreen Cinematic Letterbox (`y: 0..48` and `y: 552..600`):
-     - Keep 100% of telemetry (`DISTANCE`, `VELOCITY`, `FLOW STREAK`, control prompts) inside the top (`y: 0..48`) and bottom (`y: 552..600`) black cinema letterbox bars. NEVER draw HUD boxes inside `y: 48..552`!
-- PROCEDURAL WEB AUDIO DSP: For continuous movement/wind/engine/water sounds, synthesize a Web Audio API white-noise buffer routed through a `BiquadFilterNode` (bandpass/lowpass) modulated by speed; use harmonic `sine`/`triangle` arpeggios for positive feedback chimes.
-
+UNIVERSAL_MICROKERNEL_CONTRACT = """
 UNIVERSAL STUDIOENGINE MICROKERNEL CONTRACT (800x600 Canvas):
 Register one cohesive module using:
 window.StudioEngine.registerModule("Milestone_vX_Y_Z", {
@@ -95,24 +63,27 @@ SHARED BLACKBOARD (`state` / `window.StudioEngine.state`):
 - state.pointer: { x, y, clicked }
 - Events: engine.on("EVENT_NAME", (payload, state) => {}) and engine.emit("EVENT_NAME", payload)
 
-CRITICAL RULES & HUD SPATIAL ZONES:
-1. Keep code concise (<120 lines), modular, and 100% self-contained. For large item/relic/entity databases (e.g. 50-100+ items), NEVER write verbose multi-line objects per item; use compact tuple arrays or combinatorial prefix+base generators to synthesize 100+ items in <25 lines.
-2. STRICT HUD DOCKING CONTRACT & Z-ORDER RULES (Never overlap prior milestone HUD bars!):
-   - Always call `ctx.save()`, set `ctx.textAlign = 'left'`, and call `ctx.restore()` in `render()`.
-   - Top Bar `y: 0..42` is RESERVED for v0.1.0 (Speed, Distance, Health).
-   - Top-Left Dock `x: 12..250, y: 46..86` is RESERVED for v0.2.0 (Class, Level, XP Bar).
-   - Bottom-Left Dock `x: 12..345, y: 536..588` is RESERVED for v0.3.0 (Equipped Gear & Active Gadget).
-   - Top-Right Dock `x: 580..788, y: 46..106` is RESERVED for v0.4.0 (Biome, Grip, Relics).
-   - Bottom-Right Dock `x: 520..788, y: 536..588` is RESERVED for v0.5.0 (Yeti Proximity Radar, Audio Status, High Score).
-   - GAME DESIGN LAW FOR v0.6.0+: All 4 HUD corners are 100% FULL. DO NOT draw any new HUD rectangles or telemetry panels! Render all v0.6.0+ features diegetically in world space on the slope (sprites, ramps, bosses, particles, projectiles).
-   - NEVER open a modal if `state.paused === true` is already locked by another milestone.
-   - Top Bar `y: 0..42` is RESERVED for v0.1.0 (Speed, Distance, Health/Wipeouts).
-   - Sub-Top Left `x: 16..320, y: 48..84` is RESERVED for v0.2.0 (Class, Level, XP Bar, Combo).
-   - Sub-Top Right `x: 520..784, y: 48..110` is RESERVED for v0.3.0+ (Equipped Relics, Active Cooldown, Shelter Distance).
-   - Modal Overlays (Class Select, Level-Up, 500m Shelter Draft) must set `state.paused = true` while open and unpause (`state.paused = false`) upon selection.
-3. Always initialize any custom arrays/objects on `state` inside `init(state)` before reading them in `update` or `render`.
-4. Output ONLY valid, raw JavaScript code. No markdown fences, no prose.
+UNIVERSAL STUDIO INVARIANTS (ALL GENRES):
+- CONTEXT-AWARE SCREEN SHAKE & STEADY HUD LAW: Apply `cameraShake` translations ONLY inside `ctx.save()...ctx.restore()` around world-space playfield rendering. Always call `ctx.setTransform(1,0,0,1,0,0)` before drawing HUD overlays so UI text never shakes or clips past `x = 800`. Keep `ctx.save()` and `ctx.restore()` strictly balanced and set `ctx.textAlign = 'left'` inside `render()`.
+- SINGLE-OWNER CONTROL MUTATION LAW: Only Milestone `v0.1.0` may own primary movement/input state transitions, and only Milestone `v0.2.0` may bind `[SHIFT/E]` (`state.keys.action`) specials. Later milestones (`v0.3.0+`) MUST NOT add competing velocity impulses (`player.vx += ...`) or steal primary movement keys!
+- MENU SCENE ISOLATION & MODAL LOCKING: Always begin `update(dt, state)` and `render(ctx, state)` in `v0.3.0+` gameplay/hazard modules with `if (state.paused) return;` (unless that module owns the active modal). NEVER open a modal if `state.paused === true` is already locked by another milestone; always set `state.paused = true` while a modal is open and restore `state.paused = false` on dismissal.
+- ADDITIVE PLUGIN SAFETY: Never wipe the full canvas with an opaque non-modal `fillRect` in `v0.2.0+` plugins, and never re-initialize core world arrays created by `v0.1.0`.
+- HUD NUMBER FORMATTING: Always format HUD scores as integers (`Math.floor(state.score)`) and multipliers to at most 1 decimal place (`combo.toFixed(1)`).
+- DIEGETIC WORLD MECHANICS, COORDINATE CONSISTENCY & JUICE: Prefer visual world-space feedback over static text boxes; match `v0.1.0`'s coordinate space before spawning entities; use particle bursts, de-collided `state.world.floatingTexts`, and subtle `state.world.cameraShake` impulses on heavy impacts.
+- CRITICAL CODE RULES:
+  1. Keep code concise (<120 lines), modular, and 100% self-contained. For large item/relic/entity databases (50-100+ entries), use compact tuple arrays or combinatorial generators (<25 lines).
+  2. Always initialize any custom arrays/objects on `state` inside `init(state)` before reading them in `update` or `render`.
+  3. Output ONLY valid, raw JavaScript code. No markdown fences, no prose.
 """
+
+# Backward-compatible export alias (universal baseline; archetype rules are appended dynamically)
+MICROKERNEL_CONTRACT = UNIVERSAL_MICROKERNEL_CONTRACT
+
+
+def build_microkernel_contract(archetype_id: Optional[str] = None) -> str:
+    """Combines universal microkernel invariants with the resolved genre archetype pack."""
+    pack = load_archetype(archetype_id or DEFAULT_ARCHETYPE_ID)
+    return UNIVERSAL_MICROKERNEL_CONTRACT.strip() + "\n\n" + format_archetype_contract(pack)
 
 
 class CodebaseEngineerAgent:
@@ -138,6 +109,62 @@ class CodebaseEngineerAgent:
             if rfc_id not in applied:
                 applied.append(rfc_id)
         self.applied_rfcs_file.write_text(json.dumps(applied, indent=2), encoding="utf-8")
+
+    def resolve_active_archetype(self, gdd_content: Optional[str] = None) -> str:
+        """
+        Resolves the active genre archetype ID dynamically:
+        1. Explicit `gdd_content` argument (used by tests or direct invocations).
+        2. Recorded `archetype` in `projects/active_project.json` when its `gdd_hash` matches
+           `projects/inbox/GDD.md` (or when no `GDD.md` is present).
+        3. Fallback inference directly from `projects/inbox/GDD.md` (handles pre-v10.5
+           `active_project.json` lacking an `archetype` key as well as hot-swapped GDDs).
+        4. Fallback to `generic_canvas` if neither yields a genre signal.
+        """
+        if gdd_content is not None:
+            return infer_archetype(gdd_content)
+
+        known = set(list_archetypes())
+        planner = BlueprintPlanner(workspace_root=self.workspace_root)
+        active_file = self.workspace_root / "projects" / "active_project.json"
+        gdd_path = self.workspace_root / "projects" / "inbox" / "GDD.md"
+
+        active_meta: Dict[str, Any] = {}
+        if active_file.exists():
+            try:
+                active_meta = json.loads(active_file.read_text(encoding="utf-8"))
+            except Exception:
+                active_meta = {}
+
+        if gdd_path.exists():
+            gdd_text = gdd_path.read_text(encoding="utf-8")
+            gdd_hash = planner.compute_gdd_hash(gdd_text)
+            recorded = active_meta.get("archetype")
+            if recorded in known and active_meta.get("gdd_hash") == gdd_hash:
+                return str(recorded)
+            return infer_archetype(
+                gdd_text,
+                genre=str(active_meta.get("genre", "")) if active_meta.get("gdd_hash") == gdd_hash else "",
+                title=str(active_meta.get("title", "")) if active_meta.get("gdd_hash") == gdd_hash else "",
+            )
+
+        recorded = active_meta.get("archetype")
+        if recorded in known:
+            return str(recorded)
+        if active_meta.get("genre") or active_meta.get("title"):
+            return infer_archetype(
+                genre=str(active_meta.get("genre", "")),
+                title=str(active_meta.get("title", "")),
+            )
+        return DEFAULT_ARCHETYPE_ID
+
+    def get_microkernel_contract(
+        self,
+        archetype_id: Optional[str] = None,
+        gdd_content: Optional[str] = None,
+    ) -> str:
+        """Builds the full microkernel + active genre archetype prompt contract."""
+        resolved_id = archetype_id or self.resolve_active_archetype(gdd_content=gdd_content)
+        return build_microkernel_contract(resolved_id)
 
     def _extract_v1_blackboard_schema(self) -> str:
         """
@@ -284,10 +311,13 @@ class CodebaseEngineerAgent:
         combined_specs = "\n\n".join(specs_block)
 
         eng_card = self.memory.get_training_directive("Codebase_Engineer") if hasattr(self.memory, "get_training_directive") else ""
+        active_archetype = self.resolve_active_archetype()
+        logger.info(f"[CodebaseEngineer] Active genre archetype contract: '{active_archetype}'")
+        dynamic_contract = self.get_microkernel_contract(archetype_id=active_archetype)
         system_prompt = (
             eng_card + "\n\nYou are the Lead Systems & Gameplay Integration Architect in an autonomous game studio.\n"
-            "Synthesize a single, concise, cohesive, bug-free JavaScript plugin file implementing all deliverables for the active milestone.\n"
-            + MICROKERNEL_CONTRACT
+            "Synthesize a single, concise, cohesive, bug-free JavaScript plugin file implementing all deliverables for the active milestone.\n\n"
+            + dynamic_contract
         )
 
         user_prompt = f"""ACTIVE MILESTONE: {milestone_ver}

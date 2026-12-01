@@ -1,0 +1,111 @@
+{
+  "archetype_id": "tactical_grid",
+  "display_name": "Tactical Grid, Lattice & Turn-Based Abstract Strategy",
+  "version": "10.5",
+  "description": "Discrete spatial strategy, turn-based board/lattice duel, or grid puzzle centered on deterministic cell state machines, clear telegraphs, and dual pointer/keyboard ergonomics.",
+  "detection": {
+    "priority": 15,
+    "explicit_aliases": [
+      "grid",
+      "lattice",
+      "board",
+      "abstract_strategy",
+      "turn_based",
+      "puzzle_grid"
+    ],
+    "genre_keywords": [
+      "tactical",
+      "tactical duel",
+      "abstract strategy",
+      "spatial strategy",
+      "turn-based",
+      "board game",
+      "lattice",
+      "strategy duel",
+      "puzzle",
+      "chess",
+      "tic-tac-toe",
+      "trinitas"
+    ],
+    "body_keywords": [
+      "ninefold",
+      "alternating turns",
+      "discrete turns",
+      "collinear",
+      "minimax",
+      "ranks",
+      "files",
+      "sector",
+      "sectors",
+      "deadlock",
+      "sigil",
+      "triad",
+      "grid",
+      "board",
+      "turn state machine",
+      "contender"
+    ],
+    "negative_keywords": [
+      "platformer",
+      "metroidvania",
+      "space shooter",
+      "side-scroller"
+    ]
+  },
+  "physics_and_controls": {
+    "control_scheme": [
+      "`Mouse Hover` + `Left-Click` (`state.pointer.x`, `state.pointer.y`, `state.pointer.clicked`): Highlight and claim/select the hovered grid sector or cell.",
+      "`WASD` / `Arrow Keys` (`state.keys.up`, `down`, `left`, `right`): Discrete edge-triggered cursor step across board ranks and files (debounce/edge-detect so holding a key never skips cells uncontrollably).",
+      "`SPACE` / `ENTER` (`state.keys.jump`): Inscribe/confirm selection on the active cell, or confirm/relaunch when a modal or round-end state is open.",
+      "`state.keys.action` (`Shift`/`E`), `state.keys.map` (`M`), and `state.keys.digit1`..`digit4`: Mutator toggles, AI tier selection, and modal configuration."
+    ],
+    "invariants": [
+      "Drive gameplay via an explicit discrete turn/phase state machine (e.g. `PLAYER_TURN` -> `AI_THINKING` -> `ROUND_OVER`) rather than continuous gravity or velocity physics.",
+      "Enforce immutable cell/sector occupancy rules, deterministic win/collinear/board-evaluation checks after every move, and clear visual + audio transitions between turns.",
+      "Keep board geometry mathematically centered on the 800x600 canvas (storing cell bounds cleanly on `state.world.lattice` or `state.world.grid` in `v0.1.0`) so all later milestones inspect the exact same coordinate mapping."
+    ]
+  },
+  "hud_safe_zones": {
+    "layout_name": "Single Top Status Ribbon",
+    "playfield_viewport": {
+      "x_min": 0,
+      "x_max": 800,
+      "y_min": 40,
+      "y_max": 588
+    },
+    "reserved_zones": [
+      {
+        "zone": "Top Status Ribbon",
+        "rect": "x: 0..800, y: 0..36",
+        "purpose": "Single-line match telemetry (scores, deadlocks/draws, streak, active turn indicator, series round)."
+      },
+      {
+        "zone": "Board Perimeter Frame",
+        "rect": "Centered around lattice/grid (e.g. y: 44..560)",
+        "purpose": "Diegetic blitz timers, age pips, and threat threads etched directly onto the board frame without floating HUD boxes."
+      }
+    ],
+    "rules": [
+      "Consolidate all match telemetry into a single clean top status ribbon (`y: 0..36`) with `ctx.setTransform(1,0,0,1,0,0)` so text never overlaps the centered board or clips past `x = 800`.",
+      "Zero floating stat boxes cluttering the playfield; render hover previews, threat lines, decay pips, and timers diegetically on the lattice/grid."
+    ]
+  },
+  "assets_primitives": {
+    "recommended": [
+      "Optional `engine.Assets.drawChahiPolygon(ctx, points, fillHex, rimHex, rimWidth)` for faceted geometric emblems, obsidian observatory frames, or zodiac background polygons.",
+      "Crisp Canvas 2D vector paths (`beginPath`, `arc`, `lineTo`), animated stroke-draw progress (`0..1`), magnetic hover reticles, and restrained `shadowBlur` energy beams."
+    ],
+    "rendering_mandates": [
+      "Render sigils, tokens, and board dividers with animated stroke transitions, subtle pulsing threat threads, and radial impact particles rather than static flat boxes.",
+      "Maintain high figure-ground contrast between the deep observatory/board backdrop, glowing dividers, translucent hover ghosts, and committed faction sigils."
+    ]
+  },
+  "audio_dsp_profile": {
+    "synthesis_style": "Pentatonic Crystal Chimes & Sub-Bass Lock Thuds",
+    "max_gain": 0.06,
+    "guidelines": [
+      "Map discrete grid sectors/cells to distinct pentatonic harmonic frequencies (`sine`/`triangle` oscillators with crisp exponential decay).",
+      "Pair cell commitments with a deep warm sub-bass lock thud (`< 160Hz`), triumph chords on victory alignment, and a suspended chord resolve on draw/deadlock (keep gain `<= 0.06`)."
+    ]
+  }
+}

@@ -7,6 +7,7 @@ on:
       - 'services/agent_runtime/**'
       - 'schemas/**'
       - 'tools/**'
+      - 'tests/**'
       - 'web_client/**'
       - '.github/workflows/virtual_studio_ci.yml'
   pull_request:
@@ -34,8 +35,8 @@ jobs:
 
       - name: Python Compilation & Fatal Lint Audit (Syntax / Undefined Names)
         run: |
-          python3 -m compileall -q schemas services tools
-          ruff check --select E9,F63,F7,F82 schemas/ services/ tools/
+          python3 -m compileall -q schemas services tools tests
+          ruff check --select E9,F63,F7,F82 schemas/ services/ tools/ tests/
 
       - name: Roadmap Enum & Studio v7.0-v9.0 Inspector Smoke Test
         run: |
@@ -57,6 +58,10 @@ jobs:
           assert inspector is not None and healer is not None
           print("[✓] Studio v7.0-v9.0 self-healers, inspectors & roadmap schema verified ($0.00 LLM spend).")
           PYEOF
+
+      - name: Run Studio Unit Tests
+        run: |
+          PYTHONPATH=. python3 -m unittest discover -s tests -v
 
       - name: Boot Port 3000 & Run ChaosQA Webapp Gauntlet
         run: |
