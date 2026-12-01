@@ -1,27 +1,27 @@
 {
   "meeting_id": "SYNC-AUTO-C01",
-  "timestamp": "2026-12-01T02:28:56.044668",
-  "active_milestone": "v0.6.0",
-  "theme": "Temporal Echo Cascades & Kinetic Phase Mechanics",
+  "timestamp": "2026-12-01T03:30:44.512223",
+  "active_milestone": "v0.7.0",
+  "theme": "Gravitational Monolith Shifting & Diegetic Prismatic Hardlight Mechanics",
   "deliverables_in_scope": [
     {
-      "deliverable_id": "DELIV-V0_6_0-01",
+      "deliverable_id": "DELIV-V0_7_0-01",
       "discipline": "Systems",
-      "title": "Temporal Ghost Decoy Loop: Diegetic runner afterimages created by high-momentum rolls that trip proximity mines, absorb orbital laser salvos, and activate weighted pressure monoliths in the world",
+      "title": "Inversion Flux Monoliths: Dynamically rotating polygonal terrain pillars that alter local gravitational vector pull and launch trajectories based on approach velocity and impact angle.",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     },
     {
-      "deliverable_id": "DELIV-V0_6_0-02",
+      "deliverable_id": "DELIV-V0_7_0-02",
       "discipline": "Gameplay",
-      "title": "Aethelian Phase-Shift Conduits: Shimmering polygon rift arcs traversable mid-leap that invert local gravity, redirect horizontal velocity into vertical wall-runs, and shatter crystalline obstacle gates",
+      "title": "Chrono-Mantle Resonance Leap: Precision timing window during ledge mantles that channels kinetic energy into an explosive, forward-launching vault through reinforced structural bulkheads.",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     },
     {
-      "deliverable_id": "DELIV-V0_6_0-03",
+      "deliverable_id": "DELIV-V0_7_0-03",
       "discipline": "Client",
-      "title": "Polygonal Shockwave Refraction & Chromatic Disruption: Screen-space vector wake trails behind the skeletal rig, explosive glass shard cascades upon breach impacts, and reactive twilight sky-tint shifts driven by continuous velocity",
+      "title": "Atmospheric Prismatic Shockwaves & Polyhedral Debris: Diegetic velocity tell via dynamic skeletal silhouette refraction, rim-lit lens flare distortion, and shattering polygonal dust fields upon high-altitude rolls.",
       "target_subsystem": "web_client/index.html",
       "status": "PENDING"
     }

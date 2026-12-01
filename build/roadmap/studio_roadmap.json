@@ -1,6 +1,6 @@
 {
-  "active_version": "v0.7.0",
-  "last_updated": "2026-12-01T02:29:40.838340",
+  "active_version": "v0.8.0",
+  "last_updated": "2026-12-01T03:31:33.289483",
   "milestones": [
     {
       "version": "v0.1.0",
@@ -210,29 +210,63 @@
       "version": "v0.7.0",
       "codename": "Operation Obsidian Resonance",
       "theme": "Gravitational Monolith Shifting & Diegetic Prismatic Hardlight Mechanics",
-      "status": "IN_PROGRESS",
-      "completion_percentage": 0.0,
+      "status": "SHIPPED",
+      "completion_percentage": 100.0,
       "deliverables": [
         {
           "deliverable_id": "DELIV-V0_7_0-01",
           "discipline": "Systems",
           "title": "Inversion Flux Monoliths: Dynamically rotating polygonal terrain pillars that alter local gravitational vector pull and launch trajectories based on approach velocity and impact angle.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-7B7146.json"
         },
         {
           "deliverable_id": "DELIV-V0_7_0-02",
           "discipline": "Gameplay",
           "title": "Chrono-Mantle Resonance Leap: Precision timing window during ledge mantles that channels kinetic energy into an explosive, forward-launching vault through reinforced structural bulkheads.",
           "target_subsystem": "web_client/index.html",
-          "status": "PENDING",
-          "verified_artifact": null
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-7051E5.json"
         },
         {
           "deliverable_id": "DELIV-V0_7_0-03",
           "discipline": "Client",
           "title": "Atmospheric Prismatic Shockwaves & Polyhedral Debris: Diegetic velocity tell via dynamic skeletal silhouette refraction, rim-lit lens flare distortion, and shattering polygonal dust fields upon high-altitude rolls.",
+          "target_subsystem": "web_client/index.html",
+          "status": "VERIFIED",
+          "verified_artifact": "RFC-20261201-7B80C8.json"
+        }
+      ],
+      "completed_at": "2026-12-01T03:31:28.935418"
+    },
+    {
+      "version": "v0.8.0",
+      "codename": "Operation Resonant Ascent",
+      "theme": "Vertical Geothermal Vents & Shard-Rail Slideways",
+      "status": "IN_PROGRESS",
+      "completion_percentage": 0.0,
+      "deliverables": [
+        {
+          "deliverable_id": "DELIV-V0_8_0-01",
+          "discipline": "Systems",
+          "title": "Geothermal Atmospheric Updrafts: Dynamic thermal air columns emitting incandescent polygonal embers that boost airborne jumps into high-altitude glider trajectories and cool down overcharged hardlight hazards.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_8_0-02",
+          "discipline": "Gameplay",
+          "title": "Crystalline Shard-Rail Grinding: Slanted obsidian viaduct rails allowing players to perform high-speed contact slides upon roll-input, generating sparks that shatter nearby blast doors and chain into apex leaps.",
+          "target_subsystem": "web_client/index.html",
+          "status": "PENDING",
+          "verified_artifact": null
+        },
+        {
+          "deliverable_id": "DELIV-V0_8_0-03",
+          "discipline": "Client",
+          "title": "Prismatic Refraction Shockwaves: Vectorized full-screen planar displacement and chromatic polygon dispersion on explosive obstacle impacts, rendering physical concussive blasts directly across the alien skyline.",
           "target_subsystem": "web_client/index.html",
           "status": "PENDING",
           "verified_artifact": null

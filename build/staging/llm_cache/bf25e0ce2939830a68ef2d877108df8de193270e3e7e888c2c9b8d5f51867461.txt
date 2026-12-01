@@ -1,0 +1,27 @@
+{
+  "overall_score": 68,
+  "dimensions": {
+    "silhouette_contrast": {
+      "score": 74,
+      "finding": "Hero silhouette is clear with suit ivory and scarf crimson, but foreground dark pillar obstructs runner visibility abruptly."
+    },
+    "secondary_prop_craft": {
+      "score": 70,
+      "finding": "Searchlight cones and celestial body look atmospheric, but bridge piers rely on repetitive primitive rectangular geometry."
+    },
+    "hud_legibility_safe_bands": {
+      "score": 55,
+      "finding": "Top HUD has severe overlapping text ('VELOCITY' collides with 'NEXT RIFT' / 'STREAK'), and 'NEXT RIFT' intrudes below y:48 viewport limit."
+    },
+    "entity_pose_surface_alignment": {
+      "score": 72,
+      "finding": "Runner mid-air leap pose and ghost trails show good kinematic action, though trail rendering feels somewhat cluttered and noisy."
+    }
+  },
+  "summary": "Strong cinematic Chahi-inspired mood and color discipline, heavily undercut by overlapping top-bar HUD labels and illegal viewport text intrusions.",
+  "directives": [
+    "Fix top HUD string overlap bug by enforcing discrete horizontal slot columns across top letterbox bar.",
+    "Move floating 'NEXT RIFT: 385m' text out of active playfield viewport (y: 48..552) into the top letterbox bar.",
+    "Taper bridge foundation piers with Chahi vector angle facets rather than uniform vertical rect silhouettes."
+  ]
+}

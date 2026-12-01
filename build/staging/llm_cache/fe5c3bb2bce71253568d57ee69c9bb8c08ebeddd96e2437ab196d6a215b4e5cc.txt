@@ -1,0 +1,27 @@
+{
+  "overall_score": 79,
+  "dimensions": {
+    "silhouette_contrast": {
+      "score": 84,
+      "finding": "Suit ivory figure and crimson scarf pop clearly against dark indigo backdrop, though dark foreground post occludes the runner path abruptly."
+    },
+    "secondary_prop_craft": {
+      "score": 78,
+      "finding": "Atmospheric searchlight cones and celestial orb add mood, but bridge truss patterns and floating chevron glyphs look somewhat primitive."
+    },
+    "hud_legibility_safe_bands": {
+      "score": 70,
+      "finding": "Telemetry is mostly letterboxed, but 'NEXT RIFT: 385m' blatantly violates UI law by rendering inside the cinematic viewport."
+    },
+    "entity_pose_surface_alignment": {
+      "score": 82,
+      "finding": "Crouched sprint pose aligns cleanly to deck surface, though disconnected floating afterimage artifact creates visual ambiguity."
+    }
+  },
+  "summary": "A moody vector-cinema composition reminiscent of Another World, marred primarily by an in-viewport HUD violation and an unexplained disconnected runner afterimage.",
+  "directives": [
+    "Relocate 'NEXT RIFT' text into the top letterbox bar alongside Distance and Velocity to honor the zero-viewport-HUD rule.",
+    "Refine the phantom runner echo or afterimage effect so it tethers clearly to player trajectory rather than floating disjointed.",
+    "Replace repetitively stamped truss X-shapes on bridge deck with faceted, Chahi-styled planar polygons."
+  ]
+}

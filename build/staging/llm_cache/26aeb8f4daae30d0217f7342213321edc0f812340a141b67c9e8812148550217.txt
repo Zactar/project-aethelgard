@@ -1,0 +1,18 @@
+{
+  "codename": "Operation Resonant Ascent",
+  "theme": "Vertical Geothermal Vents & Shard-Rail Slideways",
+  "deliverables": [
+    {
+      "discipline": "Systems",
+      "title": "Geothermal Atmospheric Updrafts: Dynamic thermal air columns emitting incandescent polygonal embers that boost airborne jumps into high-altitude glider trajectories and cool down overcharged hardlight hazards."
+    },
+    {
+      "discipline": "Gameplay",
+      "title": "Crystalline Shard-Rail Grinding: Slanted obsidian viaduct rails allowing players to perform high-speed contact slides upon roll-input, generating sparks that shatter nearby blast doors and chain into apex leaps."
+    },
+    {
+      "discipline": "Client",
+      "title": "Prismatic Refraction Shockwaves: Vectorized full-screen planar displacement and chromatic polygon dispersion on explosive obstacle impacts, rendering physical concussive blasts directly across the alien skyline."
+    }
+  ]
+}
