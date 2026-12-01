@@ -31,7 +31,8 @@ jobs:
       - name: Install Studio Tooling & Verification Dependencies
         run: |
           python3 -m pip install --upgrade pip
-          pip install pydantic websockets ruff
+          pip install pydantic websockets ruff playwright
+          playwright install chromium --with-deps
 
       - name: Python Compilation & Fatal Lint Audit (Syntax / Undefined Names)
         run: |
@@ -81,7 +82,7 @@ jobs:
           else:
               raise RuntimeError("Port 3000 failed to start within 5s.")
           PYEOF
-          PYTHONPATH=. python3 tools/validate_webapp.py
+          PYTHONPATH=. python3 tools/validate_webapp.py --require-headless --frames 300
 
       - name: Archive Verification Artifacts
         if: always()
